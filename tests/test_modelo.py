@@ -24,3 +24,12 @@ def test_datos_imposibles_dan_error_en_espanol(campo, valor):
     datos[campo] = valor
     with pytest.raises(ValueError, match=campo):
         Dovela(**datos)
+
+
+@pytest.mark.parametrize("campo", ["b", "alfa", "W", "c", "phi", "u", "d", "dl"])
+@pytest.mark.parametrize("valor", [float("nan"), float("inf")])
+def test_valores_no_finitos_dan_error(campo, valor):
+    datos = dict(b=5.0, alfa=10.0, W=50.0, c=2.0, phi=30.0)
+    datos[campo] = valor
+    with pytest.raises(ValueError, match=campo):
+        Dovela(**datos)

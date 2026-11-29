@@ -33,6 +33,10 @@ class Dovela:
     dl: float | None = None
 
     def __post_init__(self) -> None:
+        for campo in ("b", "alfa", "W", "c", "phi", "u", "d", "dl"):
+            valor = getattr(self, campo)
+            if valor is not None:
+                _exigir(math.isfinite(valor), campo, "debe ser un número finito", valor)
         _exigir(self.b > 0, "b", "debe ser mayor que 0", self.b)
         _exigir(-90 < self.alfa < 90, "alfa", "debe estar entre -90 y 90 grados (sin incluirlos)", self.alfa)
         _exigir(self.W >= 0, "W", "no puede ser negativo", self.W)

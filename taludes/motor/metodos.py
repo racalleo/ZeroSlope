@@ -20,7 +20,7 @@ class Aviso:
     """Advertencia sobre la fiabilidad del resultado.
 
     codigo: "m_alfa_bajo" | "m_alfa_no_positivo" | "sin_momento_actuante" | "sin_convergencia"
-            | "normal_efectiva_negativa"
+            | "normal_efectiva_negativa" | "sin_solucion"
     """
 
     codigo: str
@@ -60,7 +60,7 @@ def fellenius(dovelas: Sequence[Dovela], R: float, *, variante: str = "clasica",
     """
     if variante not in VARIANTES_FELLENIUS:
         raise ValueError(f"variante debe ser 'clasica' o 'hvorslev' (se recibió {variante!r})")
-    _validar(dovelas, R, kh, kv)
+    _validar(dovelas, R, kh, kv, M_externo)
 
     filas, avisos = [], []
     for i, dv in enumerate(dovelas, start=1):
@@ -88,23 +88,32 @@ def bishop(dovelas: Sequence[Dovela], R: float, *, kh: float = 0.0, kv: float = 
     m_α = cos α + sin α · tan φ / FS,   W' = W·(1 − kv)
 
     Se resuelve por punto fijo desde el FS de Fellenius (o fs_inicial), arrancando siempre por encima del límite
-    FS_lim por debajo del cual algún m_α es ≤ 0. Si un iterado cae bajo ese límite se resuelve por bisección.
+    FS_lim por debajo del cual algún m_α es ≤ 0. Si el punto fijo sale de ese rango o no converge en max_iter
+    (por ejemplo, porque cae en un ciclo), se busca la menor raíz válida barriendo FS en (FS_lim, 1000] y
+    refinando por bisección.
     """
-    _validar(dovelas, R, kh, kv)
-    if tol <= 0:
-        raise ValueError(f"tol debe ser mayor que 0 (se recibió {tol})")
-    if max_iter < 1:
-        raise ValueError(f"max_iter debe ser al menos 1 (se recibió {max_iter})")
+    _validar(dovelas, R, kh, kv, M_externo)
+    if not (math.isfinite(tol) and tol > 0):
+        raise ValueError(f"tol debe ser un número mayor que 0 (se recibió {tol})")
+    if isinstance(max_iter, bool) or not isinstance(max_iter, int) or max_iter < 1:
+        raise ValueError(f"max_iter debe ser un entero mayor o igual que 1 (se recibió {max_iter})")
+    if fs_inicial is not None and not (math.isfinite(fs_inicial) and fs_inicial > 0):
+        raise ValueError(f"fs_inicial debe ser un número mayor que 0 (se recibió {fs_inicial})")
     metodo = "Bishop simplificado"
 
     datos = []  # (sin α, cos α, tan φ, numerador, actuante, sismo)
-    for dv in dovelas:
+    avisos: list[Aviso] = []
+    for i, dv in enumerate(dovelas, start=1):
         a, p = math.radians(dv.alfa), math.radians(dv.phi)
         w = dv.W * (1.0 - kv)
         tp = math.tan(p)
         b = dv.largo_base * math.cos(a)  # = b si Δl = b/cos α; respeta un Δl dado (Ec. D del informe)
-        datos.append((math.sin(a), math.cos(a), tp, dv.c * b + (w - dv.u * b) * tp,
-                      w * math.sin(a), _sismo(dv, kh, R)))
+        efectivo = w - dv.u * b
+        if efectivo < 0 and dv.phi > 0:
+            avisos.append(Aviso("normal_efectiva_negativa",
+                                f"Dovela {i}: el peso efectivo W - u·b es negativo ({efectivo:.2f} tonf); la "
+                                "presión de poros supera el peso. Revise el nivel freático.", i))
+        datos.append((math.sin(a), math.cos(a), tp, dv.c * b + efectivo * tp, w * math.sin(a), _sismo(dv, kh, R)))
     den = sum(x[4] + x[5] for x in datos) + M_externo / R
 
     def filas_en(F: float | None) -> list[FilaDovela]:
@@ -116,7 +125,7 @@ def bishop(dovelas: Sequence[Dovela], R: float, *, kh: float = 0.0, kv: float = 
         return filas
 
     if den <= 0:
-        return _resultado(metodo, filas_en(None), [], R, M_externo, iteraciones=0)
+        return _resultado(metodo, filas_en(None), avisos, R, M_externo, iteraciones=0)
 
     def calcular(F: float) -> float:
         return sum(num / (c + s * tp / F) for s, c, tp, num, _, _ in datos) / den
@@ -134,61 +143,66 @@ def bishop(dovelas: Sequence[Dovela], R: float, *, kh: float = 0.0, kv: float = 
         F = 1.0
     F = max(F, 1.05 * fs_lim)
 
-    avisos: list[Aviso] = []
     iteraciones, convergio = 0, False
     while iteraciones < max_iter:
         nuevo = calcular(F)
         iteraciones += 1
         if nuevo <= fs_lim:
-            break  # el punto fijo saldría de la zona válida: se resuelve por bisección
+            break  # el punto fijo saldría de la zona válida
         if abs(nuevo - F) < tol:
             F, convergio = nuevo, True
             break
         F = nuevo
-    else:
-        avisos.append(Aviso("sin_convergencia",
-                            f"Bishop no convergió en {max_iter} iteraciones; se informa el último valor "
-                            f"(FS = {F:.4f}). Revise el resultado."))
-        return _final(metodo, F, filas_en(F), avisos, R, M_externo, iteraciones)
 
     if not convergio:
-        F, extra, aviso = _biseccion(calcular, fs_lim, dovela_lim, tol)
+        F, extra, aviso = _menor_raiz(calcular, fs_lim, dovela_lim, tol)
         iteraciones += extra
         if aviso is not None:
-            return _resultado_sin_fs(metodo, filas_en(None), [aviso], den, iteraciones)
+            return _resultado_sin_fs(metodo, filas_en(None), avisos + [aviso], den, iteraciones)
 
     return _final(metodo, F, filas_en(F), avisos, R, M_externo, iteraciones)
 
 
-def _biseccion(calcular, fs_lim: float, dovela_lim: int | None, tol: float) -> tuple[float, int, Aviso | None]:
-    """Resuelve calcular(F) = F en (fs_lim, alto]. Devuelve (FS, iteraciones, aviso si no hay solución)."""
+FS_MAXIMO = 1000.0
+PUNTOS_BARRIDO = 80
+
+
+def _menor_raiz(calcular, fs_lim: float, dovela_lim: int | None, tol: float) -> tuple[float, int, Aviso | None]:
+    """Menor raíz de g(F) = calcular(F) − F en (fs_lim, FS_MAXIMO].
+
+    Barre F en una grilla geométrica, toma el primer cambio de signo de g y lo refina por bisección.
+    Devuelve (FS, evaluaciones, aviso si no hay solución).
+    """
     def g(F: float) -> float:
         return calcular(F) - F
 
-    bajo = fs_lim * (1 + 1e-9) if fs_lim > 0 else 1e-9
-    if g(bajo) < 0:
-        if dovela_lim is not None:
-            return 0.0, 0, Aviso("m_alfa_no_positivo",
-                                 f"Dovela {dovela_lim}: no existe un FS con todos los m_α positivos. La dovela "
-                                 "del pie es demasiado inclinada para este φ' o su resistencia es negativa; "
-                                 "Bishop no es aplicable a este círculo.", dovela_lim)
-        return 0.0, 0, Aviso("sin_convergencia",
-                             "No existe un FS positivo: la resistencia total es negativa. Revise la presión de "
-                             "poros y los parámetros de los materiales.")
-    alto = max(2 * fs_lim, 5.0)
-    while g(alto) > 0:
-        if alto >= 1000:
-            return 0.0, 0, Aviso("sin_convergencia", "El FS de Bishop es mayor que 1000; no se informa.")
-        alto *= 2
-    n = 0
-    while alto - bajo > tol / 10 and n < 200:
-        medio = (bajo + alto) / 2
-        if g(medio) > 0:
-            bajo = medio
-        else:
-            alto = medio
-        n += 1
-    return (bajo + alto) / 2, n, None
+    bajo = fs_lim * (1 + 1e-9) if fs_lim > 0 else 1e-3
+    razon = (FS_MAXIMO / bajo) ** (1 / (PUNTOS_BARRIDO - 1))
+    puntos = [bajo * razon ** k for k in range(PUNTOS_BARRIDO)]
+    valores = [g(x) for x in puntos]
+    n = len(puntos)
+    for (x0, g0), (x1, g1) in zip(zip(puntos, valores), zip(puntos[1:], valores[1:])):
+        if (g0 > 0) != (g1 > 0):
+            positivo_abajo = g0 > 0
+            while x1 - x0 > tol / 10 and n < PUNTOS_BARRIDO + 200:
+                medio = (x0 + x1) / 2
+                if (g(medio) > 0) == positivo_abajo:
+                    x0 = medio
+                else:
+                    x1 = medio
+                n += 1
+            return (x0 + x1) / 2, n, None
+
+    if valores[-1] > 0:
+        return 0.0, n, Aviso("sin_solucion", f"El FS de Bishop es mayor que {FS_MAXIMO:.0f}; no se informa.")
+    if dovela_lim is not None:
+        return 0.0, n, Aviso("m_alfa_no_positivo",
+                             f"Dovela {dovela_lim}: no existe un FS con todos los m_α positivos. La dovela del "
+                             "pie es demasiado inclinada para este φ' o su resistencia es negativa; Bishop no es "
+                             "aplicable a este círculo.", dovela_lim)
+    return 0.0, n, Aviso("sin_solucion",
+                         "No existe un FS positivo: la resistencia total es negativa. Revise la presión de poros y "
+                         "los parámetros de los materiales.")
 
 
 def _final(metodo: str, F: float, filas: list[FilaDovela], avisos: list[Aviso], R: float, M_externo: float,
@@ -212,10 +226,12 @@ def _sismo(dv: Dovela, kh: float, R: float) -> float:
     return kh * dv.W * dv.d / R
 
 
-def _validar(dovelas: Sequence[Dovela], R: float, kh: float, kv: float) -> None:
+def _validar(dovelas: Sequence[Dovela], R: float, kh: float, kv: float, M_externo: float) -> None:
     if not dovelas:
         raise ValueError("la lista de dovelas está vacía")
-    if R <= 0:
+    if not math.isfinite(M_externo):
+        raise ValueError(f"M_externo debe ser un número finito (se recibió {M_externo})")
+    if not (math.isfinite(R) and R > 0):
         raise ValueError(f"R debe ser mayor que 0 (se recibió {R})")
     if not 0 <= kh < 1:
         raise ValueError(f"kh debe estar entre 0 y 1 (se recibió {kh})")

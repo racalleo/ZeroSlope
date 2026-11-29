@@ -64,7 +64,9 @@ def test_normal_efectiva_negativa_avisa_sin_recortar():
     assert [(a.codigo, a.dovela) for a in r.avisos] == [("normal_efectiva_negativa", 1)]
 
 
-@pytest.mark.parametrize("kwargs", [{"variante": "otra"}, {"kh": -0.1}, {"kv": 1.0}])
+@pytest.mark.parametrize("kwargs", [{"variante": "otra"}, {"kh": -0.1}, {"kv": 1.0}, {"kh": float("nan")},
+                                    {"kv": float("nan")}, {"M_externo": float("nan")},
+                                    {"M_externo": float("inf")}])
 def test_parametros_invalidos(kwargs):
     with pytest.raises(ValueError):
         fellenius(PUCE_A["dovelas"], 42.5, **kwargs)
@@ -75,3 +77,5 @@ def test_lista_vacia_o_radio_invalido():
         fellenius([], 10.0)
     with pytest.raises(ValueError):
         fellenius(PUCE_A["dovelas"], 0.0)
+    with pytest.raises(ValueError):
+        fellenius(PUCE_A["dovelas"], float("nan"))
