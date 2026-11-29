@@ -25,12 +25,13 @@ Se venderá a ingenieros latinoamericanos. Nombre comercial por definir (provisi
 ## Ejecutar
 ```
 python -m pytest -q                       # pruebas
+python docs/fuentes/validacion_fase1.py   # reporte de validación de la fase 1 -> docs/validacion/fase1.md
 ```
 
 ## Estado de las fases
 | Fase | Contenido | Estado |
 |---|---|---|
-| 1 | Motor con dovelas dadas: Fellenius (clásica y Hvorslev), Bishop, sismo, momento externo | **En curso** |
+| 1 | Motor con dovelas dadas: Fellenius (clásica y Hvorslev), Bishop, sismo, momento externo | **Lista para revisión del autor** (diferencia máxima 0.28 %) |
 | 2 | Geometría y discretización | Pendiente |
 | 3 | Búsqueda del círculo crítico | Pendiente |
 | 4 | Normas: NEC (descargar y verificar), NSR-10, CE.020, Personalizada | Pendiente |
