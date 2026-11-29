@@ -1,0 +1,9 @@
+[project]
+name = "taludes"
+version = "0.1.0"
+description = "Estabilidad de taludes por equilibrio límite (Fellenius y Bishop simplificado) - COTA CERO INGENIERÍA"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
