@@ -1,0 +1,189 @@
+"""Ventana principal: pestañas, menús, título con cambios sin guardar y arranque de la aplicación."""
+
+from __future__ import annotations
+
+import os
+import sys
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction, QFont, QKeySequence
+from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget, QWidget
+
+from .. import version
+from ..documento import Documento
+from ..proyecto import proyecto_ejemplo
+from . import estilo, marca
+from .qtk import mensajes
+
+FILTRO = f"Talud (*{version.EXTENSION})"
+
+
+class Pestanas(QTabWidget):
+    def select(self, w: QWidget):
+        self.setCurrentWidget(w)
+
+
+class App(QMainWindow):
+    def __init__(self, documento: Documento | None = None):
+        super().__init__()
+        self.documento = documento or Documento(proyecto_ejemplo())
+        self.setWindowIcon(marca.icono())
+        self.resize(1400, 850)
+        self.setMinimumSize(1100, 700)
+        # Se pueden sustituir (en las pruebas) para no abrir diálogos reales
+        self._preguntar = mensajes.askyesno
+        self._pedir_abrir = mensajes.abrir
+        self._pedir_guardar = mensajes.guardar
+
+        self._crear_menu()
+        self._crear_pestanas()
+        self.statusBar().addPermanentWidget(marca.PieDerechos())
+        self.documento.suscribir(self._al_cambiar)
+        self._al_cambiar()
+
+    # ------------------------------------------------------------------ pestañas
+    def _crear_pestanas(self):
+        self.pestanas = Pestanas()
+        self.setCentralWidget(self.pestanas)
+        from .pestana_geometria import PestanaGeometria
+        from .pestana_materiales import PestanaMateriales
+        from .pestana_proyecto import PestanaProyecto
+        self.pestana_proyecto = PestanaProyecto(self.documento, self.mensaje)
+        self.pestana_geometria = PestanaGeometria(self.documento, self.mensaje)
+        self.pestana_materiales = PestanaMateriales(self.documento, self.mensaje)
+        self.pestanas.addTab(self.pestana_proyecto, "Proyecto")
+        self.pestanas.addTab(self.pestana_geometria, "Geometría")
+        self.pestanas.addTab(self.pestana_materiales, "Materiales")
+
+    def mensaje(self, texto: str, ms: int = 6000):
+        self.statusBar().showMessage(texto, ms)
+
+    # ------------------------------------------------------------------ menús
+    def _accion(self, menu, texto: str, fn, atajo=None) -> QAction:
+        a = QAction(texto, self)
+        if atajo:
+            a.setShortcut(QKeySequence(atajo))
+        a.triggered.connect(lambda _c=False: fn())
+        menu.addAction(a)
+        return a
+
+    def _crear_menu(self):
+        mb = self.menuBar()
+        archivo = mb.addMenu("&Archivo")
+        self._accion(archivo, "Nuevo", self.nuevo, "Ctrl+N")
+        self._accion(archivo, "Abrir...", self.abrir, "Ctrl+O")
+        archivo.addSeparator()
+        self.accion_guardar = self._accion(archivo, "Guardar", self.guardar, "Ctrl+S")
+        self._accion(archivo, "Guardar como...", self.guardar_como, "Ctrl+Shift+S")
+        archivo.addSeparator()
+        self._accion(archivo, "Salir", self.close, "Ctrl+Q")
+
+        editar = mb.addMenu("&Editar")
+        self.accion_deshacer = self._accion(editar, "Deshacer", self.deshacer, "Ctrl+Z")
+        self.accion_rehacer = self._accion(editar, "Rehacer", self.rehacer, "Ctrl+Y")
+
+        ayuda = mb.addMenu("A&yuda")
+        self._accion(ayuda, f"Acerca de {marca.PRODUCTO}...", lambda: marca.AcercaDe(self).exec())
+
+    # ------------------------------------------------------------------ estado de la ventana
+    def titulo(self) -> str:
+        nombre = os.path.basename(self.documento.ruta) if self.documento.ruta else "Sin título"
+        return f"{marca.PRODUCTO} - {nombre}{'*' if self.documento.modificado else ''}"
+
+    def _al_cambiar(self):
+        d = self.documento
+        self.setWindowTitle(self.titulo())
+        self.accion_deshacer.setEnabled(d.puede_deshacer)
+        self.accion_deshacer.setText(f"Deshacer {d.nombre_deshacer}" if d.puede_deshacer else "Deshacer")
+        self.accion_rehacer.setEnabled(d.puede_rehacer)
+        self.accion_rehacer.setText(f"Rehacer {d.nombre_rehacer}" if d.puede_rehacer else "Rehacer")
+
+    # ------------------------------------------------------------------ acciones
+    def deshacer(self):
+        self.documento.deshacer()
+
+    def rehacer(self):
+        self.documento.rehacer()
+
+    def _continuar_sin_perder(self) -> bool:
+        """True si no hay cambios o el usuario acepta descartarlos."""
+        if not self.documento.modificado:
+            return True
+        return bool(self._preguntar("Cambios sin guardar",
+                                    "El proyecto tiene cambios sin guardar. ¿Desea continuar y perderlos?",
+                                    parent=self))
+
+    def nuevo(self):
+        if self._continuar_sin_perder():
+            self.documento.nuevo()
+            self.mensaje("Proyecto nuevo.")
+
+    def abrir(self):
+        if not self._continuar_sin_perder():
+            return
+        ruta = self._pedir_abrir(self, "Abrir proyecto", FILTRO)
+        if not ruta:
+            return
+        try:
+            self.documento.abrir(ruta)
+        except (ValueError, OSError) as e:
+            mensajes.showerror("No se pudo abrir", str(e), parent=self)
+            return
+        self.mensaje(f"Abierto: {ruta}")
+
+    def guardar(self) -> bool:
+        if not self.documento.ruta:
+            return self.guardar_como()
+        return self._guardar_en(None)
+
+    def guardar_como(self) -> bool:
+        ruta = self._pedir_guardar(self, "Guardar proyecto", FILTRO, self.documento.ruta or "")
+        if not ruta:
+            return False
+        if not ruta.lower().endswith(version.EXTENSION):
+            ruta += version.EXTENSION
+        return self._guardar_en(ruta)
+
+    def _guardar_en(self, ruta: str | None) -> bool:
+        try:
+            self.documento.guardar(ruta)
+        except (ValueError, OSError) as e:
+            mensajes.showerror("No se pudo guardar", str(e), parent=self)
+            return False
+        self.mensaje(f"Guardado: {self.documento.ruta}")
+        return True
+
+    def closeEvent(self, e):  # noqa: N802
+        if self._continuar_sin_perder():
+            e.accept()
+        else:
+            e.ignore()
+
+
+def crear_aplicacion() -> QApplication:
+    marca.registrar_en_windows()
+    app = QApplication.instance() or QApplication(sys.argv)
+    app.setApplicationName(marca.PROGRAMA)
+    app.setOrganizationName(marca.EMPRESA)
+    app.setWindowIcon(marca.icono())
+    # Tema claro siempre, aunque Windows esté en modo oscuro
+    try:
+        app.styleHints().setColorScheme(Qt.ColorScheme.Light)
+    except AttributeError:
+        pass
+    app.setStyle("Fusion")
+    app.setPalette(estilo.paleta_clara())
+    app.setFont(QFont("Segoe UI", 9))
+    app.setStyleSheet(estilo.QSS)
+    return app
+
+
+def main():
+    qapp = crear_aplicacion()
+    inicio = marca.pantalla_inicio()
+    inicio.show()
+    qapp.processEvents()
+    ventana = App()
+    ventana.show()
+    inicio.finish(ventana)
+    sys.exit(qapp.exec())

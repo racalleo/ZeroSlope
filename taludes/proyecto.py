@@ -1,0 +1,438 @@
+"""Proyecto del programa: datos del talud en forma editable (listas de listas), JSON y enlace con el motor.
+
+Sin Qt. Unidades MKS: m, tonf (por metro de profundidad), tonf/m³, tonf/m², grados.
+"""
+
+from __future__ import annotations
+
+import copy
+import functools
+import json
+import math
+from dataclasses import asdict, dataclass, field
+
+from .motor.geometria import Polilinea, cruces
+from .motor.modelo import CargaDistribuida, CargaPuntual, Material, Modelo
+
+FORMATO = 1
+SEP_X = 0.01                      # separación mínima en x entre vértices vecinos (m)
+CLAVES_DATOS = ("proyecto", "ubicacion", "cliente", "calculista", "fecha", "notas")
+
+
+@dataclass
+class MaterialDatos:
+    """Material de la biblioteca (editable). `color` es hex y solo sirve para el dibujo."""
+
+    nombre: str
+    gamma_nat: float
+    gamma_sat: float
+    c: float
+    phi: float
+    color: str = "#cccccc"
+
+
+def _atomica(fn):
+    """La operación o se hace completa o el proyecto queda como estaba (si lanza, se restaura el estado)."""
+    @functools.wraps(fn)
+    def envoltura(self, *args, **kw):
+        estado = copy.deepcopy(self.__dict__)
+        try:
+            return fn(self, *args, **kw)
+        except Exception:
+            self.__dict__.clear()
+            self.__dict__.update(estado)
+            raise
+    return envoltura
+
+
+def _finito(*valores, nombre: str = "el valor") -> None:
+    for v in valores:
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v):
+            raise ValueError(f"{nombre} debe ser un número finito (se recibió {v!r})")
+
+
+def _datos_vacios() -> dict:
+    return {k: "" for k in CLAVES_DATOS}
+
+
+@dataclass
+class Proyecto:
+    datos: dict = field(default_factory=_datos_vacios)
+    pais: str = "Ecuador"
+    norma: str = "NEC"
+    condicion: str = "permanente"
+    superficie: list = field(default_factory=lambda: [[0.0, 5.0], [30.0, 5.0]])
+    contactos: list = field(default_factory=list)
+    nivel_freatico: list | None = None
+    y_fondo: float = 0.0
+    materiales: list = field(default_factory=list)
+    asignacion: list = field(default_factory=lambda: [0])
+    cargas_puntuales: list = field(default_factory=list)
+    cargas_distribuidas: list = field(default_factory=list)
+    gamma_w: float = 1.0
+
+    # ------------------------------------------------------------------ serialización
+    def a_dict(self) -> dict:
+        d = asdict(self)
+        d["formato"] = FORMATO
+        return d
+
+    @classmethod
+    def desde_dict(cls, d: dict) -> "Proyecto":
+        if not isinstance(d, dict) or d.get("formato") != FORMATO:
+            raise ValueError(f"formato de archivo desconocido ({d.get('formato') if isinstance(d, dict) else d!r}); "
+                             f"este programa lee el formato {FORMATO}")
+        base = cls()
+        datos = _datos_vacios()
+        datos.update({k: str(v) for k, v in d.get("datos", {}).items()})
+        mats = [MaterialDatos(**m) for m in d.get("materiales", [])]
+        return cls(
+            datos=datos,
+            pais=d.get("pais", base.pais), norma=d.get("norma", base.norma),
+            condicion=d.get("condicion", base.condicion),
+            superficie=copy.deepcopy(d.get("superficie", base.superficie)),
+            contactos=copy.deepcopy(d.get("contactos", [])),
+            nivel_freatico=copy.deepcopy(d.get("nivel_freatico")),
+            y_fondo=d.get("y_fondo", base.y_fondo),
+            materiales=mats,
+            asignacion=list(d.get("asignacion", base.asignacion)),
+            cargas_puntuales=copy.deepcopy(d.get("cargas_puntuales", [])),
+            cargas_distribuidas=copy.deepcopy(d.get("cargas_distribuidas", [])),
+            gamma_w=d.get("gamma_w", base.gamma_w))
+
+    def guardar(self, ruta: str) -> None:
+        with open(ruta, "w", encoding="utf-8") as f:
+            json.dump(self.a_dict(), f, indent=2, ensure_ascii=False)
+
+    @classmethod
+    def abrir(cls, ruta: str) -> "Proyecto":
+        with open(ruta, encoding="utf-8") as f:
+            try:
+                d = json.load(f)
+            except json.JSONDecodeError as e:
+                raise ValueError(f"el archivo no es un proyecto válido: {e}") from e
+        return cls.desde_dict(d)
+
+    def copia(self) -> "Proyecto":
+        return copy.deepcopy(self)
+
+    # ------------------------------------------------------------------ enlace con el motor
+    def _revisar_asignacion(self) -> None:
+        if len(self.asignacion) != len(self.contactos) + 1:
+            raise ValueError(f"hay {len(self.contactos) + 1} estratos y {len(self.asignacion)} materiales asignados")
+        for e, i in enumerate(self.asignacion, start=1):
+            if not (isinstance(i, int) and 0 <= i < len(self.materiales)):
+                raise ValueError(f"el estrato {e} usa un material que no existe (índice {i})")
+
+    def a_modelo(self) -> Modelo:
+        """Construye el `Modelo` del motor. Deja pasar los ValueError del motor (en español)."""
+        self._revisar_asignacion()
+        return Modelo(
+            superficie=Polilinea(tuple(map(tuple, self.superficie))),
+            materiales=tuple(Material(m.nombre, m.gamma_nat, m.gamma_sat, m.c, m.phi)
+                             for m in (self.materiales[i] for i in self.asignacion)),
+            y_fondo=self.y_fondo,
+            contactos=tuple(Polilinea(tuple(map(tuple, c))) for c in self.contactos),
+            nivel_freatico=(Polilinea(tuple(map(tuple, self.nivel_freatico)))
+                            if self.nivel_freatico is not None else None),
+            cargas_puntuales=tuple(CargaPuntual(c["x"], c["P"], c.get("factor", 1.0))
+                                   for c in self.cargas_puntuales),
+            cargas_distribuidas=tuple(CargaDistribuida(c["x_ini"], c["x_fin"], c["q"], c.get("factor", 1.0))
+                                      for c in self.cargas_distribuidas),
+            gamma_w=self.gamma_w)
+
+    def problemas(self) -> list[str]:
+        """Mensajes de validación (lista vacía = válido). No lanza."""
+        try:
+            self.a_modelo()
+        except (ValueError, TypeError, KeyError) as e:
+            return [str(e)]
+        return []
+
+    # ------------------------------------------------------------------ edición de líneas
+    def linea(self, ref: tuple) -> list:
+        """Lista viva de puntos de `ref`: ("superficie",), ("contacto", k) o ("freatico",)."""
+        tipo = ref[0]
+        if tipo == "superficie":
+            return self.superficie
+        if tipo == "contacto":
+            k = ref[1]
+            if not 0 <= k < len(self.contactos):
+                raise ValueError(f"el contacto {k + 1} no existe")
+            return self.contactos[k]
+        if tipo == "freatico":
+            if self.nivel_freatico is None:
+                raise ValueError("no hay nivel freático")
+            return self.nivel_freatico
+        raise ValueError(f"línea desconocida: {ref!r}")
+
+    def _dependientes(self) -> list:
+        """Líneas cuyos extremos siguen el ancho de la superficie."""
+        return self.contactos + ([self.nivel_freatico] if self.nivel_freatico is not None else [])
+
+    def _ajustar_ancho(self, puntos) -> list:
+        """Valida los puntos, estira los extremos al ancho de la superficie y descarta los interiores fuera."""
+        pts = [[float(x), float(y)] for x, y in puntos]
+        _finito(*(v for p in pts for v in p), nombre="las coordenadas")
+        Polilinea(tuple(map(tuple, pts)))          # valida: al menos 2 puntos y x creciente
+        x0, x1 = self.superficie[0][0], self.superficie[-1][0]
+        interior = [p for p in pts[1:-1] if x0 + SEP_X < p[0] < x1 - SEP_X]
+        return [[x0, pts[0][1]], *interior, [x1, pts[-1][1]]]
+
+    def _minimo_y(self) -> float:
+        """Punto más bajo del terreno y de los contactos recortados (el criterio del motor para y_fondo)."""
+        minimo = min(y for _, y in self.superficie)
+        try:
+            sup = Polilinea(tuple(map(tuple, self.superficie)))
+            lineas = [Polilinea(tuple(map(tuple, c))) for c in self.contactos]
+            xs = set(sup.vertices_x())
+            for c in lineas:
+                xs.update(c.vertices_x())
+                xs.update(cruces(c, sup, sup.x_min, sup.x_max))
+            for c in lineas:
+                for x in xs:
+                    if sup.x_min <= x <= sup.x_max and c.x_min <= x <= c.x_max:
+                        minimo = min(minimo, c.y_en(x), sup.y_en(x))
+        except ValueError:
+            pass
+        return minimo
+
+    @_atomica
+    def mover_punto(self, ref: tuple, i: int, x: float, y: float) -> None:
+        L = self.linea(ref)
+        n = len(L)
+        if not 0 <= i < n:
+            raise ValueError(f"el punto {i + 1} no existe")
+        _finito(x, y, nombre="las coordenadas")
+        extremo = i in (0, n - 1)
+        if ref[0] != "superficie" and extremo:
+            L[i][1] = float(y)                     # el x de los extremos lo fija la superficie
+            return
+        lo = L[i - 1][0] + SEP_X if i > 0 else -math.inf
+        hi = L[i + 1][0] - SEP_X if i < n - 1 else math.inf
+        if lo > hi:
+            raise ValueError("no hay espacio entre los puntos vecinos para mover este punto")
+        x = min(max(float(x), lo), hi)
+        if ref[0] == "superficie" and extremo:
+            for lin in self._dependientes():
+                j = 0 if i == 0 else len(lin) - 1
+                vecino = lin[1][0] if i == 0 else lin[-2][0]
+                if (vecino - x if i == 0 else x - vecino) < SEP_X:
+                    raise ValueError("el extremo chocaría con un vértice de un contacto o del nivel freático; "
+                                     "mueva primero ese vértice")
+                lin[j][0] = x
+        L[i] = [x, float(y)]
+
+    @_atomica
+    def insertar_punto(self, ref: tuple, i: int, x: float, y: float) -> None:
+        L = self.linea(ref)
+        if not 1 <= i <= len(L) - 1:
+            raise ValueError("no se puede insertar fuera de los extremos: el ancho lo fija la superficie")
+        _finito(x, y, nombre="las coordenadas")
+        if not L[i - 1][0] < x < L[i][0]:
+            raise ValueError(f"x = {x} debe quedar entre los vecinos ({L[i - 1][0]} y {L[i][0]})")
+        L.insert(i, [float(x), float(y)])
+
+    @_atomica
+    def borrar_punto(self, ref: tuple, i: int) -> None:
+        L = self.linea(ref)
+        if len(L) <= 2:
+            raise ValueError("una línea necesita al menos 2 puntos")
+        if not 0 <= i < len(L):
+            raise ValueError(f"el punto {i + 1} no existe")
+        if i in (0, len(L) - 1):
+            raise ValueError("los extremos no se pueden borrar (fijan el ancho del modelo); muévalos")
+        del L[i]
+
+    @_atomica
+    def poner_superficie(self, puntos) -> None:
+        pts = [[float(x), float(y)] for x, y in puntos]
+        _finito(*(v for p in pts for v in p), nombre="las coordenadas")
+        Polilinea(tuple(map(tuple, pts)))
+        self.superficie = pts
+        self.contactos = [self._ajustar_ancho(c) for c in self.contactos]
+        if self.nivel_freatico is not None:
+            self.nivel_freatico = self._ajustar_ancho(self.nivel_freatico)
+        minimo = self._minimo_y()
+        if self.y_fondo >= minimo:
+            self.y_fondo = minimo - 2.0
+
+    def _altura_media(self, linea, xs) -> float:
+        sup = Polilinea(tuple(map(tuple, self.superficie)))
+        lin = Polilinea(tuple(map(tuple, linea)))
+        return sum(min(lin.y_en(x), sup.y_en(x)) for x in xs) / len(xs)
+
+    @_atomica
+    def agregar_contacto(self, puntos) -> int:
+        nuevo = self._ajustar_ancho(puntos)
+        xs = [p[0] for p in nuevo]
+        media = self._altura_media(nuevo, xs)
+        k = sum(1 for c in self.contactos if self._altura_media(c, xs) >= media)
+        self.contactos.insert(k, nuevo)
+        self.asignacion.insert(k, self.asignacion[k])
+        return k
+
+    @_atomica
+    def borrar_contacto(self, k: int) -> None:
+        if not 0 <= k < len(self.contactos):
+            raise ValueError(f"el contacto {k + 1} no existe")
+        del self.contactos[k]
+        del self.asignacion[k + 1]
+
+    @_atomica
+    def poner_freatico(self, puntos) -> None:
+        self.nivel_freatico = None if puntos is None else self._ajustar_ancho(puntos)
+
+    # ------------------------------------------------------------------ materiales y cargas
+    @_atomica
+    def agregar_material(self, m: MaterialDatos) -> int:
+        self.materiales.append(m)
+        return len(self.materiales) - 1
+
+    @_atomica
+    def modificar_material(self, i: int, campo: str, valor) -> None:
+        """Cambia un campo del material i validando con las reglas del motor (gamma > 0, c >= 0, 0 <= phi < 90)."""
+        if not 0 <= i < len(self.materiales):
+            raise ValueError(f"el material {i + 1} no existe")
+        if campo not in ("nombre", "gamma_nat", "gamma_sat", "c", "phi", "color"):
+            raise ValueError(f"el material no tiene el campo {campo!r}")
+        m = self.materiales[i]
+        if campo == "nombre":
+            valor = str(valor).strip()
+            if not valor:
+                raise ValueError("el nombre del material no puede estar vacío")
+        elif campo == "color":
+            valor = str(valor)
+            if not (len(valor) == 7 and valor.startswith("#") and all(c in "0123456789abcdefABCDEF" for c in valor[1:])):
+                raise ValueError(f"el color debe ser un código hexadecimal como #d9c27a (se recibió {valor!r})")
+        else:
+            _finito(valor, nombre=campo)
+            valor = float(valor)
+        nuevo = MaterialDatos(**{**asdict(m), campo: valor})
+        Material(nuevo.nombre, nuevo.gamma_nat, nuevo.gamma_sat, nuevo.c, nuevo.phi)    # reglas del motor
+        self.materiales[i] = nuevo
+
+    @_atomica
+    def borrar_material(self, i: int) -> None:
+        if not 0 <= i < len(self.materiales):
+            raise ValueError(f"el material {i + 1} no existe")
+        if len(self.materiales) == 1:
+            raise ValueError("debe quedar al menos un material")
+        if i in self.asignacion:
+            e = self.asignacion.index(i) + 1
+            raise ValueError(f"el material {self.materiales[i].nombre!r} lo usa el estrato {e}; asigne otro antes")
+        del self.materiales[i]
+        self.asignacion = [a - 1 if a > i else a for a in self.asignacion]
+
+    @_atomica
+    def asignar_material(self, estrato: int, i: int) -> None:
+        if not 0 <= estrato < len(self.asignacion):
+            raise ValueError(f"el estrato {estrato + 1} no existe")
+        if not 0 <= i < len(self.materiales):
+            raise ValueError(f"el material {i + 1} no existe")
+        self.asignacion[estrato] = i
+
+    def _dentro_del_terreno(self, x_a: float, x_b: float) -> None:
+        x0, x1 = self.superficie[0][0], self.superficie[-1][0]
+        if not (x0 <= x_a and x_b <= x1):
+            raise ValueError(f"la carga debe quedar sobre el terreno (x entre {x0:g} y {x1:g} m)")
+
+    @_atomica
+    def agregar_carga_puntual(self, x: float, P: float, factor: float = 1.0) -> None:
+        _finito(x, P, factor, nombre="los datos de la carga")
+        self._dentro_del_terreno(x, x)
+        self.cargas_puntuales.append({"x": float(x), "P": float(P), "factor": float(factor)})
+
+    @_atomica
+    def agregar_carga_distribuida(self, x_ini: float, x_fin: float, q: float, factor: float = 1.0) -> None:
+        _finito(x_ini, x_fin, q, factor, nombre="los datos de la carga")
+        if not x_ini < x_fin:
+            raise ValueError("x_ini debe ser menor que x_fin")
+        self._dentro_del_terreno(x_ini, x_fin)
+        self.cargas_distribuidas.append({"x_ini": float(x_ini), "x_fin": float(x_fin), "q": float(q),
+                                         "factor": float(factor)})
+
+    @_atomica
+    def borrar_carga_puntual(self, i: int) -> None:
+        if not 0 <= i < len(self.cargas_puntuales):
+            raise ValueError(f"la carga puntual {i + 1} no existe")
+        del self.cargas_puntuales[i]
+
+    @_atomica
+    def borrar_carga_distribuida(self, i: int) -> None:
+        if not 0 <= i < len(self.cargas_distribuidas):
+            raise ValueError(f"la carga distribuida {i + 1} no existe")
+        del self.cargas_distribuidas[i]
+
+    @_atomica
+    def modificar_carga(self, tipo: str, i: int, campo: str, valor: float) -> None:
+        """Cambia un campo de una carga ("puntual" o "distribuida") validando con las reglas del motor."""
+        lista = self.cargas_puntuales if tipo == "puntual" else self.cargas_distribuidas
+        if tipo not in ("puntual", "distribuida"):
+            raise ValueError(f"tipo de carga desconocido: {tipo}")
+        if not 0 <= i < len(lista):
+            raise ValueError(f"la carga {i + 1} no existe")
+        if campo not in lista[i]:
+            raise ValueError(f"la carga no tiene el campo {campo!r}")
+        _finito(valor, nombre=f"{campo} de la carga")
+        nueva = dict(lista[i])
+        nueva[campo] = float(valor)
+        if tipo == "puntual":
+            CargaPuntual(nueva["x"], nueva["P"], nueva["factor"])
+            self._dentro_del_terreno(nueva["x"], nueva["x"])
+        else:
+            CargaDistribuida(nueva["x_ini"], nueva["x_fin"], nueva["q"], nueva["factor"])
+            self._dentro_del_terreno(nueva["x_ini"], nueva["x_fin"])
+        lista[i] = nueva
+
+    @_atomica
+    def poner_y_fondo(self, y: float) -> None:
+        _finito(y, nombre="y_fondo")
+        minimo = self._minimo_y()
+        if not y < minimo:
+            raise ValueError(f"y_fondo debe quedar por debajo del punto más bajo del terreno y los contactos "
+                             f"(y = {minimo:g} m)")
+        self.y_fondo = float(y)
+
+    @_atomica
+    def poner_gamma_w(self, g: float) -> None:
+        _finito(g, nombre="gamma_w")
+        if not g > 0:
+            raise ValueError("gamma_w debe ser mayor que 0")
+        self.gamma_w = float(g)
+
+    # ------------------------------------------------------------------ consulta
+    def estrato_en(self, x: float, y: float) -> int | None:
+        """Índice del estrato (0 = el de arriba) que contiene el punto, o None fuera del terreno o bajo y_fondo."""
+        try:
+            sup = Polilinea(tuple(map(tuple, self.superficie)))
+            if not sup.x_min <= x <= sup.x_max or y > sup.y_en(x) or y < self.y_fondo:
+                return None
+            for k, c in enumerate(self.contactos):
+                lin = Polilinea(tuple(map(tuple, c)))
+                if y >= min(lin.y_en(x), sup.y_en(x)):
+                    return k
+        except ValueError:
+            return None
+        return len(self.contactos)
+
+
+def proyecto_ejemplo() -> Proyecto:
+    p = Proyecto(
+        datos={**_datos_vacios(), "proyecto": "Talud de ejemplo"},
+        superficie=[[0.0, 10.0], [12.0, 10.0], [27.0, 0.0], [45.0, 0.0]],
+        contactos=[[[0.0, 6.0], [45.0, -2.0]]],
+        nivel_freatico=[[0.0, 4.0], [45.0, -1.0]],
+        y_fondo=-10.0,
+        materiales=[MaterialDatos("Relleno", 1.80, 1.95, 1.0, 25.0, "#d9c27a"),
+                    MaterialDatos("Arcilla", 1.75, 1.90, 2.0, 20.0, "#b08a6a")],
+        asignacion=[0, 1])
+    return p
+
+
+def proyecto_nuevo() -> Proyecto:
+    """Proyecto limpio: terreno plano de 30 m, un material y sin cargas ni nivel freático."""
+    return Proyecto(
+        superficie=[[0.0, 5.0], [30.0, 5.0]], y_fondo=0.0,
+        materiales=[MaterialDatos("Suelo 1", 1.80, 1.90, 0.0, 30.0, "#c9b79c")],
+        asignacion=[0])
