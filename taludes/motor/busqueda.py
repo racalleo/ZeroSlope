@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from .analisis import AnalisisCirculo, analizar_circulo
+from .metodos import Aviso
 from .modelo import Circulo, Modelo, _exigir
 
 
@@ -99,6 +100,7 @@ class ResultadoBusqueda:
     validos: int
     descartados: dict[str, int]         # motivo -> cantidad
     cancelada: bool
+    avisos: tuple[Aviso, ...] = ()
 
 
 @dataclass
@@ -155,17 +157,66 @@ def _menor(a: float | None, b: float | None) -> float | None:
     return a if b is None or a <= b else b
 
 
+def _bordes_alcanzados(c: Circulo, grilla: GrillaCentros, tangencias: Tangencias) -> list[str]:
+    """Bordes de la grilla principal sobre los que cae el círculo c."""
+    def en(a: float, b: float) -> bool:
+        return math.isclose(a, b, rel_tol=0.0, abs_tol=1e-9)
+    bordes: list[str] = []
+    if grilla.nx > 1:
+        if en(c.xc, grilla.x_min):
+            bordes.append("izquierdo")
+        if en(c.xc, grilla.x_max):
+            bordes.append("derecho")
+    if grilla.ny > 1:
+        if en(c.yc, grilla.y_max):
+            bordes.append("superior")
+        if en(c.yc, grilla.y_min):
+            bordes.append("inferior")
+    if tangencias.pasos > 1:
+        yt = c.yc - c.R
+        if en(yt, tangencias.y_min):
+            bordes.append("tangencia más profunda")
+        if en(yt, tangencias.y_max):
+            bordes.append("tangencia más alta")
+    return bordes
+
+
+def _avisos_de_borde(critico_f: AnalisisCirculo | None, critico_b: AnalisisCirculo | None,
+                     grilla: GrillaCentros, tangencias: Tangencias) -> tuple[Aviso, ...]:
+    avisos = []
+    for nombre, critico in (("Fellenius", critico_f), ("Bishop", critico_b)):
+        if critico is None:
+            continue
+        bordes = _bordes_alcanzados(critico.circulo, grilla, tangencias)
+        if bordes:
+            avisos.append(Aviso("critico_en_borde",
+                                f"El círculo crítico de {nombre} está en el borde de la grilla ({', '.join(bordes)}): "
+                                "conviene ampliar la grilla de centros o el rango de tangencias y volver a buscar."))
+    return tuple(avisos)
+
+
+# Refinamiento: 5 x 5 centros y 5 niveles de tangencia por círculo crítico.
+_N_REFINO = 5
+
+
 def buscar(modelo: Modelo, grilla: GrillaCentros, tangencias: Tangencias,
            opciones: OpcionesBusqueda = OpcionesBusqueda(),
            progreso: Callable[[float], bool] | None = None) -> ResultadoBusqueda:
     """Busca el círculo de menor FS de cada método.
 
-    progreso(fraccion) se llama al terminar cada centro; si devuelve False la búsqueda se cancela y se devuelve lo
-    mejor encontrado hasta ese momento (sin refinar). Los niveles con y_t >= yc se saltan sin contarse.
+    progreso(fraccion) se llama al terminar cada centro de la grilla principal y de la grilla fina del refinamiento;
+    la fracción no decrece y la última llamada es 1.0. Si devuelve False la búsqueda se cancela y se devuelve lo mejor
+    encontrado hasta ese momento. Los niveles con y_t >= yc se saltan sin contarse.
+
+    Con refinamiento, la grilla principal ocupa la fracción n / (n + 2 * 25) (n = centros) y cada refinamiento 25
+    pasos de lo que queda; si solo hay un refinamiento (críticos coincidentes o un solo método con solución) la
+    barra avanza hasta 1.0 con los 25 pasos, y si no hay ninguno se llama una vez más con 1.0.
     """
     est = _Estado(modelo, opciones)
     centros = grilla.centros()
     niveles = tangencias.niveles()
+    paso_refino = _N_REFINO * _N_REFINO
+    peso_principal = len(centros) / (len(centros) + 2 * paso_refino) if opciones.refinar else 1.0
     mapa: list[FsCentro] = []
     cancelada = False
     for i, (xc, yc) in enumerate(centros):
@@ -176,39 +227,59 @@ def buscar(modelo: Modelo, grilla: GrillaCentros, tangencias: Tangencias,
             fs_f, fs_b = est.evaluar(Circulo(xc, yc, yc - yt))
             mejor_f, mejor_b = _menor(mejor_f, fs_f), _menor(mejor_b, fs_b)
         mapa.append(FsCentro(xc, yc, mejor_f, mejor_b))
-        if progreso is not None and not progreso((i + 1) / len(centros)):
+        if progreso is not None and not progreso(peso_principal * (i + 1) / len(centros)):
             cancelada = True
             break
 
+    avisos = _avisos_de_borde(est.critico_f, est.critico_b, grilla, tangencias)
+
     if opciones.refinar and not cancelada:
-        # Los dos círculos críticos se fijan antes de refinar; cada refinamiento puede mejorar a ambos métodos.
+        # Los dos críticos se fijan antes de refinar; cada refinamiento puede mejorar a ambos métodos. Si son el
+        # mismo círculo se refina una sola vez.
+        circulos: list[Circulo] = []
         for critico in (est.critico_f, est.critico_b):
-            if critico is not None:
-                _refinar(est, grilla, tangencias, critico.circulo)
+            if critico is not None and critico.circulo not in circulos:
+                circulos.append(critico.circulo)
+        hechos = 0
+        for circulo in circulos:
+            for xc, yc, yts in _rejilla_fina(est, grilla, tangencias, circulo):
+                for yt in yts:
+                    if yt < yc:
+                        est.evaluar(Circulo(xc, yc, yc - yt))
+                hechos += 1
+                if progreso is not None:
+                    total = len(circulos) * paso_refino
+                    fraccion = 1.0 if hechos == total else peso_principal + (1.0 - peso_principal) * hechos / total
+                    if not progreso(fraccion):
+                        cancelada = True
+                        break
+            if cancelada:
+                break
+        if not circulos and progreso is not None:
+            progreso(1.0)
 
     return ResultadoBusqueda(est.critico_f, est.critico_b, tuple(mapa), est.evaluados, est.validos,
-                             dict(est.descartados), cancelada)
+                             dict(est.descartados), cancelada, avisos)
 
 
-def _refinar(est: _Estado, grilla: GrillaCentros, tangencias: Tangencias, crit: Circulo) -> None:
-    """Grilla fina alrededor de un círculo crítico: medio paso de la grilla original hacia cada lado.
+def _rejilla_fina(est: _Estado, grilla: GrillaCentros, tangencias: Tangencias, crit: Circulo):
+    """Genera (xc, yc, niveles) de la grilla fina de 5 x 5 centros y 5 tangencias alrededor de un crítico.
 
-    Si una dimensión tiene un solo punto (o un solo paso) no hay paso que repartir: se usa ±0.5 m con 3 puntos, para
-    que la grilla fina quede centrada en el crítico.
+    Abarca medio paso de la grilla original a cada lado (x recortado al rango del modelo). Si una dimensión tiene un
+    solo punto (o un solo paso) no hay paso que repartir: se usa +-0.5 m.
     """
     sup = est.modelo.superficie
     nx, ny, pasos = grilla.nx, grilla.ny, tangencias.pasos
     dx = (grilla.x_max - grilla.x_min) / (nx - 1) / 2 if nx > 1 else 0.5
     dy = (grilla.y_max - grilla.y_min) / (ny - 1) / 2 if ny > 1 else 0.5
     dt = (tangencias.y_max - tangencias.y_min) / (pasos - 1) / 2 if pasos > 1 else 0.5
-    xs = _reparto(max(sup.x_min, crit.xc - dx), min(sup.x_max, crit.xc + dx), nx if nx > 1 else 3)
-    ys = _reparto(crit.yc - dy, crit.yc + dy, ny if ny > 1 else 3)
+    xs = _reparto(max(sup.x_min, crit.xc - dx), min(sup.x_max, crit.xc + dx), _N_REFINO)
+    ys = _reparto(crit.yc - dy, crit.yc + dy, _N_REFINO)
     yt_crit = crit.yc - crit.R
+    niveles = _reparto(yt_crit - dt, yt_crit + dt, _N_REFINO)
     for xc in xs:
         for yc in ys:
-            for yt in _reparto(yt_crit - dt, yt_crit + dt, pasos if pasos > 1 else 3):
-                if yt < yc:
-                    est.evaluar(Circulo(xc, yc, yc - yt))
+            yield xc, yc, niveles
 
 
 def grilla_propuesta(modelo: Modelo) -> tuple[GrillaCentros, Tangencias]:
@@ -216,7 +287,10 @@ def grilla_propuesta(modelo: Modelo) -> tuple[GrillaCentros, Tangencias]:
 
     H es la altura del talud (al menos 0.1 L); la zona del talud son los x donde la superficie está entre
     y_bot + 0.05 H e y_top - 0.05 H. Los centros cubren la zona ampliada 0.5 H a cada lado y de 0.2 H a 1.5 H sobre
-    la cresta; las tangencias van desde el fondo del talud (como máximo H por debajo) hasta 0.1 H bajo la cresta.
+    la cresta. Las tangencias van desde max(y_fondo + margen, y_bot - H) hasta max(ese valor, y_top - 0.1 H). El
+    margen sobre y_fondo es min(0.01 H, mitad de la distancia entre y_fondo y el pie), para que con un fondo muy
+    cercano al pie los círculos tangentes al pie no queden fuera. Nunca falla con un modelo válido: si el rango se
+    reduce a un solo nivel se usa un solo paso.
     """
     sup = modelo.superficie
     y_top = max(y for _, y in sup.puntos)
@@ -233,8 +307,11 @@ def grilla_propuesta(modelo: Modelo) -> tuple[GrillaCentros, Tangencias]:
 
     grilla = GrillaCentros(max(sup.x_min, x_a - 0.5 * H), min(sup.x_max, x_b + 0.5 * H),
                            y_top + 0.2 * H, y_top + 1.5 * H, 15, 15)
-    tangencias = Tangencias(max(modelo.y_fondo + 0.01 * H, y_bot - H), y_top - 0.1 * H, 15)
-    return grilla, tangencias
+    distancia = y_bot - modelo.y_fondo
+    margen = min(0.01 * H, distancia / 2) if distancia > 0 else 0.01 * H
+    y_bajo = max(modelo.y_fondo + margen, y_bot - H)
+    y_alto = max(y_bajo, y_top - 0.1 * H)
+    return grilla, Tangencias(y_bajo, y_alto, 15 if y_alto > y_bajo else 1)
 
 
 def circulo_por_punto(xc: float, yc: float, x: float, y: float) -> Circulo:

@@ -10,19 +10,19 @@ Búsqueda: `grilla_propuesta` (15 x 15 centros, 15 niveles de tangencia) más re
 
 | Caso | Método | FS Slide2 | FS programa | Diferencia (%) | FS barrido fase 2 | Centro y radio | Tiempo (s) |
 |---|---|---|---|---|---|---|---|
-| ACADS 1(a) | Bishop simplificado | 0.987 | 0.993 | +0.61 | 0.986 | (31.5; 48.6), R = 23.6 | 4.0 |
-| ACADS 1(c) | Bishop simplificado | 1.405 | 1.403 | -0.13 | 1.405 | (34.4; 42.8), R = 18.4 | 7.8 |
-| ACADS 1(d) | Bishop simplificado | 1.015 | 1.016 | +0.08 | 1.015 | (35.6; 50.5), R = 26.5 | 8.0 |
-| Yamagami-Ueta | Bishop simplificado | 1.344 | 1.344 | +0.00 | 1.350 | (8.6; 14.0), R = 9.7 | 4.8 |
-| Yamagami-Ueta | Ordinario (Fellenius clásica) | 1.278 | 1.277 | -0.08 | 1.279 | (8.8; 13.1), R = 9.4 | 4.8 |
+| ACADS 1(a) | Bishop simplificado | 0.987 | 0.994 | +0.70 | 0.986 | (31.5; 48.6), R = 23.5 | 1.0 |
+| ACADS 1(c) | Bishop simplificado | 1.405 | 1.403 | -0.12 | 1.405 | (34.5; 42.6), R = 18.3 | 2.2 |
+| ACADS 1(d) | Bishop simplificado | 1.015 | 1.016 | +0.13 | 1.015 | (35.5; 50.5), R = 26.4 | 2.9 |
+| Yamagami-Ueta | Bishop simplificado | 1.344 | 1.345 | +0.08 | 1.350 | (8.5; 14.0), R = 9.7 | 1.4 |
+| Yamagami-Ueta | Ordinario (Fellenius clásica) | 1.278 | 1.277 | -0.07 | 1.279 | (8.7; 13.0), R = 9.4 | 1.4 |
 
 ## Fellenius sin referencia de Slide2
 
 | Caso | Método | FS programa | Centro y radio |
 |---|---|---|---|
-| ACADS 1(a) | Fellenius (clásica) | 0.943 | (31.9; 48.1), R = 23.2 |
-| ACADS 1(c) | Fellenius (clásica) | 1.229 | (35.6; 39.1), R = 15.5 |
-| ACADS 1(d) | Fellenius (clásica) | 0.943 | (35.6; 39.3), R = 15.8 |
+| ACADS 1(a) | Fellenius (clásica) | 0.945 | (32.0; 48.1), R = 23.1 |
+| ACADS 1(c) | Fellenius (clásica) | 1.229 | (35.5; 39.3), R = 15.7 |
+| ACADS 1(d) | Fellenius (clásica) | 0.943 | (35.5; 39.3), R = 15.7 |
 
 ## Rendimiento
 
@@ -30,6 +30,6 @@ ACADS 1(c) (30 dovelas, Fellenius y Bishop en cada círculo): centros 20 x 20 en
 
 | Círculos evaluados | Tiempo (s) | Límite (s) | ms por círculo |
 |---|---|---|---|
-| 8000 | 6.6 | 15 | 0.83 |
+| 8000 | 6.7 | 15 | 0.84 |
 
-Diferencia máxima frente a Slide2: 0.61 %.
+Diferencia máxima frente a Slide2: 0.70 %.
