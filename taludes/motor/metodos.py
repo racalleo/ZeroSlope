@@ -56,7 +56,7 @@ def fellenius(dovelas: Sequence[Dovela], R: float, *, variante: str = "clasica",
 
     variante "clasica":  N' = W'·cos α − u·Δl
     variante "hvorslev": N' = W'·cos α − u·Δl·cos² α   (la del informe de la PUCE)
-    con W' = W·(1 − kv). El sismo horizontal kh·W actúa con brazo d; M_externo entra como M_externo / R.
+    con W' = W·(1 − kv) + Q. El sismo horizontal kh·W actúa con brazo d; M_externo entra como M_externo / R.
     """
     if variante not in VARIANTES_FELLENIUS:
         raise ValueError(f"variante debe ser 'clasica' o 'hvorslev' (se recibió {variante!r})")
@@ -65,7 +65,7 @@ def fellenius(dovelas: Sequence[Dovela], R: float, *, variante: str = "clasica",
     filas, avisos = [], []
     for i, dv in enumerate(dovelas, start=1):
         a, p = math.radians(dv.alfa), math.radians(dv.phi)
-        w = dv.W * (1.0 - kv)
+        w = dv.W * (1.0 - kv) + dv.Q
         dl = dv.largo_base
         presion = dv.u * dl * (math.cos(a) ** 2 if variante == "hvorslev" else 1.0)
         normal = w * math.cos(a) - presion
@@ -85,7 +85,7 @@ def bishop(dovelas: Sequence[Dovela], R: float, *, kh: float = 0.0, kv: float = 
     """Bishop simplificado.
 
     FS = Σ[(c·b + (W' − u·b)·tan φ) / m_α] / (Σ W'·sin α + Σ kh·W·d/R + M_externo/R)
-    m_α = cos α + sin α · tan φ / FS,   W' = W·(1 − kv)
+    m_α = cos α + sin α · tan φ / FS,   W' = W·(1 − kv) + Q
 
     Se resuelve por punto fijo desde el FS de Fellenius (o fs_inicial), arrancando siempre por encima del límite
     FS_lim por debajo del cual algún m_α es ≤ 0. Si el punto fijo sale de ese rango o no converge en max_iter
@@ -105,7 +105,7 @@ def bishop(dovelas: Sequence[Dovela], R: float, *, kh: float = 0.0, kv: float = 
     avisos: list[Aviso] = []
     for i, dv in enumerate(dovelas, start=1):
         a, p = math.radians(dv.alfa), math.radians(dv.phi)
-        w = dv.W * (1.0 - kv)
+        w = dv.W * (1.0 - kv) + dv.Q
         tp = math.tan(p)
         b = dv.largo_base * math.cos(a)  # = b si Δl = b/cos α; respeta un Δl dado (Ec. D del informe)
         efectivo = w - dv.u * b
