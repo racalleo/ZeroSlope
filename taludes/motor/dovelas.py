@@ -11,6 +11,7 @@ import math
 from dataclasses import dataclass
 
 from .geometria import cortes_circulo, cruces
+from .metodos import Aviso
 from .modelo import Circulo, Dovela, Modelo
 
 
@@ -23,10 +24,19 @@ class Discretizacion:
     x_salida: float | None
     sentido: int                      # +1: la masa queda a la derecha del centro; -1 al revés
     bordes: tuple[float, ...]         # x de los bordes de las dovelas (para dibujar)
+    avisos: tuple[Aviso, ...] = ()    # p. ej. "agua_sobre_terreno"
 
 
 def _invalida(motivo: str, x_e: float | None = None, x_s: float | None = None) -> Discretizacion:
     return Discretizacion(False, motivo, (), x_e, x_s, 1, ())
+
+
+def _agua_sobre_terreno(modelo: Modelo, x_e: float, x_s: float) -> bool:
+    nf, sup = modelo.nivel_freatico, modelo.superficie
+    if nf is None:
+        return False
+    xs = {x_e, x_s, *(x for x in (*nf.vertices_x(), *sup.vertices_x()) if x_e < x < x_s)}
+    return any(nf.y_en(x) > sup.y_en(x) + 1e-9 for x in xs)
 
 
 def discretizar(modelo: Modelo, circulo: Circulo, n: int = 30) -> Discretizacion:
@@ -175,13 +185,23 @@ def discretizar(modelo: Modelo, circulo: Circulo, n: int = 30) -> Discretizacion
     for cp in modelo.cargas_puntuales:
         if not (x_e - tol <= cp.x <= x_s + tol):
             continue
-        # una sola vez: en la dovela de la derecha del borde; en el borde derecho de la masa, en la última
-        destino = len(datos) - 1
+        # La x de la carga es siempre un borde. Se reparte entre las dos dovelas vecinas en proporción inversa a la
+        # distancia a sus puntos medios: así el momento de la carga respecto al centro es el exacto, P·(x − xc).
+        # En los extremos de la masa va entera a la dovela del extremo.
+        P = cp.P * cp.factor
+        derecha = len(datos) - 1
         for i, (x0, x1, *_r) in enumerate(datos):
             if x0 - tol <= cp.x < x1 - tol:
-                destino = i
+                derecha = i
                 break
-        Q[destino] += cp.P * cp.factor
+        x0_d = datos[derecha][0]
+        if derecha > 0 and abs(cp.x - x0_d) <= tol:
+            b_izq = datos[derecha - 1][1] - datos[derecha - 1][0]
+            b_der = datos[derecha][1] - x0_d
+            Q[derecha - 1] += P * b_der / (b_izq + b_der)
+            Q[derecha] += P * b_izq / (b_izq + b_der)
+        else:
+            Q[derecha] += P
     for cd in modelo.cargas_distribuidas:
         for i, (x0, x1, *_r) in enumerate(datos):
             solape = min(x1, cd.x_fin) - max(x0, cd.x_ini)
@@ -195,4 +215,10 @@ def discretizar(modelo: Modelo, circulo: Circulo, n: int = 30) -> Discretizacion
     dovelas = []
     for (x0, x1, W, x_cg, y_cg, theta, *_r), (c, phi, u), q in zip(datos, base, Q):
         dovelas.append(Dovela(b=x1 - x0, alfa=math.degrees(s * theta), W=W, c=c, phi=phi, u=u, d=yc - y_cg, Q=q))
-    return Discretizacion(True, "", tuple(dovelas), x_e, x_s, s, tuple(bordes))
+    avisos = ()
+    if _agua_sobre_terreno(modelo, x_e, x_s):
+        avisos = (Aviso("agua_sobre_terreno",
+                        "El nivel freático queda sobre el terreno dentro de la masa deslizante. Se recorta a la "
+                        "superficie: no se considera el peso ni el empuje del agua embalsada, y el FS puede diferir "
+                        "del de otros programas."),)
+    return Discretizacion(True, "", tuple(dovelas), x_e, x_s, s, tuple(bordes), avisos)

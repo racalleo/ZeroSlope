@@ -107,3 +107,43 @@ def test_cargas_y_carga_en_el_borde_una_sola_vez():
     d = discretizar(m, Circulo(8.0, 18.0, 19.0))
     assert any(abs(b - 24.0) < 1e-9 for b in d.bordes)
     assert sum(dv.Q for dv in d.dovelas) == pytest.approx(10.0 * 1.5 + 2.0 * 4.0)   # la de x=30 queda fuera
+
+
+# --- Revisión final de la fase 2 ---
+
+def _modelo_con_carga(puntual: bool):
+    from taludes.motor import CargaDistribuida, CargaPuntual
+    sup = Polilinea(((0, 10), (20, 10), (40, 20), (70, 20)))
+    mat = Material("suelo", 1.8, 2.0, 1.0, 25.0)
+    if puntual:
+        return Modelo(sup, (mat,), y_fondo=0, cargas_puntuales=(CargaPuntual(30.0, 30.0),))
+    # Misma carga como distribuida muy angosta: referencia con el brazo exacto
+    return Modelo(sup, (mat,), y_fondo=0, cargas_distribuidas=(CargaDistribuida(29.9999, 30.0001, 30.0 / 0.0002),))
+
+
+@pytest.mark.parametrize("metodo", ["fellenius", "bishop"])
+def test_carga_puntual_actua_con_su_brazo_real(metodo):
+    from taludes.motor import analizar_circulo
+    circ = Circulo(18.0, 35.0, 26.0)
+    con_puntual = getattr(analizar_circulo(_modelo_con_carga(True), circ), metodo).fs
+    referencia = getattr(analizar_circulo(_modelo_con_carga(False), circ), metodo).fs
+    assert con_puntual == pytest.approx(referencia, rel=1e-3)
+
+
+def test_carga_puntual_en_un_borde_se_reparte_sin_perder_carga():
+    d = discretizar(_modelo_con_carga(True), Circulo(18.0, 35.0, 26.0))
+    assert sum(dv.Q for dv in d.dovelas) == pytest.approx(30.0)
+    assert sum(1 for dv in d.dovelas if dv.Q > 0) == 2
+
+
+def test_agua_sobre_el_terreno_avisa():
+    sup = Polilinea(((-20, 10), (20, 10)))
+    m = Modelo(sup, (ARCILLA,), y_fondo=-10, nivel_freatico=Polilinea(((-20, 12), (20, 12))))
+    d = discretizar(m, Circulo(0.0, 14.0, 10.0))
+    assert [a.codigo for a in d.avisos] == ["agua_sobre_terreno"]
+
+
+def test_sin_agua_sobre_el_terreno_no_avisa():
+    sup = Polilinea(((-20, 10), (20, 10)))
+    m = Modelo(sup, (ARCILLA,), y_fondo=-10, nivel_freatico=Polilinea(((-20, 8), (20, 8))))
+    assert discretizar(m, Circulo(0.0, 14.0, 10.0)).avisos == ()
