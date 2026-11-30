@@ -6,5 +6,6 @@ from .geometria import Polilinea
 from .metodos import Aviso, FilaDovela, ResultadoFS, bishop, fellenius
 from .modelo import CargaDistribuida, CargaPuntual, Circulo, Dovela, Material, Modelo
 
-__all__ = ["AnalisisCirculo", "Aviso", "CargaDistribuida", "CargaPuntual", "Circulo", "Discretizacion", "Dovela", "FilaDovela",
-           "Material", "Modelo", "Polilinea", "ResultadoFS", "analizar_circulo", "bishop", "discretizar", "fellenius"]
+__all__ = ["AnalisisCirculo", "Aviso", "CargaDistribuida", "CargaPuntual", "Circulo", "Discretizacion", "Dovela",
+           "FilaDovela", "Material", "Modelo", "Polilinea", "ResultadoFS", "analizar_circulo", "bishop", "discretizar",
+           "fellenius"]
