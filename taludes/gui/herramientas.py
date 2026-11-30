@@ -142,7 +142,7 @@ def contacto_recortado(proyecto, k: int) -> list[tuple[float, float]]:
         xs = {x for x in sup.vertices_x() + c.vertices_x() if sup.x_min <= x <= sup.x_max}
         xs.update(cruces(c, sup, sup.x_min, sup.x_max))
         return [(x, min(c.y_en(x), sup.y_en(x))) for x in sorted(xs)]
-    except ValueError:
+    except (ValueError, IndexError):
         return []
 
 
