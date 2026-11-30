@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QTableWidgetItem, QWidget
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QTableWidgetItem, QWidget
 
 from . import estilo
 from .lienzo_talud import EditorTalud
@@ -47,6 +47,7 @@ class PestanaGeometria(QWidget):
 
         # ---- Tabla de puntos
         self.tabla_puntos = crear_tabla(("#", "x (m)", "y (m)"), 190)
+        self.tabla_puntos.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
         self.tabla_puntos.setColumnWidth(0, 40)
         self.tabla_puntos.itemChanged.connect(self._celda_punto)
         self.tabla_puntos.itemSelectionChanged.connect(self._fila_elegida)

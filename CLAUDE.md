@@ -59,12 +59,14 @@ marca y forma de trabajo.
 
 ## Ejecutar
 ```
-python -m pytest -q                       # 188 pruebas (~7 s)
+python main.py                            # abre el programa (ventana con Proyecto, Geometría y Materiales)
+python -m pytest -q                       # 311 pruebas (~1 min)
 python docs/fuentes/validacion_fase1.py   # Maple y PUCE con dovelas dadas -> docs/validacion/fase1.md
 python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Slide2 -> fase2.md (~2 min)
 python docs/fuentes/dibujo_fase2.py       # PNG del modelo, el círculo y las dovelas (~2 min)
 python docs/fuentes/validacion_fase3.py   # búsqueda frente a Slide2 y rendimiento -> fase3.md (~30 s)
 python docs/fuentes/dibujo_fase3.py       # mapas de FS y círculo crítico -> fase3_*.png
+python docs/fuentes/captura_fase5.py      # capturas de la interfaz -> docs/validacion/fase5_*.png
 ```
 Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fuentes/`.
 
@@ -75,8 +77,8 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | 2 | Geometría y discretización | **Aprobada (30/11/2026)**, diferencia máxima 0.46 % frente a Slide2 |
 | 3 | Búsqueda del círculo crítico | **Aprobada (30/11/2026)**, diferencia máxima 0.70 % frente a Slide2, búsqueda completa ~2 s |
 | 4 | Normas: NEC, NSR-10, CE.020, Personalizada (`taludes/motor/normas/`) | **Lista para revisión del autor**, en la rama `fase4-normas` (revisada por Opus y corregida). Falta que el autor la apruebe y unirla a `main` |
-| 5 | Interfaz: ventana, Proyecto, Geometría (dibujo + tabla), Materiales | Pendiente: **siguiente** |
-| 6 | Interfaz: Sismo, Análisis, Resultados | Pendiente |
+| 5 | Interfaz: ventana, Proyecto, Geometría (dibujo + tabla), Materiales | **Lista para revisión del autor**, en la rama `fase5-interfaz`. Falta que el autor la apruebe y unirla a `main` |
+| 6 | Interfaz: Sismo, Análisis, Resultados | Pendiente: **siguiente** |
 | 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | Pendiente |
 | 8 | PDFs de validación + autoprueba | Pendiente |
 | 9 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente |
@@ -90,6 +92,21 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 La geometría **se dibuja con el mouse y se edita en una tabla de coordenadas**, sincronizadas en los dos sentidos. Las
 trampas del entorno Qt están en el CLAUDE.md de ZeroBeam: modo oscuro de Windows, capturas con `WA_DontShowOnScreen` y
 `grab()`, y no usar `offscreen`.
+
+## Mapa de la interfaz (`taludes/`, fase 5)
+| Archivo | Qt | Contenido |
+|---|---|---|
+| `version.py` | no | `PRODUCTO` (ZeroSlope, provisional), `VERSION`, `EMPRESA`, `EXTENSION=".talud"` |
+| `proyecto.py` | no | `Proyecto` (datos editables, JSON, `a_modelo()`, `problemas()`, operaciones atómicas de edición), `proyecto_ejemplo()`, `proyecto_nuevo()` |
+| `documento.py` | no | `Documento`: proyecto + deshacer/rehacer (100 pasos, `fusionar` para arrastres, `cortar_fusion`) + observadores + ruta |
+| `gui/vista.py`, `gui/herramientas.py` | no | transformación mundo/pantalla; selección, estratos recortados y `Trazado` (se prueban sin Qt) |
+| `gui/app.py` | sí | `App` (menús, título con `*`, confirmaciones), `crear_aplicacion()`, `main()` |
+| `gui/pestana_proyecto.py`, `pestana_geometria.py`, `pestana_materiales.py` | sí | las tres pestañas; cada una recibe el `Documento` y se suscribe |
+| `gui/lienzo_talud.py` | sí | `LienzoModelo` (dibujo), `LienzoTalud` (edición con el mouse), `EditorTalud` (con barra de herramientas) |
+| `gui/qtk.py`, `estilo.py`, `marca.py`, `tablas.py` | sí | piezas copiadas de ZeroBeam y ayudas de tablas |
+
+Toda edición pasa por `documento.editar(descripcion, fn, fusionar=False)`: si `fn` lanza, el proyecto se restaura.
+Los widgets se refrescan con un indicador `_refrescando` para no entrar en bucle.
 
 ## Mapa del motor (`taludes/motor/`)
 | Archivo | Contenido |

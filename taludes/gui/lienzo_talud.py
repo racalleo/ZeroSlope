@@ -45,6 +45,7 @@ class LienzoModelo(Lienzo):
         self.sel_carga = None                  # ("puntual" | "distribuida", i)
         self._proyecto_id = None
         self._ajustado = False
+        self._manual = False                   # el usuario hizo zoom o desplazó: ya no se reencuadra solo
         self._pan = None
         self.bind("<Configure>", self._al_redimensionar)
         self.bind("<MouseWheel>", self._rueda)
@@ -56,7 +57,7 @@ class LienzoModelo(Lienzo):
     # ------------------------------------------------------------------ vista
     def _al_redimensionar(self, _ev=None):
         self.vista.redimensionar(max(self.width(), 1), max(self.height(), 1))
-        if not self._ajustado and self.width() > 80 and self.height() > 80:
+        if not self._manual and self.width() > 80 and self.height() > 80:
             self.ajustar_vista(redibujar=False)
         self.redibujar()
 
@@ -76,10 +77,12 @@ class LienzoModelo(Lienzo):
             self.vista.redimensionar(self.width(), self.height())
         self.vista.ajustar(x_min, y_min, x_max, y_max, margen=46)
         self._ajustado = True
+        self._manual = False
         if redibujar:
             self.redibujar()
 
     def _rueda(self, ev):
+        self._manual = True
         self.vista.zoom(ev.x, ev.y, 1.15 if ev.delta > 0 else 1 / 1.15)
         self.redibujar()
 
@@ -89,6 +92,7 @@ class LienzoModelo(Lienzo):
     def _pan_mover(self, ev):
         if self._pan is None:
             return
+        self._manual = True
         self.vista.desplazar(ev.x - self._pan[0], ev.y - self._pan[1])
         self._pan = (ev.x, ev.y)
         self.redibujar()
@@ -599,6 +603,9 @@ class EditorTalud(QWidget):
             self.botones[clave] = b
         barra.addStretch(1)
         lay.addLayout(barra)
+        self.ayuda = estilo.nota("")
+        self.ayuda.setWordWrap(False)
+        lay.addWidget(self.ayuda)
         lay.addWidget(self.lienzo, 1)
 
         pie = QHBoxLayout()
@@ -621,9 +628,7 @@ class EditorTalud(QWidget):
         ajustar.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         ajustar.clicked.connect(self.lienzo.ajustar_vista)
         pie.addWidget(ajustar)
-        self.ayuda = estilo.nota("")
-        self.ayuda.setWordWrap(False)
-        pie.addWidget(self.ayuda, 1)
+        pie.addStretch(1)
         lay.addLayout(pie)
 
         self.lienzo.al_coordenadas = self._coordenadas

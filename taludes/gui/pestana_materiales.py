@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QColorDialog, QComboBox, QHBoxLayout, QLabel, QPushButton, QTableWidgetItem, QWidget
+from PySide6.QtWidgets import (QColorDialog, QComboBox, QHBoxLayout, QHeaderView, QLabel, QPushButton,
+                               QTableWidgetItem, QWidget)
 
 from ..proyecto import MaterialDatos
 from . import estilo, herramientas as h
@@ -152,6 +153,7 @@ class PestanaMateriales(QWidget):
             self.botones_color.pop()
         for i, m in enumerate(p.materiales):
             poner_celda(t, i, 0, m.nombre, True)
+            t.item(i, 0).setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
             for j, clave in ((1, "gamma_nat"), (2, "gamma_sat"), (3, "c"), (4, "phi")):
                 poner_celda(t, i, j, fmt(getattr(m, clave)), True)
             if i >= len(self.botones_color):
@@ -164,7 +166,9 @@ class PestanaMateriales(QWidget):
             b.setText(m.color)
             b.setStyleSheet(f"QPushButton {{ background: {m.color}; color: #1d1d1f; border: 1px solid #8c8c8c; "
                             f"border-radius: 3px; padding: 1px 4px; }}")
-        for col, ancho in enumerate((105, 50, 50, 82, 50, 80)):
+        cab = t.horizontalHeader()
+        for col, ancho in ((1, 50), (2, 50), (3, 84), (4, 46), (5, 86)):
+            cab.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
             t.setColumnWidth(col, ancho)
         if fila_sel is not None and fila_sel < len(p.materiales):
             t.selectRow(fila_sel)
