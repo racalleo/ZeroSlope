@@ -1,9 +1,11 @@
 """Tipos comunes de las normas y verificación de un FS contra su mínimo."""
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Mapping, Protocol
 
+TOLERANCIA = 1e-9
 CONDICIONES = ("permanente", "temporal")
 MSG_PERFIL_F = "el perfil F requiere un estudio especial de respuesta de sitio"
 
@@ -25,6 +27,7 @@ class Campo:
     defecto: str | float | None = None
     unidad: str = ""
     ayuda: str = ""
+    etiquetas: tuple[str, ...] = ()  # textos completos de cada opción (misma longitud que opciones)
 
 
 @dataclass(frozen=True)
@@ -54,6 +57,7 @@ class Verificacion:
     minimo: float
     cumple: bool
     margen: float | None  # fs/minimo - 1
+    estado: str  # "inestable" | "no cumple" | "cumple" | "sin resultado"
 
 
 class Norma(Protocol):
@@ -69,9 +73,18 @@ class Norma(Protocol):
 
 
 def verificar(fs: float | None, minimo: float) -> Verificacion:
+    if not math.isfinite(minimo) or minimo <= 0:
+        raise ValueError(f"el FS mínimo debe ser un número finito mayor que 0; se recibió {minimo!r}")
     if fs is None:
-        return Verificacion(None, minimo, False, None)
-    return Verificacion(fs, minimo, fs >= minimo, fs / minimo - 1.0)
+        return Verificacion(None, minimo, False, None, "sin resultado")
+    if not math.isfinite(fs) or fs <= 0:
+        raise ValueError(f"el FS debe ser un número finito mayor que 0 (o None); se recibió {fs!r}")
+    cumple = fs >= minimo - TOLERANCIA
+    if fs < 1.0:
+        estado = "inestable"
+    else:
+        estado = "cumple" if cumple else "no cumple"
+    return Verificacion(fs, minimo, cumple, fs / minimo - 1.0, estado)
 
 
 def validar_condicion(condicion: str) -> None:
@@ -99,6 +112,8 @@ def leer_numero(datos: Mapping[str, object], clave: str, etiqueta: str, minimo: 
     if isinstance(valor, bool) or not isinstance(valor, (int, float)):
         raise ValueError(f"el campo '{clave}' ({etiqueta}) debe ser un número")
     v = float(valor)
+    if not math.isfinite(v):
+        raise ValueError(f"el campo '{clave}' ({etiqueta}) debe ser un número finito")
     ok_min = minimo is None or (v >= minimo if minimo_incluido else v > minimo)
     ok_max = maximo is None or (v <= maximo if maximo_incluido else v < maximo)
     if not (ok_min and ok_max):

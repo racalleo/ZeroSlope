@@ -1,3 +1,4 @@
+import math
 import pytest
 from taludes.motor.normas import NORMAS, verificar
 
@@ -44,3 +45,22 @@ def test_verificar():
     assert not verificar(1.4, 1.5).cumple
     n = verificar(None, 1.5)
     assert not n.cumple and n.margen is None
+
+
+def test_verificar_con_tolerancia():
+    v = verificar(0.35 + 0.7, 1.05)
+    assert v.cumple is True and v.estado == "cumple"
+
+@pytest.mark.parametrize("fs, estado, cumple", [(0.8, "inestable", False), (1.2, "no cumple", False),
+                                                 (1.5, "cumple", True), (None, "sin resultado", False)])
+def test_verificar_estado(fs, estado, cumple):
+    v = verificar(fs, 1.5)
+    assert (v.estado, v.cumple) == (estado, cumple)
+    if fs is None:
+        assert v.margen is None
+
+@pytest.mark.parametrize("fs, minimo", [(1.5, 0.0), (1.5, -1.0), (1.5, math.nan), (1.5, math.inf),
+                                        (0.0, 1.5), (-1.0, 1.5), (math.nan, 1.5), (math.inf, 1.5)])
+def test_verificar_valida(fs, minimo):
+    with pytest.raises(ValueError):
+        verificar(fs, minimo)

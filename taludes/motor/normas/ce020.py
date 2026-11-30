@@ -14,8 +14,8 @@ class Ce020:
     pais = "Perú"
 
     def campos(self) -> tuple[Campo, ...]:
-        return (Campo("kh", "Coeficiente sísmico kh", "numero", minimo=0.0, maximo=1.0, defecto=0.0,
-                      ayuda="criterio del profesional, para un sismo de 475 años de periodo de retorno"),)
+        return (Campo("kh", "Coeficiente sísmico kh", "numero", minimo=0.0, maximo=1.0,
+                      ayuda="obligatorio; criterio del profesional, para un sismo de 475 años de periodo de retorno"),)
 
     def coeficiente_sismico(self, datos: Mapping[str, object], condicion: str) -> CoeficienteSismico:
         validar_condicion(condicion)

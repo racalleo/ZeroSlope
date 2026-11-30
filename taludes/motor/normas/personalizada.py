@@ -15,9 +15,12 @@ class Personalizada:
 
     def campos(self) -> tuple[Campo, ...]:
         return (
-            Campo("kh", "Coeficiente sísmico kh", "numero", minimo=0.0, maximo=1.0, defecto=0.0),
-            Campo("fs_estatico", "FS mínimo estático", "numero", minimo=1.0, defecto=1.5),
-            Campo("fs_pseudo", "FS mínimo pseudo-estático", "numero", minimo=1.0, defecto=1.05),
+            Campo("kh", "Coeficiente sísmico kh", "numero", minimo=0.0, maximo=1.0,
+                  ayuda="obligatorio"),
+            Campo("fs_estatico", "FS mínimo estático", "numero", minimo=1.0, maximo=10.0,
+                  ayuda="obligatorio"),
+            Campo("fs_pseudo", "FS mínimo pseudo-estático", "numero", minimo=1.0, maximo=10.0,
+                  ayuda="obligatorio"),
         )
 
     def coeficiente_sismico(self, datos: Mapping[str, object], condicion: str) -> CoeficienteSismico:
@@ -28,6 +31,10 @@ class Personalizada:
     def fs_minimos(self, condicion: str, datos: Mapping[str, object] | None = None) -> FsMinimos:
         validar_condicion(condicion)
         d = datos or {}
-        est = leer_numero(d, "fs_estatico", "FS mínimo estático", minimo=1.0, minimo_incluido=False, defecto=1.5)
-        pse = leer_numero(d, "fs_pseudo", "FS mínimo pseudo-estático", minimo=1.0, defecto=1.05)
+        faltan = [c for c in ("fs_estatico", "fs_pseudo") if d.get(c) is None]
+        if faltan:
+            raise ValueError("en la norma Personalizada el usuario debe definir los FS mínimos; "
+                             f"falta(n): {', '.join(faltan)}")
+        est = leer_numero(d, "fs_estatico", "FS mínimo estático", minimo=1.0, maximo=10.0, minimo_incluido=False)
+        pse = leer_numero(d, "fs_pseudo", "FS mínimo pseudo-estático", minimo=1.0, maximo=10.0)
         return FsMinimos(est, pse, (_CITA,))

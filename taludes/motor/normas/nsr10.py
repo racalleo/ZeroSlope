@@ -26,10 +26,16 @@ IMPORTANCIA = {"I": 1.00, "II": 1.10, "III": 1.25, "IV": 1.50}
 # Tabla H.5.2-1: K_ST/a_max mínimo por material. Las filas 3 y 4 se llaman igual en la tabla y se distinguen
 # por el análisis de amplificación.
 MATERIALES = {
-    "Suelos, enrocados y macizos rocosos muy fracturados (RQD < 50%)": 0.80,
-    "Macizos rocosos (RQD > 50%)": 1.00,
-    "Todos los materiales térreos, con amplificación 1D en dos columnas": 0.67,
-    "Todos los materiales térreos, con amplificación 2D": 0.50,
+    "suelos": 0.80,
+    "roca": 1.00,
+    "amplificacion_1d": 0.67,
+    "amplificacion_2d": 0.50,
+}
+ETIQUETAS_MATERIAL = {
+    "suelos": "Suelos, enrocados y macizos rocosos muy fracturados (RQD < 50%)",
+    "roca": "Macizos rocosos (RQD > 50%)",
+    "amplificacion_1d": "Todos los materiales térreos, con amplificación 1D en dos columnas",
+    "amplificacion_2d": "Todos los materiales térreos, con amplificación 2D",
 }
 
 
@@ -59,7 +65,7 @@ class Nsr10:
             Campo("perfil", "Perfil de suelo", "lista", opciones=PERFILES, defecto="D"),
             Campo("grupo_uso", "Grupo de uso", "lista", opciones=GRUPOS, defecto="I"),
             Campo("material", "Material (Tabla H.5.2-1)", "lista", opciones=tuple(MATERIALES),
-                  defecto=next(iter(MATERIALES))),
+                  etiquetas=tuple(ETIQUETAS_MATERIAL[k] for k in MATERIALES), defecto="suelos"),
             Campo("relacion", "Relación K_ST/a_max", "numero", minimo=min(MATERIALES.values()), maximo=1.0,
                   ayuda="opcional; por defecto el mínimo de la fila del material elegido"),
         )
@@ -74,6 +80,7 @@ class Nsr10:
         material = leer_lista(datos, "material", tuple(MATERIALES), "material de la Tabla H.5.2-1")
         minimo = MATERIALES[material]
         relacion = leer_numero(datos, "relacion", "relación K_ST/a_max", minimo=minimo, maximo=1.0, defecto=minimo)
+        de_tabla = relacion <= minimo
 
         fa = interpolar_fa(perfil, aa)
         imp = IMPORTANCIA[grupo]
@@ -86,6 +93,10 @@ class Nsr10:
             Paso(f"Coeficiente de importancia I (grupo {grupo})", "I", imp, Cita(_A, "Tabla A.2.5-1")),
             Paso("Aceleración máxima (espectro en T = 0)", "a_max = Aa·Fa·I", a_max,
                  Cita(_A, "Figura A.2.6-1 (Sa en T = 0) y H.5.2.5")),
+            Paso(f"Relación K_ST/a_max, material: {ETIQUETAS_MATERIAL[material]}" + (
+                     f" (mínimo de la tabla {minimo:g})" if de_tabla
+                     else f" (dato del usuario, superior al mínimo de la tabla {minimo:g})"),
+                 "K_ST/a_max", relacion, Cita(_H, "Tabla H.5.2-1") if de_tabla else None),
             Paso("Coeficiente sísmico K_ST", "K_ST = (K_ST/a_max)·a_max", k_st,
                  Cita(_H, "H.5.2.5, Tabla H.5.2-1")),
         ]

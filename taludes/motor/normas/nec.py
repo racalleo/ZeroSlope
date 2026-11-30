@@ -31,7 +31,7 @@ class Nec:
     def campos(self) -> tuple[Campo, ...]:
         return (
             Campo("zona", "Zona sísmica", "lista", opciones=ZONAS, defecto="VI"),
-            Campo("z_vi", "Z de la zona VI", "numero", minimo=0.50, defecto=0.50,
+            Campo("z_vi", "Z de la zona VI", "numero", minimo=0.50, maximo=1.0, defecto=0.50,
                   ayuda="valor de la Tabla 19 para la población"),
             Campo("perfil", "Perfil de suelo", "lista", opciones=PERFILES, defecto="D"),
         )
@@ -43,7 +43,7 @@ class Nec:
         if perfil == "F":
             raise ValueError(MSG_PERFIL_F)
         if zona == "VI":
-            z = leer_numero(datos, "z_vi", "Z de la zona VI", minimo=0.50, defecto=0.50)
+            z = leer_numero(datos, "z_vi", "Z de la zona VI", minimo=0.50, maximo=1.0, defecto=0.50)
             cita_z = Cita(_DS, "3.1.1, Tabla 1 (zona VI, Z >= 0.50; valor por población en la Tabla 19)")
         else:
             z = Z_ZONA[zona]
