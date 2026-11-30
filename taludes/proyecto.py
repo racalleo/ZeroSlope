@@ -6,11 +6,12 @@ Sin Qt. Unidades MKS: m, tonf (por metro de profundidad), tonf/m³, tonf/m², gr
 from __future__ import annotations
 
 import copy
+import functools
 import json
 import math
 from dataclasses import asdict, dataclass, field
 
-from .motor.geometria import Polilinea
+from .motor.geometria import Polilinea, cruces
 from .motor.modelo import CargaDistribuida, CargaPuntual, Material, Modelo
 
 FORMATO = 1
@@ -28,6 +29,26 @@ class MaterialDatos:
     c: float
     phi: float
     color: str = "#cccccc"
+
+
+def _atomica(fn):
+    """La operación o se hace completa o el proyecto queda como estaba (si lanza, se restaura el estado)."""
+    @functools.wraps(fn)
+    def envoltura(self, *args, **kw):
+        estado = copy.deepcopy(self.__dict__)
+        try:
+            return fn(self, *args, **kw)
+        except Exception:
+            self.__dict__.clear()
+            self.__dict__.update(estado)
+            raise
+    return envoltura
+
+
+def _finito(*valores, nombre: str = "el valor") -> None:
+    for v in valores:
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v):
+            raise ValueError(f"{nombre} debe ser un número finito (se recibió {v!r})")
 
 
 def _datos_vacios() -> dict:
@@ -127,6 +148,206 @@ class Proyecto:
         except (ValueError, TypeError, KeyError) as e:
             return [str(e)]
         return []
+
+    # ------------------------------------------------------------------ edición de líneas
+    def linea(self, ref: tuple) -> list:
+        """Lista viva de puntos de `ref`: ("superficie",), ("contacto", k) o ("freatico",)."""
+        tipo = ref[0]
+        if tipo == "superficie":
+            return self.superficie
+        if tipo == "contacto":
+            k = ref[1]
+            if not 0 <= k < len(self.contactos):
+                raise ValueError(f"el contacto {k + 1} no existe")
+            return self.contactos[k]
+        if tipo == "freatico":
+            if self.nivel_freatico is None:
+                raise ValueError("no hay nivel freático")
+            return self.nivel_freatico
+        raise ValueError(f"línea desconocida: {ref!r}")
+
+    def _dependientes(self) -> list:
+        """Líneas cuyos extremos siguen el ancho de la superficie."""
+        return self.contactos + ([self.nivel_freatico] if self.nivel_freatico is not None else [])
+
+    def _ajustar_ancho(self, puntos) -> list:
+        """Valida los puntos, estira los extremos al ancho de la superficie y descarta los interiores fuera."""
+        pts = [[float(x), float(y)] for x, y in puntos]
+        _finito(*(v for p in pts for v in p), nombre="las coordenadas")
+        Polilinea(tuple(map(tuple, pts)))          # valida: al menos 2 puntos y x creciente
+        x0, x1 = self.superficie[0][0], self.superficie[-1][0]
+        interior = [p for p in pts[1:-1] if x0 + SEP_X < p[0] < x1 - SEP_X]
+        return [[x0, pts[0][1]], *interior, [x1, pts[-1][1]]]
+
+    def _minimo_y(self) -> float:
+        """Punto más bajo del terreno y de los contactos recortados (el criterio del motor para y_fondo)."""
+        minimo = min(y for _, y in self.superficie)
+        try:
+            sup = Polilinea(tuple(map(tuple, self.superficie)))
+            lineas = [Polilinea(tuple(map(tuple, c))) for c in self.contactos]
+            xs = set(sup.vertices_x())
+            for c in lineas:
+                xs.update(c.vertices_x())
+                xs.update(cruces(c, sup, sup.x_min, sup.x_max))
+            for c in lineas:
+                for x in xs:
+                    if sup.x_min <= x <= sup.x_max and c.x_min <= x <= c.x_max:
+                        minimo = min(minimo, c.y_en(x), sup.y_en(x))
+        except ValueError:
+            pass
+        return minimo
+
+    @_atomica
+    def mover_punto(self, ref: tuple, i: int, x: float, y: float) -> None:
+        L = self.linea(ref)
+        n = len(L)
+        if not 0 <= i < n:
+            raise ValueError(f"el punto {i + 1} no existe")
+        _finito(x, y, nombre="las coordenadas")
+        extremo = i in (0, n - 1)
+        if ref[0] != "superficie" and extremo:
+            L[i][1] = float(y)                     # el x de los extremos lo fija la superficie
+            return
+        lo = L[i - 1][0] + SEP_X if i > 0 else -math.inf
+        hi = L[i + 1][0] - SEP_X if i < n - 1 else math.inf
+        if lo > hi:
+            raise ValueError("no hay espacio entre los puntos vecinos para mover este punto")
+        x = min(max(float(x), lo), hi)
+        if ref[0] == "superficie" and extremo:
+            for lin in self._dependientes():
+                j = 0 if i == 0 else len(lin) - 1
+                vecino = lin[1][0] if i == 0 else lin[-2][0]
+                if (vecino - x if i == 0 else x - vecino) < SEP_X:
+                    raise ValueError("el extremo chocaría con un vértice de un contacto o del nivel freático; "
+                                     "mueva primero ese vértice")
+                lin[j][0] = x
+        L[i] = [x, float(y)]
+
+    @_atomica
+    def insertar_punto(self, ref: tuple, i: int, x: float, y: float) -> None:
+        L = self.linea(ref)
+        if not 1 <= i <= len(L) - 1:
+            raise ValueError("no se puede insertar fuera de los extremos: el ancho lo fija la superficie")
+        _finito(x, y, nombre="las coordenadas")
+        if not L[i - 1][0] < x < L[i][0]:
+            raise ValueError(f"x = {x} debe quedar entre los vecinos ({L[i - 1][0]} y {L[i][0]})")
+        L.insert(i, [float(x), float(y)])
+
+    @_atomica
+    def borrar_punto(self, ref: tuple, i: int) -> None:
+        L = self.linea(ref)
+        if len(L) <= 2:
+            raise ValueError("una línea necesita al menos 2 puntos")
+        if not 0 <= i < len(L):
+            raise ValueError(f"el punto {i + 1} no existe")
+        if i in (0, len(L) - 1):
+            raise ValueError("los extremos no se pueden borrar (fijan el ancho del modelo); muévalos")
+        del L[i]
+
+    @_atomica
+    def poner_superficie(self, puntos) -> None:
+        pts = [[float(x), float(y)] for x, y in puntos]
+        _finito(*(v for p in pts for v in p), nombre="las coordenadas")
+        Polilinea(tuple(map(tuple, pts)))
+        self.superficie = pts
+        self.contactos = [self._ajustar_ancho(c) for c in self.contactos]
+        if self.nivel_freatico is not None:
+            self.nivel_freatico = self._ajustar_ancho(self.nivel_freatico)
+        minimo = self._minimo_y()
+        if self.y_fondo >= minimo:
+            self.y_fondo = minimo - 2.0
+
+    def _altura_media(self, linea, xs) -> float:
+        sup = Polilinea(tuple(map(tuple, self.superficie)))
+        lin = Polilinea(tuple(map(tuple, linea)))
+        return sum(min(lin.y_en(x), sup.y_en(x)) for x in xs) / len(xs)
+
+    @_atomica
+    def agregar_contacto(self, puntos) -> int:
+        nuevo = self._ajustar_ancho(puntos)
+        xs = [p[0] for p in nuevo]
+        media = self._altura_media(nuevo, xs)
+        k = sum(1 for c in self.contactos if self._altura_media(c, xs) >= media)
+        self.contactos.insert(k, nuevo)
+        self.asignacion.insert(k, self.asignacion[k])
+        return k
+
+    @_atomica
+    def borrar_contacto(self, k: int) -> None:
+        if not 0 <= k < len(self.contactos):
+            raise ValueError(f"el contacto {k + 1} no existe")
+        del self.contactos[k]
+        del self.asignacion[k + 1]
+
+    @_atomica
+    def poner_freatico(self, puntos) -> None:
+        self.nivel_freatico = None if puntos is None else self._ajustar_ancho(puntos)
+
+    # ------------------------------------------------------------------ materiales y cargas
+    @_atomica
+    def agregar_material(self, m: MaterialDatos) -> int:
+        self.materiales.append(m)
+        return len(self.materiales) - 1
+
+    @_atomica
+    def borrar_material(self, i: int) -> None:
+        if not 0 <= i < len(self.materiales):
+            raise ValueError(f"el material {i + 1} no existe")
+        if len(self.materiales) == 1:
+            raise ValueError("debe quedar al menos un material")
+        if i in self.asignacion:
+            e = self.asignacion.index(i) + 1
+            raise ValueError(f"el material {self.materiales[i].nombre!r} lo usa el estrato {e}; asigne otro antes")
+        del self.materiales[i]
+        self.asignacion = [a - 1 if a > i else a for a in self.asignacion]
+
+    @_atomica
+    def asignar_material(self, estrato: int, i: int) -> None:
+        if not 0 <= estrato < len(self.asignacion):
+            raise ValueError(f"el estrato {estrato + 1} no existe")
+        if not 0 <= i < len(self.materiales):
+            raise ValueError(f"el material {i + 1} no existe")
+        self.asignacion[estrato] = i
+
+    @_atomica
+    def agregar_carga_puntual(self, x: float, P: float, factor: float = 1.0) -> None:
+        _finito(x, P, factor, nombre="los datos de la carga")
+        self.cargas_puntuales.append({"x": float(x), "P": float(P), "factor": float(factor)})
+
+    @_atomica
+    def agregar_carga_distribuida(self, x_ini: float, x_fin: float, q: float, factor: float = 1.0) -> None:
+        _finito(x_ini, x_fin, q, factor, nombre="los datos de la carga")
+        if not x_ini < x_fin:
+            raise ValueError("x_ini debe ser menor que x_fin")
+        self.cargas_distribuidas.append({"x_ini": float(x_ini), "x_fin": float(x_fin), "q": float(q),
+                                         "factor": float(factor)})
+
+    @_atomica
+    def borrar_carga_puntual(self, i: int) -> None:
+        if not 0 <= i < len(self.cargas_puntuales):
+            raise ValueError(f"la carga puntual {i + 1} no existe")
+        del self.cargas_puntuales[i]
+
+    @_atomica
+    def borrar_carga_distribuida(self, i: int) -> None:
+        if not 0 <= i < len(self.cargas_distribuidas):
+            raise ValueError(f"la carga distribuida {i + 1} no existe")
+        del self.cargas_distribuidas[i]
+
+    # ------------------------------------------------------------------ consulta
+    def estrato_en(self, x: float, y: float) -> int | None:
+        """Índice del estrato (0 = el de arriba) que contiene el punto, o None fuera del terreno o bajo y_fondo."""
+        try:
+            sup = Polilinea(tuple(map(tuple, self.superficie)))
+            if not sup.x_min <= x <= sup.x_max or y > sup.y_en(x) or y < self.y_fondo:
+                return None
+            for k, c in enumerate(self.contactos):
+                lin = Polilinea(tuple(map(tuple, c)))
+                if y >= min(lin.y_en(x), sup.y_en(x)):
+                    return k
+        except ValueError:
+            return None
+        return len(self.contactos)
 
 
 def proyecto_ejemplo() -> Proyecto:
