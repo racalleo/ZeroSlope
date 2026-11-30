@@ -76,7 +76,7 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | 1 | Motor con dovelas dadas: Fellenius (clásica y Hvorslev), Bishop, sismo, momento externo | **Aprobada (30/11/2026)**, diferencia máxima 0.28 % |
 | 2 | Geometría y discretización | **Aprobada (30/11/2026)**, diferencia máxima 0.46 % frente a Slide2 |
 | 3 | Búsqueda del círculo crítico | **Aprobada (30/11/2026)**, diferencia máxima 0.70 % frente a Slide2, búsqueda completa ~2 s |
-| 4 | Normas: NEC, NSR-10, CE.020, Personalizada (`taludes/motor/normas/`) | **Lista para revisión del autor**, en la rama `fase4-normas` (revisada por Opus y corregida). Falta que el autor la apruebe y unirla a `main` |
+| 4 | Normas: NEC, NSR-10, CE.020, Personalizada (`taludes/motor/normas/`) | **Aprobada (30/11/2026)**, unida a `main` (revisada por Opus y corregida) |
 | 5 | Interfaz: ventana, Proyecto, Geometría (dibujo + tabla), Materiales | **Lista para revisión del autor**, en la rama `fase5-interfaz`. Falta que el autor la apruebe y unirla a `main` |
 | 6 | Interfaz: Sismo, Análisis, Resultados | Pendiente: **siguiente** |
 | 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | Pendiente |
