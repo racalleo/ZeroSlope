@@ -124,12 +124,17 @@ separado.
 ### 7.1 Modelo de geometría
 
 - **Superficie del terreno:** polilínea abierta de izquierda a derecha, con x estrictamente creciente.
-- **Contactos entre estratos:** polilíneas que pueden ir de borde a borde del modelo **o empezar y terminar sobre la
-  superficie o sobre otro contacto**. Así se representan estratos que afloran en la cara del talud, como en un terraplén
-  sobre suelo de fundación. El programa calcula las **regiones** (polígonos cerrados) que forman la superficie, los
-  contactos y los bordes del modelo. Cada región recibe un **material**: nombre, color, γ_nat, γ_sat, c', φ'. Es un
-  modelo de regiones generales, no de capas apiladas (decisión del diseñador: es lo que hace GEO5, y sin esto no se
-  pueden dibujar taludes reales comunes). Para definirlo hay que fijar antes la fase 2.
+- **Contactos entre estratos (interfaces, como en GEO5):** polilíneas de borde a borde del modelo, ordenadas de arriba
+  hacia abajo.
+  - Un contacto **puede coincidir con la superficie o con otro contacto** en un tramo. Si queda por encima del terreno,
+    se recorta a la superficie.
+  - Así se representan estratos que afloran en la cara del talud, cuñas y lentes. Ejemplo: el problema ACADS 1(c), con
+    tres suelos, se describe con dos contactos que coinciden con el pie y entre sí hasta x = 40.
+  - Cada franja entre dos contactos consecutivos es un estrato con un **material**: nombre, γ_nat, γ_sat, c', φ'. El
+    último estrato llega hasta el fondo del modelo.
+  - Los contactos no pueden cruzarse, pero sí tocarse.
+  - Decisión del diseñador (30/11/2026), que reemplaza el modelo de "regiones generales" de la versión anterior: cubre
+    los mismos casos con mucha menos complejidad y es lo que hace GEO5.
 - **Nivel freático:** polilínea opcional. Por debajo de ella se usa γ_sat; por encima, γ_nat.
 - **Validaciones:** las líneas no se cruzan, x crece y cada estrato tiene material. El programa avisa si algo falla.
 
@@ -275,7 +280,7 @@ Cada una se revisa y se aprueba antes de empezar la siguiente.
 | Fase | Contenido | Se aprueba con |
 |---|---|---|
 | 1 | Motor con dovelas dadas: Fellenius (dos variantes), Bishop, sismo. En el modo "dovelas dadas" se acepta además un momento externo M_n (término M_n/R solo en el denominador) para reproducir el informe de la PUCE; en el modo con geometría, las cargas van al peso de la dovela (7.2) | Pruebas Maple y PUCE en verde |
-| 2 | Geometría y discretización: estratos, nivel freático, cargas, círculo definido | Dibujo de prueba en matplotlib + casos ACADS con círculo dado |
+| 2 | Geometría y discretización: estratos, nivel freático, cargas, círculo definido | Pruebas contra soluciones analíticas (áreas y FS con φ = 0) + dibujos de prueba en matplotlib + barrido grueso de círculos en los problemas ACADS 1(a), 1(c), 1(d) y Yamagami-Ueta, comparado con Slide2 (≤ 3 %). Los manuales publicados no dan el centro del círculo crítico, así que no hay "círculo dado" con el que comparar |
 | 3 | Búsqueda del círculo crítico | Casos ACADS con búsqueda |
 | 4 | Normas: NEC (descargar y verificar primero), NSR-10, CE.020, Personalizada. Zona y suelo por listas desde las tablas de cada norma | Revisión de citas contra los PDF oficiales |
 | 5 | Interfaz: ventana, Proyecto, Geometría (dibujo + tabla), Materiales | Revisión del autor con capturas |
