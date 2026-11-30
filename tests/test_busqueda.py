@@ -61,3 +61,20 @@ def test_grilla_de_un_punto_y_un_paso():
 def test_filtro_de_profundidad():
     r = buscar(ACADS_1A["modelo"], G, T, OpcionesBusqueda(refinar=False, profundidad_min=50.0))
     assert r.validos == 0 and r.descartados.get("muy superficial", 0) > 0
+
+
+from casos_geometria import YAMAGAMI  # noqa: E402
+from taludes.motor.busqueda import circulo_por_punto, grilla_propuesta  # noqa: E402
+
+
+@pytest.mark.parametrize("caso, slide", [(ACADS_1A, 0.987), (ACADS_1C, 1.405), (YAMAGAMI, 1.344)])
+def test_grilla_propuesta_encuentra_el_critico(caso, slide):
+    g, t = grilla_propuesta(caso["modelo"])
+    r = buscar(caso["modelo"], g, t)
+    assert r.critico_bishop.bishop.fs == pytest.approx(slide, rel=0.03)
+
+
+def test_circulo_por_punto():
+    assert circulo_por_punto(0, 0, 3, 4) == Circulo(0, 0, 5.0)
+    with pytest.raises(ValueError):
+        circulo_por_punto(1, 1, 1, 1)

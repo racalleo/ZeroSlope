@@ -209,3 +209,37 @@ def _refinar(est: _Estado, grilla: GrillaCentros, tangencias: Tangencias, crit: 
             for yt in _reparto(yt_crit - dt, yt_crit + dt, pasos if pasos > 1 else 3):
                 if yt < yc:
                     est.evaluar(Circulo(xc, yc, yc - yt))
+
+
+def grilla_propuesta(modelo: Modelo) -> tuple[GrillaCentros, Tangencias]:
+    """Grilla de centros (15 x 15) y niveles de tangencia (15) propuestos a partir de la geometría del terreno.
+
+    H es la altura del talud (al menos 0.1 L); la zona del talud son los x donde la superficie está entre
+    y_bot + 0.05 H e y_top - 0.05 H. Los centros cubren la zona ampliada 0.5 H a cada lado y de 0.2 H a 1.5 H sobre
+    la cresta; las tangencias van desde el fondo del talud (como máximo H por debajo) hasta 0.1 H bajo la cresta.
+    """
+    sup = modelo.superficie
+    y_top = max(y for _, y in sup.puntos)
+    y_bot = min(y for _, y in sup.puntos)
+    largo = sup.x_max - sup.x_min
+    H = max(y_top - y_bot, 0.1 * largo)
+
+    muestras = list(sup.vertices_x()) + [sup.x_min + largo * i / 199 for i in range(200)]
+    zona = [x for x in muestras if y_bot + 0.05 * H < sup.y_en(x) < y_top - 0.05 * H]
+    if zona:
+        x_a, x_b = min(zona), max(zona)
+    else:
+        x_a = x_b = (sup.x_min + sup.x_max) / 2
+
+    grilla = GrillaCentros(max(sup.x_min, x_a - 0.5 * H), min(sup.x_max, x_b + 0.5 * H),
+                           y_top + 0.2 * H, y_top + 1.5 * H, 15, 15)
+    tangencias = Tangencias(max(modelo.y_fondo + 0.01 * H, y_bot - H), y_top - 0.1 * H, 15)
+    return grilla, tangencias
+
+
+def circulo_por_punto(xc: float, yc: float, x: float, y: float) -> Circulo:
+    """Círculo con centro (xc, yc) que pasa por el punto (x, y). ValueError si el punto es el centro."""
+    R = math.hypot(x - xc, y - yc)
+    if not R > 0:
+        raise ValueError("el punto no puede coincidir con el centro del círculo")
+    return Circulo(xc, yc, R)
