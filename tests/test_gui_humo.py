@@ -31,7 +31,7 @@ def ventana(qapp):
 
 def test_ventana_y_pestanas(ventana):
     nombres = [ventana.pestanas.tabText(i) for i in range(ventana.pestanas.count())]
-    assert nombres == ["Proyecto", "Geometría", "Materiales"]
+    assert nombres == ["Proyecto", "Geometría", "Materiales", "Sismo"]
     assert ventana.windowTitle() == "ZeroSlope - Sin título"
 
 

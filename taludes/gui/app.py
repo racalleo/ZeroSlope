@@ -48,12 +48,15 @@ class App(QMainWindow):
         from .pestana_geometria import PestanaGeometria
         from .pestana_materiales import PestanaMateriales
         from .pestana_proyecto import PestanaProyecto
+        from .pestana_sismo import PestanaSismo
         self.pestana_proyecto = PestanaProyecto(self.documento, self.mensaje)
         self.pestana_geometria = PestanaGeometria(self.documento, self.mensaje)
         self.pestana_materiales = PestanaMateriales(self.documento, self.mensaje)
+        self.pestana_sismo = PestanaSismo(self.documento, self.mensaje)
         self.pestanas.addTab(self.pestana_proyecto, "Proyecto")
         self.pestanas.addTab(self.pestana_geometria, "Geometría")
         self.pestanas.addTab(self.pestana_materiales, "Materiales")
+        self.pestanas.addTab(self.pestana_sismo, "Sismo")
 
     def mensaje(self, texto: str, ms: int = 6000):
         self.statusBar().showMessage(texto, ms)
