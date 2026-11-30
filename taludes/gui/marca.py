@@ -34,11 +34,11 @@ def ruta(nombre: str) -> str:
 
 def icono() -> QIcon:
     """Ícono del programa."""
-    return QIcon(ruta("icono.ico"))
+    return QIcon(ruta("zeroslope.ico"))
 
 
 def icono_producto(alto: int) -> QPixmap:
-    return QPixmap(ruta("isotipo.png")).scaledToHeight(alto, Qt.TransformationMode.SmoothTransformation)
+    return QPixmap(ruta("zeroslope.png")).scaledToHeight(alto, Qt.TransformationMode.SmoothTransformation)
 
 
 def registrar_en_windows():
@@ -159,11 +159,11 @@ class AcercaDe(QDialog):
 
 
 class PieDerechos(QLabel):
-    """Etiqueta de la barra de estado: isotipo pequeño + derechos reservados."""
+    """Etiqueta de la barra de estado: ícono pequeño + derechos reservados."""
 
     def __init__(self):
         super().__init__()
         self.setTextFormat(Qt.TextFormat.RichText)
-        self.setText(f"<img src='{ruta('isotipo.png')}' height='14' style='vertical-align:middle'> "
+        self.setText(f"<img src='{ruta('zeroslope.png')}' height='14' style='vertical-align:middle'> "
                      f"&nbsp;{derechos()}")
         self.setStyleSheet("color:#555; padding-right:8px;")
