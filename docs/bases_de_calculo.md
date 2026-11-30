@@ -249,3 +249,9 @@ Los casos PUCE con datos por dovela sirven como **pruebas automáticas** del mot
 4. **Nivel 2 (geometría):** generar las dovelas automáticamente a partir del perfil del talud, estratos, nivel freático y círculo (centro + radio).
 5. **Nivel 3 (búsqueda):** grilla de centros/radios para encontrar el **círculo crítico** (FS mínimo), como hace GEO5.
 6. Salidas: FS de cada método, tabla por dovela, verificación contra NEC, gráfico del talud con el círculo y las dovelas.
+
+## 10. Pendientes de verificar
+
+| Tema | Pendiente |
+|---|---|
+| CE.020 (Perú) | Ayuda de kh desde la E.030 (Perú) pendiente de verificar la norma |

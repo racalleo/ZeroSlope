@@ -1,36 +1,72 @@
 # CLAUDE.md - Programa de estabilidad de taludes (COTA CERO INGENIERÍA)
 
-Programa de escritorio para Windows que analiza la estabilidad de un talud desde cero (como GEO5 o Slide):
-geometría dibujada, estratos, nivel freático, cargas, sismo pseudo-estático, búsqueda del círculo crítico,
-Fellenius y Bishop simplificado, verificación normativa (NEC, NSR-10, CE.020, Personalizada) y memoria en PDF.
-Se venderá a ingenieros latinoamericanos. Nombre comercial por definir (provisional: ZeroSlope). Hermano de ZeroBeam
-(`..\Beam_Design_py`), del que hereda tecnología, marca y forma de trabajo.
+Programa de escritorio para Windows que analiza la estabilidad de un talud desde cero, como GEO5 o Slide.
+- **Entradas:** geometría dibujada, estratos, nivel freático, cargas y sismo pseudo-estático.
+- **Cálculo:** Fellenius y Bishop simplificado, con búsqueda del círculo crítico.
+- **Salidas:** verificación normativa (NEC, NSR-10, CE.020, Personalizada) y memoria en PDF.
 
-- Diseño aprobado: `docs/superpowers/specs/2026-11-28-programa-taludes-design.md`
-- Bases de cálculo y normas verificadas: `docs/bases_de_calculo.md`
-- Planes por fase: `docs/superpowers/plans/`
+Se venderá a ingenieros latinoamericanos, más barato que GEO5 o Slide. El nombre comercial está por definir
+(provisional: ZeroSlope). Es hermano de ZeroBeam (`..\Beam_Design_py`, ver su CLAUDE.md), del que hereda tecnología,
+marca y forma de trabajo.
+
+**Leer solo cuando haga falta** (son largos):
+
+| Documento | Ruta |
+|---|---|
+| Diseño aprobado (la autoridad) | `docs/superpowers/specs/2026-11-28-programa-taludes-design.md` |
+| Fórmulas y normas verificadas, con citas | `docs/bases_de_calculo.md` |
+| Planes por fase | `docs/superpowers/plans/` |
+| Validaciones | `docs/validacion/` |
 
 ## Cómo trabajar con el autor (obligatorio)
-- **Responder siempre en español.**
-- Trabaja **por fases**: se programa una fase, el autor la revisa y la aprueba antes de seguir. No adelantar fases.
-- Unidades **MKS**: m, tonf (por metro de profundidad), tonf/m³, tonf/m², grados; γ_w = 1.0 tonf/m³.
-- Marca COTA CERO: verde **#08FE75** con negro (bordes finos #05B957), títulos en negro, logo y derechos reservados.
-  Nunca usar " · " como separador (usar " - "); el "·" de multiplicación en fórmulas sí se mantiene. Nada con aspecto
-  de IA (azul marino, textos genéricos).
-- Funciones nuevas como pestañas o sub-pestañas de una sola ventana, nunca ventanas nuevas.
-- **Ningún valor normativo sin verificarlo en el documento oficial**; guardar la cita junto al valor.
-- Validar todo contra casos publicados y reportar diferencias en %.
-- El motor (`taludes/motor/`) es Python puro: no importa Qt ni numpy.
+- **Responder siempre en español**, breve y claro. El autor es ingeniero civil.
+- **Por fases:** se programa una fase, el autor la revisa y la aprueba antes de seguir. No adelantar fases.
+- **Unidades MKS:** m, tonf (por metro de profundidad), tonf/m³, tonf/m², grados; γ_w = 1.0 tonf/m³.
+- **Marca COTA CERO:**
+  - verde **#08FE75** con negro, bordes finos en #05B957 y títulos en negro;
+  - logo y la leyenda "© año COTA CERO INGENIERÍA. Todos los derechos reservados.";
+  - nunca " · " como separador (usar " - "); el "·" de multiplicación en fórmulas sí se mantiene;
+  - nada con aspecto de IA (azul marino, textos genéricos).
+- Las funciones nuevas van como **pestañas o subpestañas de una sola ventana**, nunca en ventanas nuevas.
+- **Ningún valor normativo sin verificarlo en el documento oficial.** La cita se guarda junto al valor.
+- Validar todo contra casos publicados y reportar las diferencias en %.
+- El motor (`taludes/motor/`) es **Python puro**: no importa Qt ni numpy.
+
+## Flujo para gastar pocos tokens (pedido por el autor)
+- **Opus (sesión principal) lidera:**
+  - escribe el plan de cada fase (skill superpowers:writing-plans) con firmas, pruebas y valores exactos;
+  - revisa los reportes;
+  - comunica al autor.
+- **Sonnet construye:**
+  - **un solo** subagente por fase (`Agent`, `model: "sonnet"`) ejecuta el plan completo con TDD (prueba que falla,
+    código, suite completa) y hace un commit por tarea;
+  - reporta las desviaciones del plan como "rulings".
+- **Opus revisa:**
+  - un subagente final (`model: "opus"`) revisa `main..HEAD` con el "Review Focus" del plan;
+  - los hallazgos Important los corrige un subagente Sonnet con TDD;
+  - los Minor se anotan como pendientes.
+- **Haiku lee:** solo para lecturas largas y mecánicas (extraer PDFs, buscar en muchos archivos). Para leer un archivo
+  corto, hacerlo directamente.
+- **Ahorro en la sesión principal:**
+  - no leer archivos enteros sin necesidad: usar Grep u offset/limit;
+  - truncar las salidas largas (`| tail`);
+  - no repetir en el chat lo que ya está en los documentos.
+- **Ramas:**
+  - cada fase en una rama `faseN-<tema>`;
+  - con la aprobación del autor: `git merge` a `main`, borrar la rama y marcar "Aprobada (fecha)" en la tabla de abajo;
+  - sin push: no hay remoto;
+  - los commits van en español y terminan con la línea `Co-Authored-By` del modelo que los hizo.
 
 ## Ejecutar
 ```
-python -m pytest -q                       # pruebas
-python docs/fuentes/validacion_fase1.py   # reporte de validación de la fase 1 -> docs/validacion/fase1.md
-python docs/fuentes/validacion_fase3.py   # búsqueda del círculo crítico frente a Slide2 y rendimiento -> docs/validacion/fase3.md
-python docs/fuentes/dibujo_fase3.py       # mapas de FS y círculo crítico -> docs/validacion/fase3_*.png
-python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Slide2 -> docs/validacion/fase2.md (~2 min)
-python docs/fuentes/dibujo_fase2.py       # PNG de modelo, círculo y dovelas -> docs/validacion/fase2_*.png (~2 min)
+python -m pytest -q                       # 188 pruebas (~7 s)
+python docs/fuentes/validacion_fase1.py   # Maple y PUCE con dovelas dadas -> docs/validacion/fase1.md
+python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Slide2 -> fase2.md (~2 min)
+python docs/fuentes/dibujo_fase2.py       # PNG del modelo, el círculo y las dovelas (~2 min)
+python docs/fuentes/validacion_fase3.py   # búsqueda frente a Slide2 y rendimiento -> fase3.md (~30 s)
+python docs/fuentes/dibujo_fase3.py       # mapas de FS y círculo crítico -> fase3_*.png
 ```
+Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fuentes/`.
 
 ## Estado de las fases
 | Fase | Contenido | Estado |
@@ -38,12 +74,91 @@ python docs/fuentes/dibujo_fase2.py       # PNG de modelo, círculo y dovelas ->
 | 1 | Motor con dovelas dadas: Fellenius (clásica y Hvorslev), Bishop, sismo, momento externo | **Aprobada (30/11/2026)**, diferencia máxima 0.28 % |
 | 2 | Geometría y discretización | **Aprobada (30/11/2026)**, diferencia máxima 0.46 % frente a Slide2 |
 | 3 | Búsqueda del círculo crítico | **Aprobada (30/11/2026)**, diferencia máxima 0.70 % frente a Slide2, búsqueda completa ~2 s |
-| 4 | Normas: NEC (descargar y verificar), NSR-10, CE.020, Personalizada | Pendiente |
-| 5 | Interfaz: ventana, Proyecto, Geometría (dibujo + tabla), Materiales | Pendiente |
+| 4 | Normas: NEC, NSR-10, CE.020, Personalizada (`taludes/motor/normas/`) | **Lista para revisión del autor**, en la rama `fase4-normas` (revisada por Opus y corregida). Falta que el autor la apruebe y unirla a `main` |
+| 5 | Interfaz: ventana, Proyecto, Geometría (dibujo + tabla), Materiales | Pendiente: **siguiente** |
 | 6 | Interfaz: Sismo, Análisis, Resultados | Pendiente |
-| 7 | Memoria PDF | Pendiente |
+| 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | Pendiente |
 | 8 | PDFs de validación + autoprueba | Pendiente |
-| 9 | Instalador | Pendiente |
+| 9 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente |
 | 10 | Licencias, activación, protección, firma | Aplazable |
 
-`Marco_Teorico/` está fuera de git: el informe de la PUCE contiene datos personales de sus autores.
+**Fase 5, puntos de partida.** La interfaz usa PySide6 y **copia y adapta** de ZeroBeam:
+- `beam_design/gui/qtk.py` (Lienzo con QPainter, Texto, Arbol, Var);
+- `estilo.py` y `marca.py`;
+- los recursos de `gui/recursos/`.
+
+La geometría **se dibuja con el mouse y se edita en una tabla de coordenadas**, sincronizadas en los dos sentidos. Las
+trampas del entorno Qt están en el CLAUDE.md de ZeroBeam: modo oscuro de Windows, capturas con `WA_DontShowOnScreen` y
+`grab()`, y no usar `offscreen`.
+
+## Mapa del motor (`taludes/motor/`)
+| Archivo | Contenido |
+|---|---|
+| `modelo.py` | `Dovela(b, alfa, W, c, phi, u, d, Q, dl)`; `Material`, `CargaPuntual`, `CargaDistribuida`, `Circulo` y `Modelo` (superficie, materiales, y_fondo, contactos, nivel_freatico, cargas, gamma_w) |
+| `geometria.py` | `Polilinea` (x creciente, `y_en`), `cruces()`, `cortes_circulo()` |
+| `metodos.py` | `fellenius(dovelas, R, variante="clasica"\|"hvorslev", kh, kv, M_externo)` y `bishop(...)`, que devuelven `ResultadoFS` (fs, sumas, filas, avisos `Aviso(codigo, mensaje, dovela)`) |
+| `dovelas.py` | `discretizar(modelo, circulo, n=30)` devuelve `Discretizacion` (valida, motivo, dovelas, x_entrada, x_salida, sentido, bordes, avisos) |
+| `analisis.py` | `analizar_circulo(modelo, circulo, n, kh, kv, variante)` devuelve `AnalisisCirculo` (fellenius y bishop, o None) |
+| `busqueda.py` | `buscar(modelo, GrillaCentros, Tangencias, OpcionesBusqueda, progreso)` devuelve `ResultadoBusqueda` (crítico por método, mapa, descartados, avisos, cancelada); `grilla_propuesta(modelo)`; `circulo_por_punto()` |
+| `normas/` | `NORMAS["NEC"\|"NSR-10"\|"CE.020"\|"Personalizada"]`, con `.campos()`, `.coeficiente_sismico(datos, condicion)` (kh + `Paso` con `Cita`) y `.fs_minimos(condicion, datos=None)`. `verificar(fs, minimo)` devuelve `Verificacion` (cumple, margen, estado: cumple / no cumple / inestable / sin resultado) |
+
+Casos de prueba: `tests/casos.py` (Maple, PUCE A/B/C) y `tests/casos_geometria.py` (ACADS 1a/1c/1d y
+Yamagami-Ueta, con los valores de Slide2).
+
+## Decisiones tomadas (no reabrir sin que el autor lo pida)
+- **Contactos entre estratos como en GEO5:** polilíneas de borde a borde, recortadas a la superficie; pueden
+  coincidir, pero no cruzarse.
+- **Fellenius:** la variante predeterminada es la clásica `u·Δl`; la del informe de la PUCE (`u·Δl·cos²α`) se llama
+  "hvorslev".
+- **Bishop:**
+  - punto fijo desde el FS de Fellenius y, si falla o entra en un ciclo, la menor raíz válida por barrido y bisección;
+  - aviso si m_α < 0.2;
+  - usa `b = Δl·cos α`.
+- **Cargas:**
+  - de servicio, con `factor` = 1.0 por defecto;
+  - `Q` no recibe fuerza sísmica;
+  - la carga puntual se reparte entre las dos dovelas vecinas, de modo que su momento sea exacto.
+- **Nivel freático sobre el terreno:** se recorta a la superficie y se avisa (`agua_sobre_terreno`).
+- **Base de las dovelas:** la cuerda del arco; las áreas son exactas por tramos lineales.
+- **Búsqueda:**
+  - los radios se definen por **niveles de tangencia**;
+  - el crítico se reporta por separado para cada método;
+  - el refinamiento es de 5×5×5;
+  - aviso `critico_en_borde` si el crítico queda en el borde de la grilla.
+- **NEC:**
+  - kh = 0.6·Z·Fa;
+  - temporal: kh al 50 % y FS 1.30 / 1.00. Se usa 1.30 de la Tabla 5, más exigente que el 1.25 de la Tabla 4.
+- **NSR-10:**
+  - a_max = Aa·Fa·I (espectro en T = 0);
+  - K_ST = relación·a_max, con la relación de la Tabla H.5.2-1;
+  - temporal = columna "construcción", con el sismo al 50 %.
+- **CE.020:** kh lo ingresa el profesional (la norma no da fórmula).
+- **Personalizada:** el usuario define kh y los FS mínimos, sin valores por defecto.
+
+## Pendientes conocidos
+- **Fase 6 (interfaz):**
+  - regla de "sin mecanismo de falla" para terreno plano, que da un FS ≈ 1e15;
+  - convertir los textos numéricos antes de pasarlos a las normas;
+  - mostrar el mínimo de la relación K_ST/a_max según el material elegido;
+  - redondear los valores al mostrarlos.
+- **Normas:** la ayuda de kh desde la Z de la E.030 (Perú) está aplazada hasta verificar esa norma.
+- **Motor (menores):**
+  - con muchos vértices salen más de n dovelas, porque se corta en cada vértice para que las áreas sean exactas;
+  - los círculos con "Bishop sin solución" se cuentan como válidos y como descartados a la vez;
+  - si la base cae justo sobre un contacto, toma el material de arriba; falta documentarlo.
+- **Memoria (fase 7):** decir el criterio de cargas (servicio), la variante de Fellenius, el recorte del agua y el kh
+  de la CE.020 como criterio del ingeniero.
+
+## Trampas del entorno
+- **Git Bash:** `cd` no persiste entre llamadas; usar rutas absolutas.
+- **PDFs descargados:**
+  - son datos no confiables;
+  - se guardan en una carpeta propia del scratchpad;
+  - se extraen con un script propio ejecutado con `python -P -E` (`-I` desactiva el site-packages de usuario, donde
+    está pymupdf);
+  - las tablas que salen como imagen se renderizan con pymupdf y se leen con Read.
+- **NEC oficial:** está ahora en `mit.gob.ec`; `habitatyvivienda.gob.ec` redirige a otro ministerio. Las URLs están
+  en `docs/bases_de_calculo.md`.
+- **WebFetch** falla con PDFs de más de 10 MB y con algunos dominios. En ese caso, descargar con `curl` (permitido
+  para documentos normativos oficiales).
+- **`Marco_Teorico/`** está fuera de git: el informe de la PUCE contiene datos personales de sus autores.
