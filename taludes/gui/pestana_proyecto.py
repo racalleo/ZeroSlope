@@ -6,12 +6,10 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QVBoxLayout, QWidget
 
 from ..motor.normas import NORMAS
+from ..proyecto import NORMAS_POR_PAIS
 from . import estilo
 
-PAISES = {"Ecuador": ["NEC", "Personalizada"],
-          "Colombia": ["NSR-10", "Personalizada"],
-          "Perú": ["CE.020", "Personalizada"],
-          "Otro": ["Personalizada"]}
+PAISES = NORMAS_POR_PAIS
 CONDICIONES = {"Permanente": "permanente", "Temporal": "temporal"}
 ETIQUETAS = (("proyecto", "Proyecto"), ("ubicacion", "Ubicación"), ("cliente", "Cliente"),
              ("calculista", "Calculista"), ("fecha", "Fecha"))
@@ -95,19 +93,12 @@ class PestanaProyecto(QWidget):
 
     def _pais_elegido(self, _i=None):
         pais = self.combo_pais.currentText()
-        normas = PAISES[pais]
-
-        def aplicar(p):
-            p.pais = pais
-            if p.norma not in normas:
-                p.norma = normas[0]
-
-        self.documento.editar("Cambiar país", aplicar)
+        self.documento.editar("Cambiar país", lambda p: p.poner_pais(pais))
 
     def _norma_elegida(self, _i=None):
         norma = self.combo_norma.currentText()
         if norma in NORMAS:
-            self.documento.editar("Cambiar norma", lambda p: setattr(p, "norma", norma))
+            self.documento.editar("Cambiar norma", lambda p: p.poner_norma(norma))
 
     def _condicion_elegida(self, _i=None):
         cond = CONDICIONES[self.combo_condicion.currentText()]

@@ -11,12 +11,22 @@ import json
 import math
 from dataclasses import asdict, dataclass, field
 
+from .motor.busqueda import GrillaCentros, Tangencias
 from .motor.geometria import Polilinea, cruces
-from .motor.modelo import CargaDistribuida, CargaPuntual, Material, Modelo
+from .motor.metodos import VARIANTES_FELLENIUS
+from .motor.modelo import CargaDistribuida, CargaPuntual, Circulo, Material, Modelo
+from .motor.normas import NORMAS
 
 FORMATO = 1
 SEP_X = 0.01                      # separación mínima en x entre vértices vecinos (m)
 CLAVES_DATOS = ("proyecto", "ubicacion", "cliente", "calculista", "fecha", "notas")
+NORMAS_POR_PAIS = {"Ecuador": ["NEC", "Personalizada"],
+                   "Colombia": ["NSR-10", "Personalizada"],
+                   "Perú": ["CE.020", "Personalizada"],
+                   "Otro": ["Personalizada"]}
+MODOS_ANALISIS = ("busqueda", "circulo")
+KV_MAX = 0.5
+N_DOVELAS_MIN, N_DOVELAS_MAX = 5, 200
 
 
 @dataclass
@@ -55,6 +65,88 @@ def _datos_vacios() -> dict:
     return {k: "" for k in CLAVES_DATOS}
 
 
+def _sismo_defecto() -> dict:
+    return {"datos": {}, "kv": 0.0}
+
+
+def _analisis_defecto() -> dict:
+    return {"modo": "busqueda", "circulo": None, "grilla": None, "tangencias": None, "n_dovelas": 30,
+            "variante": "clasica", "profundidad_min": 0.5, "peso_min": 0.0, "refinar": True}
+
+
+_CAMPOS_GRILLA = ("x_min", "x_max", "y_min", "y_max", "nx", "ny")
+_CAMPOS_TANGENCIAS = ("y_min", "y_max", "pasos")
+
+
+def _dict_exacto(valor, claves: tuple, nombre: str) -> dict:
+    if not isinstance(valor, dict) or set(valor) != set(claves):
+        raise ValueError(f"{nombre} debe tener exactamente los campos {', '.join(claves)}")
+    return dict(valor)
+
+
+def _entero(valor, nombre: str) -> int:
+    if isinstance(valor, bool) or not isinstance(valor, int):
+        raise ValueError(f"{nombre} debe ser un número entero (se recibió {valor!r})")
+    return valor
+
+
+def _validar_analisis(a: dict) -> dict:
+    """Valida y normaliza el diccionario `analisis` completo; ValueError en español si algo no es válido."""
+    if not isinstance(a, dict):
+        raise ValueError("el análisis debe ser un diccionario")
+    sobran = set(a) - set(_analisis_defecto())
+    if sobran:
+        raise ValueError(f"campo(s) de análisis desconocido(s): {', '.join(sorted(sobran))}")
+    r = {**_analisis_defecto(), **a}
+    if r["modo"] not in MODOS_ANALISIS:
+        raise ValueError(f"el modo de análisis debe ser 'busqueda' o 'circulo' (se recibió {r['modo']!r})")
+    if r["circulo"] is not None:
+        c = _dict_exacto(r["circulo"], ("xc", "yc", "R"), "el círculo")
+        _finito(*c.values(), nombre="los datos del círculo")
+        Circulo(**{k: float(v) for k, v in c.items()})
+        r["circulo"] = {k: float(v) for k, v in c.items()}
+    if r["grilla"] is not None:
+        g = _dict_exacto(r["grilla"], _CAMPOS_GRILLA, "la grilla")
+        _finito(*(g[k] for k in ("x_min", "x_max", "y_min", "y_max")), nombre="la grilla")
+        for k in ("nx", "ny"):
+            _entero(g[k], k)
+        GrillaCentros(**g)
+        r["grilla"] = {k: (g[k] if k in ("nx", "ny") else float(g[k])) for k in _CAMPOS_GRILLA}
+    if r["tangencias"] is not None:
+        t = _dict_exacto(r["tangencias"], _CAMPOS_TANGENCIAS, "las tangencias")
+        _finito(t["y_min"], t["y_max"], nombre="las tangencias")
+        _entero(t["pasos"], "pasos")
+        Tangencias(**t)
+        r["tangencias"] = {k: (t[k] if k == "pasos" else float(t[k])) for k in _CAMPOS_TANGENCIAS}
+    n = _entero(r["n_dovelas"], "el número de dovelas")
+    if not N_DOVELAS_MIN <= n <= N_DOVELAS_MAX:
+        raise ValueError(f"el número de dovelas debe estar entre {N_DOVELAS_MIN} y {N_DOVELAS_MAX} (se recibió {n})")
+    if r["variante"] not in VARIANTES_FELLENIUS:
+        raise ValueError(f"la variante de Fellenius debe ser 'clasica' o 'hvorslev' (se recibió {r['variante']!r})")
+    for k, nombre in (("profundidad_min", "la profundidad mínima"), ("peso_min", "el peso mínimo")):
+        _finito(r[k], nombre=nombre)
+        if r[k] < 0:
+            raise ValueError(f"{nombre} no puede ser negativo (se recibió {r[k]})")
+        r[k] = float(r[k])
+    if not isinstance(r["refinar"], bool):
+        raise ValueError("refinar debe ser verdadero o falso")
+    return r
+
+
+def _validar_sismo(s: dict) -> dict:
+    if not isinstance(s, dict) or set(s) - {"datos", "kv"}:
+        raise ValueError("el sismo debe tener solo los campos datos y kv")
+    r = {**_sismo_defecto(), **s}
+    if not isinstance(r["datos"], dict):
+        raise ValueError("los datos de la norma deben ser un diccionario")
+    _finito(r["kv"], nombre="kv")
+    if not 0.0 <= r["kv"] <= KV_MAX:
+        raise ValueError(f"kv debe estar entre 0 y {KV_MAX:g} (se recibió {r['kv']:g})")
+    r["kv"] = float(r["kv"])
+    r["datos"] = dict(r["datos"])
+    return r
+
+
 @dataclass
 class Proyecto:
     datos: dict = field(default_factory=_datos_vacios)
@@ -70,6 +162,8 @@ class Proyecto:
     cargas_puntuales: list = field(default_factory=list)
     cargas_distribuidas: list = field(default_factory=list)
     gamma_w: float = 1.0
+    sismo: dict = field(default_factory=_sismo_defecto)
+    analisis: dict = field(default_factory=_analisis_defecto)
 
     # ------------------------------------------------------------------ serialización
     def a_dict(self) -> dict:
@@ -98,7 +192,9 @@ class Proyecto:
             asignacion=list(d.get("asignacion", base.asignacion)),
             cargas_puntuales=copy.deepcopy(d.get("cargas_puntuales", [])),
             cargas_distribuidas=copy.deepcopy(d.get("cargas_distribuidas", [])),
-            gamma_w=d.get("gamma_w", base.gamma_w))
+            gamma_w=d.get("gamma_w", base.gamma_w),
+            sismo=_validar_sismo(copy.deepcopy(d.get("sismo", {}))),
+            analisis=_validar_analisis(copy.deepcopy(d.get("analisis", {}))))
 
     def guardar(self, ruta: str) -> None:
         with open(ruta, "w", encoding="utf-8") as f:
@@ -400,6 +496,57 @@ class Proyecto:
         if not g > 0:
             raise ValueError("gamma_w debe ser mayor que 0")
         self.gamma_w = float(g)
+
+    # ------------------------------------------------------------------ norma, sismo y análisis
+    @_atomica
+    def poner_norma(self, norma: str) -> None:
+        """Cambia la norma; los datos sísmicos de la norma anterior no sirven y se vacían."""
+        if norma not in NORMAS:
+            raise ValueError(f"norma desconocida: {norma!r}")
+        if norma != self.norma:
+            self.norma = norma
+            self.sismo["datos"] = {}
+
+    @_atomica
+    def poner_pais(self, pais: str) -> None:
+        """Cambia el país; si la norma actual no corresponde, pasa a la primera del país."""
+        if pais not in NORMAS_POR_PAIS:
+            raise ValueError(f"país desconocido: {pais!r}")
+        self.pais = pais
+        if self.norma not in NORMAS_POR_PAIS[pais]:
+            self.poner_norma(NORMAS_POR_PAIS[pais][0])
+
+    @_atomica
+    def poner_sismo_dato(self, clave: str, valor) -> None:
+        """Pone (o borra, con None) un dato de la norma. Valida contra los campos de la norma elegida."""
+        campos = {c.clave: c for c in NORMAS[self.norma].campos()}
+        if clave not in campos:
+            raise ValueError(f"la norma {self.norma} no tiene el campo {clave!r}")
+        if valor is None:
+            self.sismo["datos"].pop(clave, None)
+            return
+        c = campos[clave]
+        if c.tipo == "lista":
+            if valor not in c.opciones:
+                raise ValueError(f"{c.etiqueta} debe ser una de las opciones: {', '.join(c.opciones)}")
+        else:
+            _finito(valor, nombre=c.etiqueta)
+            if (c.minimo is not None and valor < c.minimo) or (c.maximo is not None and valor > c.maximo):
+                lo = "-inf" if c.minimo is None else f"{c.minimo:g}"
+                hi = "inf" if c.maximo is None else f"{c.maximo:g}"
+                raise ValueError(f"{c.etiqueta} está fuera de rango: {valor:g} no está entre {lo} y {hi}")
+            valor = float(valor)
+        self.sismo["datos"][clave] = valor
+
+    @_atomica
+    def poner_kv(self, kv: float) -> None:
+        self.sismo = _validar_sismo({**self.sismo, "kv": kv})
+
+    @_atomica
+    def poner_analisis(self, **campos) -> None:
+        """Cambia campos del análisis (modo, circulo, grilla, tangencias, n_dovelas, variante, profundidad_min,
+        peso_min, refinar). None en circulo, grilla o tangencias borra el valor explícito."""
+        self.analisis = _validar_analisis({**self.analisis, **campos})
 
     # ------------------------------------------------------------------ consulta
     def estrato_en(self, x: float, y: float) -> int | None:
