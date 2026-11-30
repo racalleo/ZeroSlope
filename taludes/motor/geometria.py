@@ -18,6 +18,7 @@ class Polilinea:
     def __post_init__(self) -> None:
         pts = tuple((float(x), float(y)) for x, y in self.puntos)
         object.__setattr__(self, "puntos", pts)
+        object.__setattr__(self, "_xs", tuple(x for x, _ in pts))   # caché: se calcula una sola vez
         if len(pts) < 2:
             raise ValueError("una polilínea necesita al menos 2 puntos")
         for x, y in pts:
@@ -36,14 +37,14 @@ class Polilinea:
         return self.puntos[-1][0]
 
     def vertices_x(self) -> tuple[float, ...]:
-        return tuple(x for x, _ in self.puntos)
+        return self._xs
 
     def y_en(self, x: float) -> float:
         """Altura y en x, por interpolación lineal. ValueError fuera de [x_min, x_max]."""
         if not (self.x_min - TOL <= x <= self.x_max + TOL):
             raise ValueError(f"x = {x} está fuera de la polilínea [{self.x_min}, {self.x_max}]")
         x = min(max(x, self.x_min), self.x_max)
-        xs = self.vertices_x()
+        xs = self._xs
         i = min(max(bisect.bisect_right(xs, x) - 1, 0), len(xs) - 2)
         (xa, ya), (xb, yb) = self.puntos[i], self.puntos[i + 1]
         return ya + (yb - ya) * (x - xa) / (xb - xa)

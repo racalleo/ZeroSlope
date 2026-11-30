@@ -56,6 +56,9 @@ def discretizar(modelo: Modelo, circulo: Circulo, n: int = 30) -> Discretizacion
     if len(cortes) > 2:
         return _invalida("el círculo corta el terreno más de dos veces")
     if len(cortes) == 1:
+        for x_lado in (sup.x_min, sup.x_max):
+            if abs(x_lado - xc) <= R and y_arco(x_lado) < sup.y_en(x_lado):
+                return _invalida("el círculo sale por el borde lateral del modelo")
         return _invalida("el círculo solo toca el terreno en un punto")
     (x_e, y_e), (x_s, y_s) = cortes
     if max(y_e, y_s) > yc + 1e-9:
@@ -101,25 +104,25 @@ def discretizar(modelo: Modelo, circulo: Circulo, n: int = 30) -> Discretizacion
     n_mat = len(modelo.materiales)
     gw = modelo.gamma_w
 
-    def g_rec(i: int, x: float) -> float:
-        return modelo.contacto_recortado(i, x)
-
     def nf_rec(x: float) -> float:
         return min(nf.y_en(x), sup.y_en(x))
 
-    datos = []   # (W, x_cg, y_cg, Q_xm, dovela_sin_q)
+    def g_rec(i: int, x: float) -> float:
+        return modelo.contacto_recortado(i, x)
+
+    tiene_nf = nf is not None
+    n_con = len(contactos)
+    datos = []   # (x0, x1, W, x_cg, y_cg, theta, yb0, yb1)
     for x0, x1 in zip(bordes, bordes[1:]):
         b = x1 - x0
         yb0, yb1 = y_arco(x0), y_arco(x1)
         theta = math.atan2(yb1 - yb0, b)
 
-        # Funciones lineales en [x0, x1]: valores en los extremos
-        def ext(f):
-            return (f(x0), f(x1))
-        top = [ext(sup.y_en)] + [ext(lambda x, i=i: g_rec(i, x)) for i in range(len(contactos))]
+        # Funciones lineales en [x0, x1]: valores en los extremos (superficie, contactos, base y nivel freático)
+        top = [(sup.y_en(x0), sup.y_en(x1))] + [(g_rec(i, x0), g_rec(i, x1)) for i in range(n_con)]
         yb = (yb0, yb1)
-        n_ext = ext(nf_rec) if nf is not None else None
-        todas = [*top, yb] + ([n_ext] if n_ext is not None else [])
+        n_ext = (nf_rec(x0), nf_rec(x1)) if tiene_nf else None
+        todas = [*top, yb] + ([n_ext] if tiene_nf else [])
 
         cortes_x = {x0, x1}
         for i in range(len(todas)):
@@ -130,36 +133,42 @@ def discretizar(modelo: Modelo, circulo: Circulo, n: int = 30) -> Discretizacion
                     cortes_x.add(x0 + b * d0 / (d0 - d1))
         cortes_x = sorted(cortes_x)
 
-        def en(par, x):
-            return par[0] + (par[1] - par[0]) * (x - x0) / b
+        def limites(x: float) -> list[tuple[float, float, float]]:
+            """(abajo, s, arriba) de cada estrato en x: saturado entre abajo y s, natural entre s y arriba."""
+            t = (x - x0) / b
+            vals = [p[0] + (p[1] - p[0]) * t for p in top]
+            y_base = yb0 + (yb1 - yb0) * t
+            y_nf = n_ext[0] + (n_ext[1] - n_ext[0]) * t if tiene_nf else 0.0
+            res = []
+            for k in range(n_mat):
+                arriba = vals[k]
+                abajo = max(vals[k + 1], y_base) if k < n_mat - 1 else y_base
+                if arriba <= abajo:
+                    res.append((abajo, abajo, abajo))
+                elif not tiene_nf:
+                    res.append((abajo, arriba, arriba))          # todo natural
+                else:
+                    res.append((abajo, min(arriba, max(abajo, y_nf)), arriba))
+            return res
 
         W = mx = my = 0.0
         for a, c in zip(cortes_x, cortes_x[1:]):
             if c - a <= 0:
                 continue
             m_ = (a + c) / 2
+            h6 = (c - a) / 6
+            la, lm, lc = limites(a), limites(m_), limites(c)
             for k in range(n_mat):
-                def limites(x, k=k):
-                    arriba = en(top[k], x)
-                    abajo = max(en(top[k + 1], x), en(yb, x)) if k < n_mat - 1 else en(yb, x)
-                    if arriba <= abajo:
-                        return abajo, abajo, abajo
-                    if n_ext is None:
-                        return abajo, arriba, arriba          # todo natural
-                    s = min(arriba, max(abajo, en(n_ext, x)))
-                    return abajo, s, arriba                   # sat entre abajo y s, nat entre s y arriba
-                for tipo, gam in ((0, gammas[k][1]), (1, gammas[k][0])):
-                    def tramo(x, tipo=tipo):
-                        lo, s, hi = limites(x)
-                        return (lo, s) if tipo == 0 else (s, hi)
-                    f_area = lambda x: (lambda p: p[1] - p[0])(tramo(x))
-                    f_mx = lambda x: x * f_area(x)
-                    f_my = lambda x: (lambda p: (p[1] ** 2 - p[0] ** 2) / 2)(tramo(x))
-                    h = c - a
-                    simpson = lambda f: h / 6 * (f(a) + 4 * f(m_) + f(c))
-                    W += gam * simpson(f_area)
-                    mx += gam * simpson(f_mx)
-                    my += gam * simpson(f_my)
+                (a0, as_, a1), (m0, ms, m1), (c0, cs, c1) = la[k], lm[k], lc[k]
+                g_sat, g_nat = gammas[k][1], gammas[k][0]
+                # saturado (lo, s) y natural (s, hi)
+                for gam, (p0, q0), (p1, q1), (p2, q2) in ((g_sat, (a0, as_), (m0, ms), (c0, cs)),
+                                                         (g_nat, (as_, a1), (ms, m1), (cs, c1))):
+                    f0, f1, f2 = q0 - p0, q1 - p1, q2 - p2
+                    W += gam * (h6 * (f0 + 4 * f1 + f2))
+                    mx += gam * (h6 * (a * f0 + 4 * m_ * f1 + c * f2))
+                    my += gam * (h6 * ((q0 ** 2 - p0 ** 2) / 2 + 4 * ((q1 ** 2 - p1 ** 2) / 2)
+                                       + (q2 ** 2 - p2 ** 2) / 2))
         xm = (x0 + x1) / 2
         if W > 0:
             x_cg, y_cg = mx / W, my / W

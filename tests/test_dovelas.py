@@ -147,3 +147,9 @@ def test_sin_agua_sobre_el_terreno_no_avisa():
     sup = Polilinea(((-20, 10), (20, 10)))
     m = Modelo(sup, (ARCILLA,), y_fondo=-10, nivel_freatico=Polilinea(((-20, 8), (20, 8))))
     assert discretizar(m, Circulo(0.0, 14.0, 10.0)).avisos == ()
+
+
+def test_circulo_que_sale_por_el_borde_lateral():
+    # Corta y=10 en x=30.8 y saldría en x=45.2 > 40 (borde derecho); en x=40 el arco está en y=8.14 < 10
+    d = discretizar(Modelo(Polilinea(SUP), (ARCILLA,), y_fondo=-20), Circulo(38.0, 22.0, 14.0))
+    assert not d.valida and "borde lateral" in d.motivo
