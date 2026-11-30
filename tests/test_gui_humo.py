@@ -127,3 +127,129 @@ def test_proyecto_condicion_y_deshacer_refresca(ventana):
     assert ventana.documento.proyecto.condicion == "temporal"
     ventana.documento.deshacer()
     assert t.combo_condicion.currentText() == "Permanente"
+
+
+# ------------------------------------------------------------------ pestaña Geometría
+def _celda_editar(tabla, fila, col, texto):
+    tabla.item(fila, col).setText(texto)       # dispara itemChanged como una edición del usuario
+
+
+def test_geometria_tabla_muestra_superficie_y_contacto(ventana):
+    t = ventana.pestana_geometria
+    assert t.tabla_puntos.rowCount() == 4
+    assert t.tabla_puntos.item(1, 1).text() == "12" and t.tabla_puntos.item(1, 2).text() == "10"
+    t.combo_linea.setCurrentIndex(t.combo_linea.findText("Contacto 1"))
+    t.combo_linea.activated.emit(t.combo_linea.currentIndex())
+    assert t.tabla_puntos.rowCount() == 2
+    # los x de los extremos del contacto aparecen bloqueados
+    assert not (t.tabla_puntos.item(0, 1).flags() & Qt.ItemFlag.ItemIsEditable)
+    assert t.tabla_puntos.item(0, 2).flags() & Qt.ItemFlag.ItemIsEditable
+    nombres = [t.combo_linea.itemText(i) for i in range(t.combo_linea.count())]
+    assert nombres == ["Superficie", "Contacto 1", "Nivel freático"]
+
+
+def test_geometria_editar_celda_cambia_el_proyecto(ventana):
+    t = ventana.pestana_geometria
+    _celda_editar(t.tabla_puntos, 1, 1, "13,5")
+    assert ventana.documento.proyecto.superficie[1] == [13.5, 10.0]
+    _celda_editar(t.tabla_puntos, 1, 2, "11")
+    assert ventana.documento.proyecto.superficie[1] == [13.5, 11.0]
+    assert t.tabla_puntos.item(1, 1).text() == "13.5"
+
+
+def test_geometria_celda_invalida_vuelve_al_valor(ventana):
+    t = ventana.pestana_geometria
+    _celda_editar(t.tabla_puntos, 1, 1, "abc")
+    assert ventana.documento.proyecto.superficie[1] == [12.0, 10.0]
+    assert t.tabla_puntos.item(1, 1).text() == "12"
+    assert "no es un número" in ventana.statusBar().currentMessage()
+
+
+def test_geometria_x_fuera_de_vecinos_se_recorta(ventana):
+    t = ventana.pestana_geometria
+    _celda_editar(t.tabla_puntos, 1, 1, "50")
+    assert ventana.documento.proyecto.superficie[1][0] == pytest.approx(26.99)
+    assert t.tabla_puntos.item(1, 1).text() == "26.99"
+
+
+def test_geometria_mover_por_api_actualiza_la_tabla(ventana):
+    t = ventana.pestana_geometria
+    ventana.documento.editar("Mover punto", lambda p: p.mover_punto(SUP, 1, 8.0, 9.0))
+    assert t.tabla_puntos.item(1, 1).text() == "8" and t.tabla_puntos.item(1, 2).text() == "9"
+    ventana.documento.deshacer()
+    assert t.tabla_puntos.item(1, 1).text() == "12"
+
+
+def test_geometria_botones_de_puntos(ventana):
+    t = ventana.pestana_geometria
+    sup = ventana.documento.proyecto.superficie
+    t.tabla_puntos.selectRow(0)
+    t.agregar_punto()                                 # entre el punto 1 y el 2: x = 6
+    assert sup[1] == [6.0, 10.0]
+    assert t.tabla_puntos.rowCount() == 5 and t._fila_actual() == 1
+    t.insertar_antes()                                # antes de la fila 2 (índice 1): entre 0 y 6
+    assert sup[1] == [3.0, 10.0] and len(sup) == 6
+    t.borrar_punto()
+    assert len(sup) == 5
+    t.tabla_puntos.selectRow(0)
+    t.borrar_punto()                                  # extremo: rechazado
+    assert "extremos" in ventana.statusBar().currentMessage()
+
+
+def test_geometria_borrar_linea(ventana):
+    t = ventana.pestana_geometria
+    t.combo_linea.setCurrentIndex(t.combo_linea.findText("Nivel freático"))
+    t.combo_linea.activated.emit(t.combo_linea.currentIndex())
+    t.borrar_linea()
+    assert ventana.documento.proyecto.nivel_freatico is None
+    assert t.combo_linea.itemText(t.combo_linea.count() - 1) == "Nivel freático (ninguno)"
+    t.combo_linea.setCurrentIndex(1)
+    t.combo_linea.activated.emit(1)
+    t.borrar_linea()
+    assert ventana.documento.proyecto.contactos == [] and ventana.documento.proyecto.asignacion == [0]
+    t.borrar_linea()                                  # la superficie no se borra
+    assert "superficie" in ventana.statusBar().currentMessage().lower()
+
+
+def test_geometria_modelo_y_cargas(ventana):
+    t = ventana.pestana_geometria
+    p = ventana.documento.proyecto
+    t.campo_y_fondo.setText("-15")
+    t.campo_y_fondo.editingFinished.emit()
+    assert p.y_fondo == -15.0
+    t.campo_y_fondo.setText("5")                      # sobre el terreno: rechazado
+    t.campo_y_fondo.editingFinished.emit()
+    assert p.y_fondo == -15.0 and t.campo_y_fondo.text() == "-15"
+    t.campo_gamma_w.setText("1.02")
+    t.campo_gamma_w.editingFinished.emit()
+    assert p.gamma_w == 1.02
+    t.agregar_carga("puntual")
+    t.agregar_carga("distribuida")
+    assert len(p.cargas_puntuales) == 1 and len(p.cargas_distribuidas) == 1 and p.problemas() == []
+    _celda_editar(t.tabla_puntuales, 0, 1, "25")
+    assert p.cargas_puntuales[0]["P"] == 25.0
+    _celda_editar(t.tabla_distribuidas, 0, 2, "-3")   # q negativa: rechazada
+    assert p.cargas_distribuidas[0]["q"] == 5.0 and t.tabla_distribuidas.item(0, 2).text() == "5"
+    t.tabla_puntuales.selectRow(0)
+    t.borrar_carga("puntual")
+    assert p.cargas_puntuales == []
+
+
+def test_geometria_lienzo_sincroniza_la_tabla(ventana):
+    from taludes.gui.qtk import Evento
+    t = ventana.pestana_geometria
+    lz = t.lienzo
+    lz.vista.escala, lz.vista.x0, lz.vista.y0 = 10.0, -5.0, -12.0
+    lz.vista.redimensionar(lz.width(), lz.height())
+    a, b = lz.vista.a_pantalla(27.0, 0.0)
+    lz._disparar("<Button-1>", Evento(a, b))
+    lz._disparar("<ButtonRelease-1>", Evento())
+    assert t._fila_actual() == 2 and t.ref_actual == ("superficie",)
+    a, b = lz.vista.a_pantalla(45.0, -2.0)
+    lz._disparar("<Button-1>", Evento(a, b))
+    assert t.ref_actual == ("contacto", 0) and t._fila_actual() == 1
+    # y a la inversa: elegir una fila resalta el vértice en el lienzo
+    t.combo_linea.setCurrentIndex(0)
+    t.combo_linea.activated.emit(0)
+    t.tabla_puntos.selectRow(3)
+    assert (lz.sel_ref, lz.sel_punto) == (("superficie",), 3)

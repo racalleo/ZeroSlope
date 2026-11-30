@@ -231,3 +231,35 @@ def test_carga_fuera_del_terreno():
     with pytest.raises(ValueError):
         p.agregar_carga_distribuida(8.0, 2.0, 5.0)
     assert p.cargas_puntuales == [] and p.cargas_distribuidas == []
+
+
+def test_modificar_carga():
+    p = proyecto_ejemplo()
+    p.agregar_carga_puntual(5.0, 10.0)
+    p.agregar_carga_distribuida(2.0, 8.0, 5.0)
+    p.modificar_carga("puntual", 0, "P", 20.0)
+    p.modificar_carga("puntual", 0, "x", 6.0)
+    p.modificar_carga("distribuida", 0, "q", 7.5)
+    p.modificar_carga("distribuida", 0, "x_fin", 9.0)
+    assert p.cargas_puntuales[0] == {"x": 6.0, "P": 20.0, "factor": 1.0}
+    assert p.cargas_distribuidas[0]["x_fin"] == 9.0 and p.cargas_distribuidas[0]["q"] == 7.5
+    antes = p.copia()
+    for args in (("puntual", 0, "P", -1.0), ("puntual", 0, "x", 99.0), ("distribuida", 0, "x_ini", 20.0),
+                 ("distribuida", 0, "q", float("nan")), ("puntual", 3, "P", 1.0), ("puntual", 0, "zz", 1.0),
+                 ("otra", 0, "P", 1.0)):
+        with pytest.raises(ValueError):
+            p.modificar_carga(*args)
+    assert p == antes
+
+
+def test_poner_y_fondo_y_gamma_w():
+    p = proyecto_ejemplo()
+    p.poner_y_fondo(-20.0)
+    assert p.y_fondo == -20.0
+    with pytest.raises(ValueError, match="y_fondo"):
+        p.poner_y_fondo(-2.0)          # el contacto llega a y = -2
+    assert p.y_fondo == -20.0
+    p.poner_gamma_w(1.02)
+    assert p.gamma_w == 1.02
+    with pytest.raises(ValueError):
+        p.poner_gamma_w(0.0)

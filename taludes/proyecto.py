@@ -341,6 +341,43 @@ class Proyecto:
             raise ValueError(f"la carga distribuida {i + 1} no existe")
         del self.cargas_distribuidas[i]
 
+    @_atomica
+    def modificar_carga(self, tipo: str, i: int, campo: str, valor: float) -> None:
+        """Cambia un campo de una carga ("puntual" o "distribuida") validando con las reglas del motor."""
+        lista = self.cargas_puntuales if tipo == "puntual" else self.cargas_distribuidas
+        if tipo not in ("puntual", "distribuida"):
+            raise ValueError(f"tipo de carga desconocido: {tipo}")
+        if not 0 <= i < len(lista):
+            raise ValueError(f"la carga {i + 1} no existe")
+        if campo not in lista[i]:
+            raise ValueError(f"la carga no tiene el campo {campo!r}")
+        _finito(valor, nombre=f"{campo} de la carga")
+        nueva = dict(lista[i])
+        nueva[campo] = float(valor)
+        if tipo == "puntual":
+            CargaPuntual(nueva["x"], nueva["P"], nueva["factor"])
+            self._dentro_del_terreno(nueva["x"], nueva["x"])
+        else:
+            CargaDistribuida(nueva["x_ini"], nueva["x_fin"], nueva["q"], nueva["factor"])
+            self._dentro_del_terreno(nueva["x_ini"], nueva["x_fin"])
+        lista[i] = nueva
+
+    @_atomica
+    def poner_y_fondo(self, y: float) -> None:
+        _finito(y, nombre="y_fondo")
+        minimo = self._minimo_y()
+        if not y < minimo:
+            raise ValueError(f"y_fondo debe quedar por debajo del punto más bajo del terreno y los contactos "
+                             f"(y = {minimo:g} m)")
+        self.y_fondo = float(y)
+
+    @_atomica
+    def poner_gamma_w(self, g: float) -> None:
+        _finito(g, nombre="gamma_w")
+        if not g > 0:
+            raise ValueError("gamma_w debe ser mayor que 0")
+        self.gamma_w = float(g)
+
     # ------------------------------------------------------------------ consulta
     def estrato_en(self, x: float, y: float) -> int | None:
         """Índice del estrato (0 = el de arriba) que contiene el punto, o None fuera del terreno o bajo y_fondo."""

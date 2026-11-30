@@ -50,6 +50,9 @@ QPushButton[primario="true"]:disabled {{ background: #c4f5d9; border-color: #c4f
 QTreeWidget, QListWidget {{ background: #ffffff; border: 1px solid #d6d6d6; border-radius: 6px;
                             alternate-background-color: #fafafa; selection-background-color: #d4fbe6;
                             selection-color: #111; }}
+QTableWidget {{ background: #ffffff; border: 1px solid #d6d6d6; border-radius: 6px; gridline-color: #e6e6e6;
+                alternate-background-color: #fafafa; selection-background-color: #d4fbe6; selection-color: #111; }}
+QTableWidget::item {{ padding: 1px 3px; }}
 QHeaderView::section {{ background: #f1f1f1; border: none; border-right: 1px solid #dddddd;
                         border-bottom: 1px solid #d6d6d6; padding: 5px; font-weight: 600; color: #2b2b2b; }}
 QTreeWidget::item {{ padding: 3px 2px; }}
