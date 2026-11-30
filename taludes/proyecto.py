@@ -290,6 +290,29 @@ class Proyecto:
         return len(self.materiales) - 1
 
     @_atomica
+    def modificar_material(self, i: int, campo: str, valor) -> None:
+        """Cambia un campo del material i validando con las reglas del motor (gamma > 0, c >= 0, 0 <= phi < 90)."""
+        if not 0 <= i < len(self.materiales):
+            raise ValueError(f"el material {i + 1} no existe")
+        if campo not in ("nombre", "gamma_nat", "gamma_sat", "c", "phi", "color"):
+            raise ValueError(f"el material no tiene el campo {campo!r}")
+        m = self.materiales[i]
+        if campo == "nombre":
+            valor = str(valor).strip()
+            if not valor:
+                raise ValueError("el nombre del material no puede estar vacío")
+        elif campo == "color":
+            valor = str(valor)
+            if not (len(valor) == 7 and valor.startswith("#") and all(c in "0123456789abcdefABCDEF" for c in valor[1:])):
+                raise ValueError(f"el color debe ser un código hexadecimal como #d9c27a (se recibió {valor!r})")
+        else:
+            _finito(valor, nombre=campo)
+            valor = float(valor)
+        nuevo = MaterialDatos(**{**asdict(m), campo: valor})
+        Material(nuevo.nombre, nuevo.gamma_nat, nuevo.gamma_sat, nuevo.c, nuevo.phi)    # reglas del motor
+        self.materiales[i] = nuevo
+
+    @_atomica
     def borrar_material(self, i: int) -> None:
         if not 0 <= i < len(self.materiales):
             raise ValueError(f"el material {i + 1} no existe")

@@ -253,3 +253,79 @@ def test_geometria_lienzo_sincroniza_la_tabla(ventana):
     t.combo_linea.activated.emit(0)
     t.tabla_puntos.selectRow(3)
     assert (lz.sel_ref, lz.sel_punto) == (("superficie",), 3)
+
+
+# ------------------------------------------------------------------ pestaña Materiales
+def test_materiales_cambiar_material_de_un_estrato(ventana):
+    t = ventana.pestana_materiales
+    assert len(t.combos_estrato) == 2
+    assert [t.combos_estrato[0].itemText(i) for i in range(2)] == ["Relleno", "Arcilla"]
+    assert t.combos_estrato[0].currentText() == "Relleno" and t.combos_estrato[1].currentText() == "Arcilla"
+    t.combos_estrato[0].setCurrentIndex(1)
+    t.combos_estrato[0].activated.emit(1)
+    assert ventana.documento.proyecto.asignacion == [1, 1]
+    ventana.documento.deshacer()
+    assert t.combos_estrato[0].currentText() == "Relleno"
+
+
+def test_materiales_editar_celdas_y_validar(ventana):
+    t = ventana.pestana_materiales
+    p = ventana.documento.proyecto
+    t.tabla.item(0, 3).setText("1,5")
+    assert p.materiales[0].c == 1.5
+    t.tabla.item(0, 4).setText("95")                    # phi >= 90: rechazado
+    assert p.materiales[0].phi == 25.0 and t.tabla.item(0, 4).text() == "25"
+    assert "phi" in ventana.statusBar().currentMessage()
+    t.tabla.item(0, 1).setText("0")                     # gamma > 0
+    assert p.materiales[0].gamma_nat == 1.8 and t.tabla.item(0, 1).text() == "1.8"
+    t.tabla.item(0, 3).setText("-2")                    # c >= 0
+    assert p.materiales[0].c == 1.5
+    t.tabla.item(1, 0).setText("Arcilla blanda")
+    assert p.materiales[1].nombre == "Arcilla blanda"
+    assert t.combos_estrato[1].currentText() == "Arcilla blanda"
+
+
+def test_materiales_agregar_y_borrar(ventana):
+    t = ventana.pestana_materiales
+    p = ventana.documento.proyecto
+    t.agregar()
+    assert len(p.materiales) == 3 and t.tabla.rowCount() == 3
+    t.tabla.selectRow(0)
+    t.borrar()                                          # en uso: se rechaza con mensaje
+    assert len(p.materiales) == 3 and "estrato" in ventana.statusBar().currentMessage()
+    t.tabla.selectRow(2)
+    t.borrar()
+    assert len(p.materiales) == 2
+
+
+def test_materiales_color(ventana):
+    t = ventana.pestana_materiales
+    t._elegir_color = lambda actual: "#112233"
+    t.botones_color[0].click()
+    assert ventana.documento.proyecto.materiales[0].color == "#112233"
+    t._elegir_color = lambda actual: None               # diálogo cancelado
+    t.botones_color[0].click()
+    assert ventana.documento.proyecto.materiales[0].color == "#112233"
+
+
+def test_materiales_clic_en_estrato_selecciona_combo(ventana):
+    from taludes.gui.qtk import Evento
+    t = ventana.pestana_materiales
+    lz = t.lienzo
+    lz.vista.escala, lz.vista.x0, lz.vista.y0 = 10.0, -5.0, -12.0
+    lz.vista.redimensionar(lz.width(), lz.height())
+    a, b = lz.vista.a_pantalla(40.0, -5.0)               # estrato 2 (índice 1)
+    lz._disparar("<Button-1>", Evento(a, b))
+    assert lz.estrato_sel == 1
+    a, b = lz.vista.a_pantalla(5.0, 8.0)
+    lz._disparar("<Button-1>", Evento(a, b))
+    assert lz.estrato_sel == 0
+
+
+def test_materiales_estratos_siguen_los_contactos(ventana):
+    t = ventana.pestana_materiales
+    ventana.documento.editar("Agregar contacto", lambda p: p.agregar_contacto([[0.0, 9.0], [45.0, 3.0]]))
+    assert len(t.combos_estrato) == 3
+    assert [c.currentText() for c in t.combos_estrato] == ["Relleno", "Relleno", "Arcilla"]
+    ventana.documento.deshacer()
+    assert len(t.combos_estrato) == 2

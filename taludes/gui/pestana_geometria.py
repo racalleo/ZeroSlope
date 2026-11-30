@@ -3,63 +3,14 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush, QColor
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-                               QTableWidget, QTableWidgetItem, QWidget)
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QTableWidgetItem, QWidget
 
 from . import estilo
 from .lienzo_talud import EditorTalud
+from .tablas import crear_tabla, fmt, leer_numero, poner_celda
 
-GRIS = QBrush(QColor("#ececec"))
 CAMPOS_PUNTUAL = (("x", "x (m)"), ("P", "P (tonf/m)"), ("factor", "Factor"))
 CAMPOS_DISTRIBUIDA = (("x_ini", "x ini (m)"), ("x_fin", "x fin (m)"), ("q", "q (tonf/m²)"), ("factor", "Factor"))
-
-
-def leer_numero(texto: str) -> float:
-    """Convierte el texto de una celda o campo (acepta coma decimal) en número finito; ValueError en español."""
-    try:
-        v = float(str(texto).strip().replace(",", "."))
-    except ValueError:
-        raise ValueError(f"«{texto}» no es un número") from None
-    if v != v or v in (float("inf"), float("-inf")):
-        raise ValueError(f"«{texto}» no es un número finito")
-    return v
-
-
-def _tabla(columnas: tuple[str, ...], alto: int) -> QTableWidget:
-    t = QTableWidget(0, len(columnas))
-    t.setHorizontalHeaderLabels(list(columnas))
-    t.verticalHeader().setVisible(False)
-    t.verticalHeader().setDefaultSectionSize(24)
-    t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-    t.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-    t.setAlternatingRowColors(True)
-    t.horizontalHeader().setStretchLastSection(True)
-    t.setMinimumHeight(alto)
-    t.setMaximumHeight(alto + 40)
-    return t
-
-
-def _poner_celda(t: QTableWidget, i: int, j: int, texto: str, editable: bool) -> None:
-    """Actualiza la celda en el sitio (no la reemplaza: así es seguro llamarlo desde la señal itemChanged)."""
-    it = t.item(i, j)
-    if it is None:
-        it = QTableWidgetItem(texto)
-        it.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        t.setItem(i, j, it)
-    elif it.text() != texto:
-        it.setText(texto)
-    if editable:
-        it.setFlags(it.flags() | Qt.ItemFlag.ItemIsEditable)
-        it.setBackground(QBrush())
-    else:
-        it.setFlags(it.flags() & ~Qt.ItemFlag.ItemIsEditable)
-        it.setBackground(GRIS)
-
-
-def _fmt(v: float) -> str:
-    t = f"{v:.3f}".rstrip("0").rstrip(".")
-    return "0" if t in ("-0", "") else t
 
 
 class PestanaGeometria(QWidget):
@@ -95,7 +46,7 @@ class PestanaGeometria(QWidget):
         lay.addWidget(g)
 
         # ---- Tabla de puntos
-        self.tabla_puntos = _tabla(("#", "x (m)", "y (m)"), 190)
+        self.tabla_puntos = crear_tabla(("#", "x (m)", "y (m)"), 190)
         self.tabla_puntos.setColumnWidth(0, 40)
         self.tabla_puntos.itemChanged.connect(self._celda_punto)
         self.tabla_puntos.itemSelectionChanged.connect(self._fila_elegida)
@@ -119,7 +70,7 @@ class PestanaGeometria(QWidget):
         # ---- Cargas
         g, gl = estilo.grupo("Cargas")
         gl.addWidget(QLabel("Puntuales"), 0, 0, 1, 2)
-        self.tabla_puntuales = _tabla(tuple(t for _, t in CAMPOS_PUNTUAL), 80)
+        self.tabla_puntuales = crear_tabla(tuple(t for _, t in CAMPOS_PUNTUAL), 80)
         self.tabla_puntuales.itemChanged.connect(lambda it: self._celda_carga("puntual", it))
         gl.addWidget(self.tabla_puntuales, 1, 0, 1, 2)
         b1, b2 = QPushButton("Agregar"), QPushButton("Borrar")
@@ -128,7 +79,7 @@ class PestanaGeometria(QWidget):
         gl.addWidget(b1, 2, 0)
         gl.addWidget(b2, 2, 1)
         gl.addWidget(QLabel("Distribuidas"), 3, 0, 1, 2)
-        self.tabla_distribuidas = _tabla(tuple(t for _, t in CAMPOS_DISTRIBUIDA), 80)
+        self.tabla_distribuidas = crear_tabla(tuple(t for _, t in CAMPOS_DISTRIBUIDA), 80)
         self.tabla_distribuidas.itemChanged.connect(lambda it: self._celda_carga("distribuida", it))
         gl.addWidget(self.tabla_distribuidas, 4, 0, 1, 2)
         b3, b4 = QPushButton("Agregar"), QPushButton("Borrar")
@@ -384,8 +335,8 @@ class PestanaGeometria(QWidget):
             self.combo_linea.setCurrentIndex([r for _, r in entradas].index(self.ref_actual))
             self._llenar_tabla_puntos()
             self._llenar_cargas()
-            self.campo_y_fondo.setText(_fmt(p.y_fondo))
-            self.campo_gamma_w.setText(_fmt(p.gamma_w))
+            self.campo_y_fondo.setText(fmt(p.y_fondo))
+            self.campo_gamma_w.setText(fmt(p.gamma_w))
             lineas = self.ref_actual != ("freatico",) or p.nivel_freatico is not None
             self.btn_borrar_linea.setEnabled(self.ref_actual[0] != "superficie" and lineas)
             self.btn_borrar_punto.setEnabled(lineas)
@@ -407,9 +358,9 @@ class PestanaGeometria(QWidget):
         t.setRowCount(len(L))
         extremos_fijos = self.ref_actual[0] != "superficie"
         for i, (x, y) in enumerate(L):
-            _poner_celda(t, i, 0, str(i + 1), False)
-            _poner_celda(t, i, 1, _fmt(x), not (extremos_fijos and i in (0, len(L) - 1)))
-            _poner_celda(t, i, 2, _fmt(y), True)
+            poner_celda(t, i, 0, str(i + 1), False)
+            poner_celda(t, i, 1, fmt(x), not (extremos_fijos and i in (0, len(L) - 1)))
+            poner_celda(t, i, 2, fmt(y), True)
         if fila_sel is not None and fila_sel < len(L):
             t.selectRow(fila_sel)
 
@@ -422,6 +373,6 @@ class PestanaGeometria(QWidget):
             tabla.setRowCount(len(datos))
             for i, c in enumerate(datos):
                 for j, (clave, _) in enumerate(campos):
-                    _poner_celda(tabla, i, j, _fmt(c[clave]), True)
+                    poner_celda(tabla, i, j, fmt(c[clave]), True)
             if fila is not None and fila < len(datos):
                 tabla.selectRow(fila)

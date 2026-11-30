@@ -263,3 +263,20 @@ def test_poner_y_fondo_y_gamma_w():
     assert p.gamma_w == 1.02
     with pytest.raises(ValueError):
         p.poner_gamma_w(0.0)
+
+
+def test_modificar_material():
+    p = proyecto_ejemplo()
+    p.modificar_material(0, "c", 3.5)
+    p.modificar_material(0, "phi", 30)
+    p.modificar_material(0, "nombre", "  Relleno compactado ")
+    p.modificar_material(0, "color", "#AABBCC")
+    m = p.materiales[0]
+    assert (m.c, m.phi, m.nombre, m.color) == (3.5, 30.0, "Relleno compactado", "#AABBCC")
+    assert p.problemas() == []
+    antes = p.copia()
+    for args in ((0, "gamma_nat", 0.0), (0, "gamma_sat", -1.0), (0, "c", -0.1), (0, "phi", 90.0), (0, "phi", -1.0),
+                 (0, "nombre", "  "), (0, "color", "rojo"), (9, "c", 1.0), (0, "zz", 1.0), (0, "c", float("inf"))):
+        with pytest.raises(ValueError):
+            p.modificar_material(*args)
+    assert p == antes
