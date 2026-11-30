@@ -68,8 +68,11 @@ def _tags(t) -> set[str]:
 
 
 class Evento:
-    def __init__(self, x: float = 0.0, y: float = 0.0, delta: int = 0):
+    def __init__(self, x: float = 0.0, y: float = 0.0, delta: int = 0, tecla: int = 0, texto: str = "",
+                 modificadores=None):
         self.x, self.y, self.delta = x, y, delta
+        self.tecla, self.texto = tecla, texto            # <Key>: código de Qt.Key y texto escrito
+        self.modificadores = modificadores
 
 
 # =============================================================================================== Lienzo
@@ -84,6 +87,7 @@ class Lienzo(QWidget):
         self._eventos: dict[str, list[Callable]] = {}
         self.marca_agua = True
         self.setMouseTracking(True)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)     # recibe teclas (<Key>) tras un clic
         self.setMinimumSize(80, 60)
 
     # ---------------------------------------------------------------- tamaño y eventos
@@ -106,20 +110,49 @@ class Lienzo(QWidget):
 
     def mouseMoveEvent(self, e):  # noqa: N802
         p = e.position()
-        self._disparar("<Motion>", Evento(p.x(), p.y()))
+        ev = Evento(p.x(), p.y(), modificadores=e.modifiers())
+        self._disparar("<Motion>", ev)
+        if e.buttons() & Qt.MouseButton.LeftButton:
+            self._disparar("<B1-Motion>", ev)
+        if e.buttons() & Qt.MouseButton.MiddleButton:
+            self._disparar("<B2-Motion>", ev)
 
     def leaveEvent(self, e):  # noqa: N802
         self._disparar("<Leave>", Evento())
 
+    _BOTONES = {Qt.MouseButton.LeftButton: "1", Qt.MouseButton.MiddleButton: "2", Qt.MouseButton.RightButton: "3"}
+
     def mousePressEvent(self, e):  # noqa: N802
-        if e.button() == Qt.MouseButton.LeftButton:
-            p = e.position()
-            self._disparar("<Button-1>", Evento(p.x(), p.y()))
+        n = self._BOTONES.get(e.button())
+        if n is None:
+            return
+        self.setFocus()
+        p = e.position()
+        self._disparar(f"<Button-{n}>" if n != "2" else "<ButtonPress-2>",
+                       Evento(p.x(), p.y(), modificadores=e.modifiers()))
+
+    def mouseReleaseEvent(self, e):  # noqa: N802
+        n = self._BOTONES.get(e.button())
+        if n is None:
+            return
+        p = e.position()
+        self._disparar(f"<ButtonRelease-{n}>", Evento(p.x(), p.y(), modificadores=e.modifiers()))
 
     def mouseDoubleClickEvent(self, e):  # noqa: N802
         if e.button() == Qt.MouseButton.LeftButton:
             p = e.position()
-            self._disparar("<Double-Button-1>", Evento(p.x(), p.y()))
+            self._disparar("<Double-Button-1>", Evento(p.x(), p.y(), modificadores=e.modifiers()))
+
+    def wheelEvent(self, e):  # noqa: N802
+        p = e.position()
+        self._disparar("<MouseWheel>", Evento(p.x(), p.y(), delta=e.angleDelta().y(), modificadores=e.modifiers()))
+        e.accept()
+
+    def keyPressEvent(self, e):  # noqa: N802
+        if not self._eventos.get("<Key>"):
+            super().keyPressEvent(e)
+            return
+        self._disparar("<Key>", Evento(tecla=e.key(), texto=e.text(), modificadores=e.modifiers()))
 
     # ---------------------------------------------------------------- elementos
     def _nuevo(self, tipo: str, coords, opts: dict) -> int:

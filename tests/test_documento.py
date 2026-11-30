@@ -183,3 +183,15 @@ def test_un_observador_que_falla_no_rompe_a_los_demas():
     d.suscribir(lambda: vistos.append(1))
     d.editar("A", lambda p: p.agregar_carga_puntual(3.0, 10.0))
     assert vistos == [1]
+
+
+def test_cortar_fusion_separa_arrastres():
+    d = doc()
+    d.editar("Mover punto", lambda p: p.mover_punto(SUP, 1, 5.0, 10.0), fusionar=True)
+    d.editar("Mover punto", lambda p: p.mover_punto(SUP, 1, 6.0, 10.0), fusionar=True)
+    d.cortar_fusion()
+    d.editar("Mover punto", lambda p: p.mover_punto(SUP, 1, 7.0, 10.0), fusionar=True)
+    n = 0
+    while d.deshacer():
+        n += 1
+    assert n == 2

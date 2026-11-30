@@ -220,3 +220,14 @@ def test_estrato_en():
     assert p.estrato_en(5, -20) is None
     assert p.estrato_en(-3, 5) is None
     assert p.estrato_en(60, 5) is None
+
+
+def test_carga_fuera_del_terreno():
+    p = proyecto_ejemplo()
+    with pytest.raises(ValueError, match="terreno"):
+        p.agregar_carga_puntual(60.0, 10.0)
+    with pytest.raises(ValueError, match="terreno"):
+        p.agregar_carga_distribuida(40.0, 50.0, 5.0)
+    with pytest.raises(ValueError):
+        p.agregar_carga_distribuida(8.0, 2.0, 5.0)
+    assert p.cargas_puntuales == [] and p.cargas_distribuidas == []

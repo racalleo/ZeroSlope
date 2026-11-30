@@ -1,0 +1,653 @@
+"""Lienzos del talud: dibujo del modelo (base compartida), edición con el mouse y barra de herramientas."""
+
+from __future__ import annotations
+
+import math
+import textwrap
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout,
+                               QWidget)
+
+from . import estilo, herramientas as h
+from .qtk import Evento, Lienzo, mensajes
+from .vista import Vista, ajustar_a_grilla
+
+AZUL_AGUA = "#1f6fb2"          # solo en este dibujo técnico: la interfaz no usa azul
+COLOR_CARGA = "#b03a2e"
+COLOR_BLOQUE = "#b9632a"
+GRIS_LINEA = "#4d4d4d"
+TOL_VERTICE = 8.0
+TOL_LINEA = 6.0
+PASOS_BONITOS = (0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 5000)
+FUENTE = ("Segoe UI", 8)
+
+
+def _num(v: float) -> str:
+    t = f"{v:.2f}".rstrip("0").rstrip(".")
+    return "0" if t in ("-0", "") else t
+
+
+class LienzoModelo(Lienzo):
+    """Dibuja el modelo (estratos, líneas, agua, cargas, cuadrícula). Zoom con la rueda y desplazamiento con el botón
+    central. No edita nada: lo hereda `LienzoTalud`."""
+
+    def __init__(self, documento, mensaje=None):
+        super().__init__(fondo="#ffffff")
+        self.documento = documento
+        self.mensaje = mensaje or (lambda texto: None)
+        self.vista = Vista(600, 400)
+        self.paso_grilla = 0.5
+        self.vertices_visibles = False
+        self.estrato_sel: int | None = None
+        self.sel_ref = None                    # línea seleccionada
+        self.sel_punto: int | None = None      # vértice seleccionado de esa línea
+        self.sel_carga = None                  # ("puntual" | "distribuida", i)
+        self._proyecto_id = None
+        self._ajustado = False
+        self._pan = None
+        self.bind("<Configure>", self._al_redimensionar)
+        self.bind("<MouseWheel>", self._rueda)
+        self.bind("<ButtonPress-2>", self._pan_inicio)
+        self.bind("<B2-Motion>", self._pan_mover)
+        self.bind("<ButtonRelease-2>", self._pan_fin)
+        documento.suscribir(self._al_cambiar)
+
+    # ------------------------------------------------------------------ vista
+    def _al_redimensionar(self, _ev=None):
+        self.vista.redimensionar(max(self.width(), 1), max(self.height(), 1))
+        if not self._ajustado and self.width() > 80 and self.height() > 80:
+            self.ajustar_vista(redibujar=False)
+        self.redibujar()
+
+    def ajustar_vista(self, redibujar: bool = True):
+        p = self.documento.proyecto
+        try:
+            xs = [x for x, _ in p.superficie]
+            ys = [y for _, y in p.superficie]
+            x_min, x_max = min(xs), max(xs)
+            y_min = min(p.y_fondo, *ys)
+            y_max = max(ys)
+            alto = max(y_max - y_min, 1.0)
+            y_max += 0.18 * alto               # lugar para cargas y rótulos
+        except (ValueError, TypeError):
+            x_min, y_min, x_max, y_max = 0.0, 0.0, 30.0, 10.0
+        if self.width() > 0:
+            self.vista.redimensionar(self.width(), self.height())
+        self.vista.ajustar(x_min, y_min, x_max, y_max, margen=46)
+        self._ajustado = True
+        if redibujar:
+            self.redibujar()
+
+    def _rueda(self, ev):
+        self.vista.zoom(ev.x, ev.y, 1.15 if ev.delta > 0 else 1 / 1.15)
+        self.redibujar()
+
+    def _pan_inicio(self, ev):
+        self._pan = (ev.x, ev.y)
+
+    def _pan_mover(self, ev):
+        if self._pan is None:
+            return
+        self.vista.desplazar(ev.x - self._pan[0], ev.y - self._pan[1])
+        self._pan = (ev.x, ev.y)
+        self.redibujar()
+
+    def _pan_fin(self, _ev):
+        self._pan = None
+
+    # ------------------------------------------------------------------ selección
+    def _validar_seleccion(self):
+        p = self.documento.proyecto
+        if self.sel_ref is not None:
+            try:
+                n = len(p.linea(self.sel_ref))
+            except ValueError:
+                self.sel_ref = self.sel_punto = None
+            else:
+                if self.sel_punto is not None and self.sel_punto >= n:
+                    self.sel_punto = None
+        if self.sel_carga is not None:
+            tipo, i = self.sel_carga
+            lista = p.cargas_puntuales if tipo == "puntual" else p.cargas_distribuidas
+            if i >= len(lista):
+                self.sel_carga = None
+        if self.estrato_sel is not None and self.estrato_sel >= len(p.asignacion):
+            self.estrato_sel = None
+
+    def _al_cambiar(self):
+        if id(self.documento.proyecto) != self._proyecto_id:
+            self._proyecto_id = id(self.documento.proyecto)
+            self.sel_ref = self.sel_punto = self.sel_carga = self.estrato_sel = None
+            self.ajustar_vista(redibujar=False)
+        self._validar_seleccion()
+        self.redibujar()
+
+    # ------------------------------------------------------------------ dibujo
+    def _a_px(self, x: float, y: float) -> tuple[float, float]:
+        return self.vista.a_pantalla(x, y)
+
+    def redibujar(self):
+        self.delete("all")
+        p = self.documento.proyecto
+        for parte in (self._dibujar_grilla, self._dibujar_estratos, self._dibujar_lineas, self._dibujar_agua,
+                      self._dibujar_cargas, self._dibujar_vertices, self._dibujar_extra, self._dibujar_problemas):
+            try:
+                parte(p)
+            except (ValueError, KeyError, TypeError, IndexError, ZeroDivisionError, OverflowError):
+                continue        # el dibujo omite lo que no pueda pintar
+        self.update()
+
+    def _paso_visible(self) -> float:
+        for s in PASOS_BONITOS:
+            if s >= self.paso_grilla and s * self.vista.escala >= 22:
+                return s
+        return PASOS_BONITOS[-1]
+
+    def _dibujar_grilla(self, _p):
+        v = self.vista
+        paso = self._paso_visible()
+        x_a, y_b = v.a_mundo(0, v.alto)
+        x_b, y_a = v.a_mundo(v.ancho, 0)
+        cada = max(1, math.ceil(64 / (paso * v.escala)))
+        n0, n1 = math.ceil(x_a / paso), math.floor(x_b / paso)
+        for n in range(n0, n1 + 1):
+            px, _ = self._a_px(n * paso, 0)
+            eje = n == 0
+            self.create_line(px, 0, px, v.alto, fill="#b5b5b5" if eje else "#eeeeee", width=1)
+            if n % cada == 0:
+                self.create_text(px, v.alto - 3, text=_num(n * paso), anchor="s", fill="#777777", font=FUENTE)
+        n0, n1 = math.ceil(y_b / paso), math.floor(y_a / paso)
+        cada_y = max(1, math.ceil(40 / (paso * v.escala)))
+        for n in range(n0, n1 + 1):
+            _, py = self._a_px(0, n * paso)
+            eje = n == 0
+            self.create_line(0, py, v.ancho, py, fill="#b5b5b5" if eje else "#eeeeee", width=1)
+            if n % cada_y == 0:
+                self.create_text(4, py - 2, text=_num(n * paso), anchor="sw", fill="#777777", font=FUENTE)
+
+    def _color_estrato(self, p, e: int) -> str:
+        try:
+            return p.materiales[p.asignacion[e]].color
+        except (IndexError, TypeError):
+            return "#dddddd"
+
+    def _dibujar_estratos(self, p):
+        for e, poly in h.franjas(p):
+            pts = [c for x, y in poly for c in self._a_px(x, y)]
+            self.create_polygon(*pts, fill=self._color_estrato(p, e), outline="")
+            # rótulo en el sitio de mayor espesor
+            m = len(poly) // 2
+            techo, base = poly[:m], list(reversed(poly[m:]))
+            k = max(range(m), key=lambda i: techo[i][1] - base[i][1])
+            esp = (techo[k][1] - base[k][1]) * self.vista.escala
+            if esp >= 22:
+                x = techo[k][0]
+                px, py = self._a_px(x, (techo[k][1] + base[k][1]) / 2)
+                nombre = p.materiales[p.asignacion[e]].nombre
+                self.create_text(px, py, text=f"Estrato {e + 1} - {nombre}", fill="#3a3a3a", font=("Segoe UI", 8, "bold"),
+                                 anchor="center" if 120 < px < self.vista.ancho - 120 else
+                                 ("w" if px <= 120 else "e"))
+        if self.estrato_sel is not None:
+            for e, poly in h.franjas(p):
+                if e == self.estrato_sel:
+                    pts = [c for x, y in poly for c in self._a_px(x, y)]
+                    pts += pts[:2]
+                    self.create_line(*pts, fill=estilo.VERDE_OSC, width=3)
+
+    def _pts(self, puntos) -> list[float]:
+        return [c for x, y in puntos for c in self._a_px(x, y)]
+
+    def _dibujar_lineas(self, p):
+        # los contactos se dibujan recortados a la superficie (como los usa el motor)
+        recortes = [h.contacto_recortado(p, k) for k in range(len(p.contactos))]
+        if self.sel_ref is not None and self.sel_ref[0] == "contacto" and self.sel_ref[1] < len(recortes):
+            if len(recortes[self.sel_ref[1]]) >= 2:
+                self.create_line(*self._pts(recortes[self.sel_ref[1]]), fill="#b9ffd9", width=9)
+        if self.sel_ref == ("superficie",):
+            self.create_line(*self._pts(p.superficie), fill="#b9ffd9", width=9)
+        for pts in recortes:
+            if len(pts) >= 2:
+                self.create_line(*self._pts(pts), fill=GRIS_LINEA, width=1.6)
+        self.create_line(*self._pts(p.superficie), fill="black", width=3)
+
+    def _dibujar_agua(self, p):
+        if p.nivel_freatico is None:
+            return
+        if self.sel_ref == ("freatico",):
+            self.create_line(*self._pts(p.nivel_freatico), fill="#b9ffd9", width=9)
+        self.create_line(*self._pts(p.nivel_freatico), fill=AZUL_AGUA, width=2, dash=(7, 4))
+        from ..motor.geometria import Polilinea
+        lin = Polilinea(tuple(map(tuple, p.nivel_freatico)))
+        x = lin.x_min + 0.08 * (lin.x_max - lin.x_min)
+        px, py = self._a_px(x, lin.y_en(x))
+        self.create_polygon(px - 7, py - 17, px + 7, py - 17, px, py - 5, fill=AZUL_AGUA, outline="")
+        for dy, ancho in ((-2, 12), (2, 7)):
+            self.create_line(px - ancho / 2, py + dy, px + ancho / 2, py + dy, fill=AZUL_AGUA, width=1.6)
+
+    def _dibujar_cargas(self, p):
+        from ..motor.geometria import Polilinea
+        sup = Polilinea(tuple(map(tuple, p.superficie)))
+        for i, c in enumerate(p.cargas_puntuales):
+            px, py = self._a_px(c["x"], sup.y_en(c["x"]))
+            sel = self.sel_carga == ("puntual", i)
+            if sel:
+                self.create_line(px, py - h.ALTO_FLECHA, px, py, fill="#b9ffd9", width=9)
+            self.create_line(px, py - h.ALTO_FLECHA, px, py - 1, fill=COLOR_CARGA, width=2.4, arrow="last")
+            extra = f" x {_num(c.get('factor', 1.0))}" if c.get("factor", 1.0) != 1.0 else ""
+            self.create_text(px, py - h.ALTO_FLECHA - 3, text=f"P = {_num(c['P'])} tonf/m{extra}", anchor="s",
+                             fill=COLOR_CARGA, font=("Segoe UI", 8, "bold"))
+        for i, c in enumerate(p.cargas_distribuidas):
+            xs = [c["x_ini"]] + [x for x, _ in p.superficie if c["x_ini"] < x < c["x_fin"]] + [c["x_fin"]]
+            base = [self._a_px(x, sup.y_en(x)) for x in xs]
+            arriba = [(x, y - h.ALTO_BLOQUE) for x, y in base]
+            poly = [q for pt in base + list(reversed(arriba)) for q in pt]
+            self.create_polygon(*poly, fill="#f6d5c0", outline=COLOR_BLOQUE, width=1.5)
+            if self.sel_carga == ("distribuida", i):
+                self.create_line(*poly, *poly[:2], fill=estilo.VERDE_OSC, width=3)
+            x0, x1 = base[0][0], base[-1][0]
+            n = max(2, int((x1 - x0) // 26))
+            for k in range(n + 1):
+                px = x0 + (x1 - x0) * k / n
+                xm, _ = self.vista.a_mundo(px, 0)
+                _, py = self._a_px(xm, sup.y_en(min(max(xm, c["x_ini"]), c["x_fin"])))
+                self.create_line(px, py - h.ALTO_BLOQUE, px, py - 1, fill=COLOR_BLOQUE, width=1.4, arrow="last")
+            extra = f" x {_num(c.get('factor', 1.0))}" if c.get("factor", 1.0) != 1.0 else ""
+            self.create_text((x0 + x1) / 2, min(y for _, y in arriba) - 3, text=f"q = {_num(c['q'])} tonf/m²{extra}",
+                             anchor="s", fill=COLOR_BLOQUE, font=("Segoe UI", 8, "bold"))
+
+    def _dibujar_vertices(self, p):
+        if not self.vertices_visibles:
+            return
+        for ref, pts in h.lineas(p):
+            for i, (x, y) in enumerate(pts):
+                px, py = self._a_px(x, y)
+                sel = ref == self.sel_ref and i == self.sel_punto
+                r = 5.5 if sel else 3.5
+                self.create_rectangle(px - r, py - r, px + r, py + r, fill=estilo.VERDE if sel else "white",
+                                      outline=estilo.VERDE_OSC if sel else "#222222", width=1.6 if sel else 1.2)
+
+    def _dibujar_extra(self, _p):
+        """Gancho para lo que dibuja una subclase (línea en trazado, etc.)."""
+
+    def _dibujar_problemas(self, p):
+        msgs = p.problemas()
+        if not msgs:
+            return
+        texto = "\n".join(textwrap.wrap("Modelo no válido: " + msgs[0], 78)[:3])
+        item = {"c": [12, 12], "text": texto, "font": FUENTE, "anchor": "nw"}
+        caja = self._caja_texto(item)
+        self.create_rectangle(8, 8, 8 + caja.width() + 14, 8 + caja.height() + 8, fill="#fdecea", outline="#e6a9a1")
+        self.create_text(15, 12, text=texto, anchor="nw", fill="#922b21", font=FUENTE)
+
+
+class LienzoTalud(LienzoModelo):
+    """Lienzo editable: selección, arrastre de vértices, trazado de líneas y colocación de cargas."""
+
+    HERRAMIENTAS = ("seleccionar", "superficie", "contacto", "freatico", "carga_puntual", "carga_distribuida")
+    AYUDA = {
+        "seleccionar": "Clic: seleccionar. Arrastrar: mover. Doble clic en una línea seleccionada: insertar vértice. "
+                       "Supr: borrar.",
+        "superficie": "Clic: agregar puntos de izquierda a derecha. Enter o doble clic: terminar. Esc: cancelar.",
+        "contacto": "Clic: agregar puntos de izquierda a derecha. Enter o doble clic: terminar. Esc: cancelar.",
+        "freatico": "Clic: agregar puntos de izquierda a derecha. Enter o doble clic: terminar. Esc: cancelar.",
+        "carga_puntual": "Clic sobre el terreno para colocar una carga puntual (P se edita en la tabla).",
+        "carga_distribuida": "Dos clics (inicio y fin) para colocar una carga distribuida (q se edita en la tabla).",
+    }
+
+    def __init__(self, documento, mensaje=None):
+        super().__init__(documento, mensaje)
+        self.vertices_visibles = True
+        self.herramienta = "seleccionar"
+        self.ajuste = True
+        self.trazado = h.Trazado()
+        self._cursor: tuple[float, float] | None = None
+        self._x_ini_carga: float | None = None
+        self._arrastre = None
+        self._preguntar = mensajes.askyesno
+        # Callbacks (opcionales)
+        self.al_seleccionar = None             # (ref, indice) al seleccionar una línea o un vértice
+        self.al_seleccionar_estrato = None     # (estrato)
+        self.al_seleccionar_carga = None       # (("puntual"|"distribuida", i))
+        self.al_coordenadas = None             # (x, y) o None al salir
+        self.al_cambiar_herramienta = None     # (nombre)
+        self.bind("<Button-1>", self._presionar)
+        self.bind("<Button-3>", self._clic_derecho)
+        self.bind("<Motion>", self._mover_cursor)
+        self.bind("<B1-Motion>", self._arrastrar)
+        self.bind("<ButtonRelease-1>", self._soltar)
+        self.bind("<Double-Button-1>", self._doble_clic)
+        self.bind("<Leave>", self._salir)
+        self.bind("<Key>", self._tecla)
+
+    # ------------------------------------------------------------------ propiedades
+    @property
+    def paso(self) -> float:
+        """Paso de la grilla (m): también es el del ajuste del mouse."""
+        return self.paso_grilla
+
+    @paso.setter
+    def paso(self, v: float):
+        self.paso_grilla = v
+
+    def _punto_mundo(self, ev) -> tuple[float, float]:
+        x, y = self.vista.a_mundo(ev.x, ev.y)
+        if self.ajuste:
+            x, y = ajustar_a_grilla(x, self.paso), ajustar_a_grilla(y, self.paso)
+        return round(x, 6), round(y, 6)
+
+    def _editar(self, descripcion: str, fn, fusionar: bool = False) -> bool:
+        try:
+            self.documento.editar(descripcion, fn, fusionar=fusionar)
+        except ValueError as e:
+            self.mensaje(str(e))
+            return False
+        return True
+
+    # ------------------------------------------------------------------ herramienta activa
+    def set_herramienta(self, nombre: str):
+        if nombre not in self.HERRAMIENTAS:
+            raise ValueError(f"herramienta desconocida: {nombre}")
+        self.herramienta = nombre
+        self.cancelar_trazado(redibujar=False)
+        self.setCursor(Qt.CursorShape.ArrowCursor if nombre == "seleccionar" else Qt.CursorShape.CrossCursor)
+        if self.al_cambiar_herramienta:
+            self.al_cambiar_herramienta(nombre)
+        self.redibujar()
+
+    def cancelar_trazado(self, redibujar: bool = True):
+        self.trazado.limpiar()
+        self._x_ini_carga = None
+        if redibujar:
+            self.redibujar()
+
+    # ------------------------------------------------------------------ selección
+    def seleccionar(self, ref=None, punto: int | None = None, carga=None, estrato: int | None = None,
+                    notificar: bool = True):
+        self.sel_ref, self.sel_punto, self.sel_carga, self.estrato_sel = ref, punto, carga, estrato
+        self.redibujar()
+        if not notificar:
+            return
+        if carga is not None:
+            if self.al_seleccionar_carga:
+                self.al_seleccionar_carga(carga)
+        elif estrato is not None:
+            if self.al_seleccionar_estrato:
+                self.al_seleccionar_estrato(estrato)
+        elif self.al_seleccionar:
+            self.al_seleccionar(ref, punto)
+
+    # ------------------------------------------------------------------ eventos del mouse
+    def _presionar(self, ev):
+        self.documento.cortar_fusion()
+        if self.herramienta != "seleccionar":
+            self._presionar_dibujo(ev)
+            return
+        p, v = self.documento.proyecto, self.vista
+        hit = h.punto_mas_cercano(p, v, ev.x, ev.y, TOL_VERTICE)
+        if hit:
+            self.seleccionar(ref=hit[0], punto=hit[1])
+            self._arrastre = ("punto", hit)
+            return
+        carga = h.carga_mas_cercana(p, v, ev.x, ev.y, TOL_LINEA)
+        if carga:
+            x, _ = v.a_mundo(ev.x, ev.y)
+            tipo, i = carga
+            c = p.cargas_puntuales[i] if tipo == "puntual" else p.cargas_distribuidas[i]
+            self.seleccionar(carga=carga)
+            self._arrastre = ("carga", carga, x, dict(c))
+            return
+        seg = h.segmento_mas_cercano(p, v, ev.x, ev.y, TOL_LINEA)
+        if seg:
+            self.seleccionar(ref=seg[0])
+            return
+        self.seleccionar(estrato=h.estrato_en_punto(p, v, ev.x, ev.y))
+
+    def _arrastrar(self, ev):
+        if self._arrastre is None:
+            return
+        if self._arrastre[0] == "punto":
+            ref, i = self._arrastre[1]
+            x, y = self._punto_mundo(ev)
+            self._editar("Mover punto", lambda p: p.mover_punto(ref, i, x, y), fusionar=True)
+            return
+        _, (tipo, i), x0, original = self._arrastre
+        x, _ = self.vista.a_mundo(ev.x, ev.y)
+        if self.ajuste:
+            x = ajustar_a_grilla(x, self.paso)
+            x0 = ajustar_a_grilla(x0, self.paso)
+        dx = x - x0
+
+        def mover(p):
+            sup = p.superficie
+            lo, hi = sup[0][0], sup[-1][0]
+            if tipo == "puntual":
+                p.cargas_puntuales[i]["x"] = round(min(max(original["x"] + dx, lo), hi), 6)
+            else:
+                ancho = original["x_fin"] - original["x_ini"]
+                a = min(max(original["x_ini"] + dx, lo), hi - ancho)
+                p.cargas_distribuidas[i]["x_ini"] = round(a, 6)
+                p.cargas_distribuidas[i]["x_fin"] = round(a + ancho, 6)
+
+        self._editar("Mover carga", mover, fusionar=True)
+
+    def _soltar(self, _ev):
+        self._arrastre = None
+        self.documento.cortar_fusion()
+
+    def _mover_cursor(self, ev):
+        x, y = self.vista.a_mundo(ev.x, ev.y)
+        if self.al_coordenadas:
+            self.al_coordenadas(x, y)
+        if self.trazado.puntos or self._x_ini_carga is not None:
+            self._cursor = self._punto_mundo(ev)
+            self.redibujar()
+
+    def _salir(self, _ev):
+        if self.al_coordenadas:
+            self.al_coordenadas(None, None)
+
+    def _clic_derecho(self, _ev):
+        if self.herramienta == "seleccionar":
+            return
+        if self.trazado.puntos or self._x_ini_carga is not None:
+            self.cancelar_trazado()
+        else:
+            self.set_herramienta("seleccionar")
+
+    def _doble_clic(self, ev):
+        if self.herramienta in ("superficie", "contacto", "freatico"):
+            self.terminar_trazado()
+            return
+        if self.herramienta != "seleccionar" or self.sel_ref is None:
+            return
+        p, v = self.documento.proyecto, self.vista
+        if h.punto_mas_cercano(p, v, ev.x, ev.y, TOL_VERTICE):
+            return
+        seg = h.segmento_mas_cercano(p, v, ev.x, ev.y, TOL_LINEA, solo_ref=self.sel_ref)
+        if seg is None:
+            return
+        ref, i, (x, y) = seg
+        if self._editar("Insertar punto", lambda q: q.insertar_punto(ref, i + 1, round(x, 3), round(y, 3))):
+            self.seleccionar(ref=ref, punto=i + 1)
+
+    # ------------------------------------------------------------------ dibujo con el mouse
+    def _presionar_dibujo(self, ev):
+        x, y = self._punto_mundo(ev)
+        if self.herramienta in ("superficie", "contacto", "freatico"):
+            try:
+                self.trazado.agregar(x, y)
+            except ValueError as e:
+                self.mensaje(str(e))
+                return
+            self._cursor = (x, y)
+            self.redibujar()
+        elif self.herramienta == "carga_puntual":
+            self._editar("Agregar carga puntual", lambda p: p.agregar_carga_puntual(x, 10.0))
+        elif self.herramienta == "carga_distribuida":
+            if self._x_ini_carga is None:
+                self._x_ini_carga = x
+                self._cursor = (x, y)
+                self.redibujar()
+                return
+            a, b = sorted((self._x_ini_carga, x))
+            if self._editar("Agregar carga distribuida", lambda p: p.agregar_carga_distribuida(a, b, 5.0)):
+                self.cancelar_trazado()
+
+    def terminar_trazado(self):
+        t = self.trazado
+        if not t.listo():
+            self.mensaje("Se necesitan al menos 2 puntos.")
+            return
+        pts = [list(q) for q in t.puntos]
+        herr = self.herramienta
+        if herr == "superficie":
+            if not self._preguntar("Reemplazar superficie",
+                                   "Se reemplazará la superficie actual del terreno. ¿Desea continuar?", parent=self):
+                self.cancelar_trazado()
+                return
+            ok = self._editar("Dibujar superficie", lambda p: p.poner_superficie(pts))
+            nuevo = ("superficie",) if ok else None
+        elif herr == "contacto":
+            res = []
+            ok = self._editar("Dibujar contacto", lambda p: res.append(p.agregar_contacto(pts)))
+            nuevo = ("contacto", res[0]) if ok else None
+        else:
+            ok = self._editar("Dibujar nivel freático", lambda p: p.poner_freatico(pts))
+            nuevo = ("freatico",) if ok else None
+        if not ok:
+            return
+        self.trazado.limpiar()
+        self.set_herramienta("seleccionar")
+        self.seleccionar(ref=nuevo)
+
+    # ------------------------------------------------------------------ teclado
+    def _tecla(self, ev):
+        k = ev.tecla
+        if k in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if self.herramienta in ("superficie", "contacto", "freatico"):
+                self.terminar_trazado()
+        elif k == Qt.Key.Key_Escape:
+            if self.trazado.puntos or self._x_ini_carga is not None:
+                self.cancelar_trazado()
+            elif self.herramienta != "seleccionar":
+                self.set_herramienta("seleccionar")
+            else:
+                self.seleccionar()
+        elif k == Qt.Key.Key_Delete and self.herramienta == "seleccionar":
+            self.borrar_seleccion()
+
+    def borrar_seleccion(self):
+        if self.sel_punto is not None and self.sel_ref is not None:
+            ref, i = self.sel_ref, self.sel_punto
+            if self._editar("Borrar punto", lambda p: p.borrar_punto(ref, i)):
+                self.seleccionar(ref=ref)
+        elif self.sel_carga is not None:
+            tipo, i = self.sel_carga
+            fn = (lambda p: p.borrar_carga_puntual(i)) if tipo == "puntual" else (
+                lambda p: p.borrar_carga_distribuida(i))
+            if self._editar("Borrar carga", fn):
+                self.seleccionar()
+
+    # ------------------------------------------------------------------ dibujo del trazado
+    def _dibujar_extra(self, _p):
+        if self.trazado.puntos:
+            pts = list(self.trazado.puntos)
+            color = {"superficie": "black", "contacto": GRIS_LINEA, "freatico": AZUL_AGUA}.get(self.herramienta, "black")
+            if self._cursor is not None:
+                pts = pts + [self._cursor]
+            if len(pts) >= 2:
+                self.create_line(*self._pts(pts), fill=color, width=2, dash=(6, 4))
+            for x, y in self.trazado.puntos:
+                px, py = self._a_px(x, y)
+                self.create_rectangle(px - 4, py - 4, px + 4, py + 4, fill=estilo.VERDE, outline=estilo.VERDE_OSC,
+                                      width=1.5)
+        elif self._x_ini_carga is not None:
+            px, _ = self._a_px(self._x_ini_carga, 0)
+            self.create_line(px, 0, px, self.vista.alto, fill=COLOR_BLOQUE, width=1.5, dash=(5, 4))
+            if self._cursor is not None:
+                qx, _ = self._a_px(self._cursor[0], 0)
+                self.create_line(qx, 0, qx, self.vista.alto, fill=COLOR_BLOQUE, width=1.5, dash=(5, 4))
+
+
+class EditorTalud(QWidget):
+    """Lienzo editable con su barra de herramientas arriba y su barra de estado abajo."""
+
+    NOMBRES = (("seleccionar", "Seleccionar"), ("superficie", "Superficie"), ("contacto", "Contacto"),
+               ("freatico", "Nivel freático"), ("carga_puntual", "Carga puntual"),
+               ("carga_distribuida", "Carga distribuida"))
+
+    def __init__(self, documento, mensaje=None):
+        super().__init__()
+        self.lienzo = LienzoTalud(documento, mensaje)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(4)
+
+        barra = QHBoxLayout()
+        barra.setSpacing(4)
+        self.botones: dict[str, QPushButton] = {}
+        grupo = QButtonGroup(self)
+        grupo.setExclusive(True)
+        for clave, texto in self.NOMBRES:
+            b = QPushButton(texto)
+            b.setCheckable(True)
+            b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            b.clicked.connect(lambda _c=False, k=clave: self.lienzo.set_herramienta(k))
+            grupo.addButton(b)
+            barra.addWidget(b)
+            self.botones[clave] = b
+        barra.addStretch(1)
+        lay.addLayout(barra)
+        lay.addWidget(self.lienzo, 1)
+
+        pie = QHBoxLayout()
+        pie.setSpacing(8)
+        self.etiqueta_coord = QLabel("")
+        self.etiqueta_coord.setMinimumWidth(190)
+        pie.addWidget(self.etiqueta_coord)
+        self.casilla = QCheckBox("Ajustar a grilla")
+        self.casilla.setChecked(True)
+        self.casilla.toggled.connect(self._ajuste)
+        pie.addWidget(self.casilla)
+        pie.addWidget(QLabel("Paso"))
+        self.campo_paso = QLineEdit("0.5")
+        self.campo_paso.setFixedWidth(52)
+        self.campo_paso.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.campo_paso.editingFinished.connect(self._paso)
+        pie.addWidget(self.campo_paso)
+        pie.addWidget(QLabel("m"))
+        ajustar = QPushButton("Ajustar vista")
+        ajustar.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        ajustar.clicked.connect(self.lienzo.ajustar_vista)
+        pie.addWidget(ajustar)
+        self.ayuda = estilo.nota("")
+        self.ayuda.setWordWrap(False)
+        pie.addWidget(self.ayuda, 1)
+        lay.addLayout(pie)
+
+        self.lienzo.al_coordenadas = self._coordenadas
+        self.lienzo.al_cambiar_herramienta = self._herramienta
+        self._herramienta("seleccionar")
+
+    def _herramienta(self, nombre: str):
+        self.botones[nombre].setChecked(True)
+        self.ayuda.setText(LienzoTalud.AYUDA[nombre])
+
+    def _coordenadas(self, x, y):
+        self.etiqueta_coord.setText("" if x is None else f"x = {x:.2f} m   y = {y:.2f} m")
+
+    def _ajuste(self, activo: bool):
+        self.lienzo.ajuste = activo
+
+    def _paso(self):
+        try:
+            v = float(self.campo_paso.text().replace(",", "."))
+            if not (math.isfinite(v) and v > 0):
+                raise ValueError
+        except ValueError:
+            self.campo_paso.setText(f"{self.lienzo.paso:g}")
+            self.lienzo.mensaje("El paso debe ser un número mayor que 0.")
+            return
+        self.lienzo.paso = v
+        self.lienzo.redibujar()

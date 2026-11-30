@@ -42,6 +42,7 @@ QLineEdit:disabled, QComboBox:disabled {{ background: #f0f0f0; color: #8c8c8c; }
 QPushButton {{ background: #ffffff; border: 1px solid #c8c8c8; border-radius: 5px; padding: 5px 12px; }}
 QPushButton:hover {{ background: #ecfff4; border-color: {VERDE_OSC}; }}
 QPushButton:pressed {{ background: #d2fbe4; }}
+QPushButton:checked {{ background: {VERDE}; color: #000000; border: 1px solid {VERDE_OSC}; font-weight: 600; }}
 QPushButton:disabled {{ color: #9b9b9b; background: #f2f2f2; border-color: #dddddd; }}
 QPushButton[primario="true"] {{ background: {VERDE}; color: #000000; border: 1px solid {VERDE_OSC}; font-weight: 600; }}
 QPushButton[primario="true"]:hover {{ background: #3DFF94; }}

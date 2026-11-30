@@ -309,9 +309,15 @@ class Proyecto:
             raise ValueError(f"el material {i + 1} no existe")
         self.asignacion[estrato] = i
 
+    def _dentro_del_terreno(self, x_a: float, x_b: float) -> None:
+        x0, x1 = self.superficie[0][0], self.superficie[-1][0]
+        if not (x0 <= x_a and x_b <= x1):
+            raise ValueError(f"la carga debe quedar sobre el terreno (x entre {x0:g} y {x1:g} m)")
+
     @_atomica
     def agregar_carga_puntual(self, x: float, P: float, factor: float = 1.0) -> None:
         _finito(x, P, factor, nombre="los datos de la carga")
+        self._dentro_del_terreno(x, x)
         self.cargas_puntuales.append({"x": float(x), "P": float(P), "factor": float(factor)})
 
     @_atomica
@@ -319,6 +325,7 @@ class Proyecto:
         _finito(x_ini, x_fin, q, factor, nombre="los datos de la carga")
         if not x_ini < x_fin:
             raise ValueError("x_ini debe ser menor que x_fin")
+        self._dentro_del_terreno(x_ini, x_fin)
         self.cargas_distribuidas.append({"x_ini": float(x_ini), "x_fin": float(x_fin), "q": float(q),
                                          "factor": float(factor)})
 

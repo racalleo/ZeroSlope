@@ -61,6 +61,10 @@ class Documento:
         self.modificado = True
         self._notificar()
 
+    def cortar_fusion(self) -> None:
+        """Termina un arrastre: la próxima edición fusionable abre un paso nuevo de deshacer."""
+        self._fusionable = False
+
     def deshacer(self) -> bool:
         if not self._deshacer:
             return False
