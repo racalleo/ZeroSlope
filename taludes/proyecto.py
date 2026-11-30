@@ -361,3 +361,11 @@ def proyecto_ejemplo() -> Proyecto:
                     MaterialDatos("Arcilla", 1.75, 1.90, 2.0, 20.0, "#b08a6a")],
         asignacion=[0, 1])
     return p
+
+
+def proyecto_nuevo() -> Proyecto:
+    """Proyecto limpio: terreno plano de 30 m, un material y sin cargas ni nivel freático."""
+    return Proyecto(
+        superficie=[[0.0, 5.0], [30.0, 5.0]], y_fondo=0.0,
+        materiales=[MaterialDatos("Suelo 1", 1.80, 1.90, 0.0, 30.0, "#c9b79c")],
+        asignacion=[0])
