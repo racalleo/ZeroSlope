@@ -82,3 +82,48 @@ def test_abrir_archivo_corrupto_no_rompe(ventana, tmp_path, monkeypatch):
     monkeypatch.setattr(modulo.mensajes, "showerror", lambda *a, **k: errores.append(a))
     ventana.abrir()
     assert len(errores) == 1
+
+
+# ------------------------------------------------------------------ pestaña Proyecto
+def test_proyecto_escribir_en_campo(ventana):
+    t = ventana.pestana_proyecto
+    t.campos["cliente"].setText("Empresa X")
+    t.campos["cliente"].textEdited.emit("Empresa X")
+    assert ventana.documento.proyecto.datos["cliente"] == "Empresa X"
+    assert ventana.windowTitle().endswith("*")
+
+
+def test_proyecto_edicion_de_texto_fusiona(ventana):
+    t = ventana.pestana_proyecto
+    for texto in ("A", "Ab", "Abc"):
+        t.campos["calculista"].textEdited.emit(texto)
+    assert ventana.documento.proyecto.datos["calculista"] == "Abc"
+    ventana.documento.deshacer()
+    assert ventana.documento.proyecto.datos["calculista"] == ""
+    assert not ventana.documento.puede_deshacer
+
+
+def test_proyecto_cambiar_pais_ajusta_normas(ventana):
+    t = ventana.pestana_proyecto
+    p = ventana.documento.proyecto
+    assert p.norma == "NEC"
+    assert [t.combo_norma.itemText(i) for i in range(t.combo_norma.count())] == ["NEC", "Personalizada"]
+    t.combo_pais.setCurrentText("Colombia")
+    t.combo_pais.activated.emit(t.combo_pais.currentIndex())
+    assert p.pais == "Colombia" and p.norma == "NSR-10"
+    assert [t.combo_norma.itemText(i) for i in range(t.combo_norma.count())] == ["NSR-10", "Personalizada"]
+    t.combo_pais.setCurrentText("Perú")
+    t.combo_pais.activated.emit(t.combo_pais.currentIndex())
+    assert p.norma == "CE.020"
+    t.combo_pais.setCurrentText("Otro")
+    t.combo_pais.activated.emit(t.combo_pais.currentIndex())
+    assert p.norma == "Personalizada"
+
+
+def test_proyecto_condicion_y_deshacer_refresca(ventana):
+    t = ventana.pestana_proyecto
+    t.combo_condicion.setCurrentText("Temporal")
+    t.combo_condicion.activated.emit(t.combo_condicion.currentIndex())
+    assert ventana.documento.proyecto.condicion == "temporal"
+    ventana.documento.deshacer()
+    assert t.combo_condicion.currentText() == "Permanente"
