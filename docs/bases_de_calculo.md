@@ -151,9 +151,82 @@ Texto oficial: El Peruano, 9/11/2012, copia del ICG: https://cdn-web.construccio
 - **Coeficiente sísmico:** la norma solo dice que el coeficiente para el análisis seudoestático "corresponderá a un sismo de 475 años de periodo de retorno". **No da una fórmula para kh.** En la práctica peruana se suele tomar una fracción del factor Z de la E.030, pero eso es criterio del profesional, no texto de la norma. Por eso el programa debe dejar que el usuario defina kh, con una ayuda opcional, y la memoria debe decir que fue criterio del ingeniero.
 - No exige un método de análisis específico.
 
-### Ecuador: NEC-SE-GC
+### Ecuador: NEC-SE-GC y NEC-SE-DS (verificadas 30/11/2026)
 
-Los valores 1.50 / 1.05 y kh = 0.6·a_max/g se tomaron del informe de la PUCE. **Falta verificarlos en el texto oficial** de NEC-SE-GC y NEC-SE-DS antes de programarlos.
+Textos oficiales, publicados por el Ministerio de Infraestructura y Transporte (el dominio de MIDUVI redirige a otro
+ministerio):
+- https://www.mit.gob.ec/wp-content/uploads/downloads/2026/03/4.-NEC-SE-GC-Geotecnia-y-Cimentaciones.pdf (edición MIDUVI, dic. 2014)
+- https://www.mit.gob.ec/wp-content/uploads/downloads/2026/03/2.-NEC-SE-DS-Peligro-Sismico-Diseno-sismorresistente.pdf
+
+**NEC-SE-GC, Tabla 4, factores de seguridad por corte mínimos.** Las cargas son nominales, sin mayorar.
+
+| Condición | Diseño | Construcción |
+|---|---|---|
+| Taludes, condición estática y agua subterránea normal | 1.5 | 1.25 |
+| Taludes, condición pseudo estática con agua subterránea normal y coeficiente sísmico de diseño | 1.05 | 1.00 (*) |
+
+**NEC-SE-GC, Tabla 5, factores de seguridad indirectos mínimos, "Estabilidad general del sistema".**
+
+| Duración | Estático | Pseudo estático |
+|---|---|---|
+| Permanente o de larga duración (> 6 meses) | 1.50 | 1.05 con sismo de diseño |
+| Temporal o de corta duración (< 6 meses) | 1.30 | 1.00 con el 50 % del sismo de diseño |
+
+La columna "Construcción" de la Tabla 5 (1.20) es para la etapa constructiva.
+
+⚠️ **Diferencia entre tablas en condición temporal y estática:** la Tabla 4 da 1.25 y la Tabla 5 da 1.30. El programa usa
+**1.30**, el valor más exigente. Así cumple las dos tablas, porque la nota (**) de la Tabla 4 dice que el FS no debe ser
+inferior a los de esa tabla.
+
+**Coeficiente sísmico (nota de la Tabla 4):** `kh = 0.6·(a_max)/g`, con `a_max = Z·Fa`.
+- La norma pide además evaluar la deformación sísmica con Bray y Travasarou (2007). Eso queda fuera del alcance.
+
+**NEC-SE-DS 3.1.1, Tabla 1:**
+
+| Zona | I | II | III | IV | V | VI |
+|---|---|---|---|---|---|---|
+| Z | 0.15 | 0.25 | 0.30 | 0.35 | 0.40 | ≥ 0.50 |
+
+El valor por población está en la Tabla 19 (sección 10.2).
+
+**NEC-SE-DS 3.2.2, Tabla 3, Fa por tipo de perfil y zona:**
+
+| Perfil | I (0.15) | II (0.25) | III (0.30) | IV (0.35) | V (0.40) | VI (≥0.5) |
+|---|---|---|---|---|---|---|
+| A | 0.9 | 0.9 | 0.9 | 0.9 | 0.9 | 0.9 |
+| B | 1 | 1 | 1 | 1 | 1 | 1 |
+| C | 1.4 | 1.3 | 1.25 | 1.23 | 1.2 | 1.18 |
+| D | 1.6 | 1.4 | 1.3 | 1.25 | 1.2 | 1.12 |
+| E | 1.8 | 1.4 | 1.25 | 1.1 | 1.0 | 0.85 |
+| F | estudio especial (sección 10.5.4) | | | | | |
+
+Comprobación: zona VI con suelo D da Z = 0.5 y Fa = 1.12, de donde **kh = 0.336**, igual que en el informe de la PUCE.
+
+### Colombia: NSR-10 Título A (para a_max)
+
+Texto oficial: https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/titulo-a-nsr-100.pdf
+
+- **a_max:** H.5.2.5 pide la aceleración del espectro de diseño para periodo cero. La figura A.2.6-1 da en T = 0 el valor
+  `Sa = Aa·Fa·I`. Por lo tanto **a_max = Aa·Fa·I** y K_ST = (K_ST/a_max)·a_max, con la relación de la Tabla H.5.2-1.
+- **Tabla A.2.4-3, Fa.** Según A.2.4.5.5 se interpola linealmente para Aa intermedios.
+
+| Perfil | Aa ≤ 0.1 | 0.2 | 0.3 | 0.4 | Aa ≥ 0.5 |
+|---|---|---|---|---|---|
+| A | 0.8 | 0.8 | 0.8 | 0.8 | 0.8 |
+| B | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 |
+| C | 1.2 | 1.2 | 1.1 | 1.0 | 1.0 |
+| D | 1.6 | 1.4 | 1.2 | 1.1 | 1.0 |
+| E | 2.5 | 1.7 | 1.2 | 0.9 | 0.9 |
+| F | investigación particular (A.2.10) | | | | |
+
+- **Tabla A.2.5-1, coeficiente de importancia I por grupo de uso:**
+
+| Grupo | IV | III | II | I |
+|---|---|---|---|---|
+| I | 1.50 | 1.25 | 1.10 | 1.00 |
+
+- **Aa:** se lee del mapa o de la lista de municipios del Apéndice A-4. El programa lo pide como número porque en
+  Colombia no hay zonas con un valor fijo.
 
 ## 8. Casos de validación disponibles
 
