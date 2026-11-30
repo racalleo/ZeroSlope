@@ -26,6 +26,8 @@ Se venderá a ingenieros latinoamericanos. Nombre comercial por definir (provisi
 ```
 python -m pytest -q                       # pruebas
 python docs/fuentes/validacion_fase1.py   # reporte de validación de la fase 1 -> docs/validacion/fase1.md
+python docs/fuentes/validacion_fase3.py   # búsqueda del círculo crítico frente a Slide2 y rendimiento -> docs/validacion/fase3.md
+python docs/fuentes/dibujo_fase3.py       # mapas de FS y círculo crítico -> docs/validacion/fase3_*.png
 python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Slide2 -> docs/validacion/fase2.md (~2 min)
 python docs/fuentes/dibujo_fase2.py       # PNG de modelo, círculo y dovelas -> docs/validacion/fase2_*.png (~2 min)
 ```
@@ -35,7 +37,7 @@ python docs/fuentes/dibujo_fase2.py       # PNG de modelo, círculo y dovelas ->
 |---|---|---|
 | 1 | Motor con dovelas dadas: Fellenius (clásica y Hvorslev), Bishop, sismo, momento externo | **Aprobada (30/11/2026)**, diferencia máxima 0.28 % |
 | 2 | Geometría y discretización | **Aprobada (30/11/2026)**, diferencia máxima 0.46 % frente a Slide2 |
-| 3 | Búsqueda del círculo crítico | **En curso** |
+| 3 | Búsqueda del círculo crítico | **Lista para revisión del autor** (diferencia máxima 0.61 %, 8000 círculos en 6.6 s) |
 | 4 | Normas: NEC (descargar y verificar), NSR-10, CE.020, Personalizada | Pendiente |
 | 5 | Interfaz: ventana, Proyecto, Geometría (dibujo + tabla), Materiales | Pendiente |
 | 6 | Interfaz: Sismo, Análisis, Resultados | Pendiente |
