@@ -37,7 +37,7 @@ python docs/fuentes/dibujo_fase2.py       # PNG de modelo, círculo y dovelas ->
 |---|---|---|
 | 1 | Motor con dovelas dadas: Fellenius (clásica y Hvorslev), Bishop, sismo, momento externo | **Aprobada (30/11/2026)**, diferencia máxima 0.28 % |
 | 2 | Geometría y discretización | **Aprobada (30/11/2026)**, diferencia máxima 0.46 % frente a Slide2 |
-| 3 | Búsqueda del círculo crítico | **Lista para revisión del autor** (diferencia máxima 0.61 %, 8000 círculos en 6.6 s) |
+| 3 | Búsqueda del círculo crítico | **Aprobada (30/11/2026)**, diferencia máxima 0.70 % frente a Slide2, búsqueda completa ~2 s |
 | 4 | Normas: NEC (descargar y verificar), NSR-10, CE.020, Personalizada | Pendiente |
 | 5 | Interfaz: ventana, Proyecto, Geometría (dibujo + tabla), Materiales | Pendiente |
 | 6 | Interfaz: Sismo, Análisis, Resultados | Pendiente |
