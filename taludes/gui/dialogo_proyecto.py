@@ -88,14 +88,14 @@ class DialogoProyecto(QDialog):
     def _editar_dato(self, clave: str, texto: str):
         if self._refrescando or self._proyecto.datos.get(clave) == texto:
             return
-        self.documento.editar(f"Editar {clave}", lambda p: p.datos.__setitem__(clave, texto), fusionar=True)
+        self.documento.editar(f"Editar {clave}", lambda p: p.poner_dato(clave, texto), fusionar=True)
 
     def _notas_cambiaron(self):
         if self._refrescando:
             return
         texto = self.notas.toPlainText()
         if self._proyecto.datos.get("notas") != texto:
-            self.documento.editar("Editar notas", lambda p: p.datos.__setitem__("notas", texto), fusionar=True)
+            self.documento.editar("Editar notas", lambda p: p.poner_dato("notas", texto), fusionar=True)
 
     def _pais_elegido(self, _i=None):
         pais = self.combo_pais.currentText()
