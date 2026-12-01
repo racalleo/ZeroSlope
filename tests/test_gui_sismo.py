@@ -3,7 +3,7 @@
 import pytest
 
 pytest.importorskip("PySide6")
-from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtCore import QEvent, Qt  # noqa: E402
 
 from taludes.documento import Documento  # noqa: E402
 from taludes.gui.app import App, crear_aplicacion  # noqa: E402
@@ -24,6 +24,8 @@ def ventana(qapp):
     yield w
     w._preguntar = lambda *a, **k: True
     w.close()
+    w.deleteLater()
+    qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)       # no acumular ventanas entre pruebas
     qapp.processEvents()
 
 

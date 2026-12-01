@@ -7,6 +7,7 @@ principal) y llamar a `iniciar()`. `cancelar()` pone una bandera que lee el call
 from __future__ import annotations
 
 from PySide6.QtCore import QObject, QThread, Signal
+from PySide6.QtWidgets import QApplication
 
 from .. import calculo
 from ..proyecto import Proyecto
@@ -36,6 +37,10 @@ class Trabajo(QObject):
         self._cancelar = True
 
     @property
+    def hilo(self) -> QThread:
+        return self._hilo
+
+    @property
     def en_curso(self) -> bool:
         return self._hilo.isRunning()
 
@@ -60,4 +65,5 @@ class Trabajo(QObject):
         else:
             self.terminado.emit(resultado)
         finally:
+            self.moveToThread(QApplication.instance().thread())      # así el hilo principal puede liberarlo
             self._hilo.quit()

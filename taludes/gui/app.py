@@ -27,6 +27,7 @@ class App(QMainWindow):
     def __init__(self, documento: Documento | None = None):
         super().__init__()
         self.documento = documento or Documento(proyecto_ejemplo())
+        self._calculando = False
         self.setWindowIcon(marca.icono())
         self.resize(1400, 850)
         self.setMinimumSize(1100, 700)
@@ -46,6 +47,7 @@ class App(QMainWindow):
         self.pestanas = Pestanas()
         self.setCentralWidget(self.pestanas)
         from .pestana_geometria import PestanaGeometria
+        from .pestana_analisis import PestanaAnalisis
         from .pestana_materiales import PestanaMateriales
         from .pestana_proyecto import PestanaProyecto
         from .pestana_sismo import PestanaSismo
@@ -53,10 +55,21 @@ class App(QMainWindow):
         self.pestana_geometria = PestanaGeometria(self.documento, self.mensaje)
         self.pestana_materiales = PestanaMateriales(self.documento, self.mensaje)
         self.pestana_sismo = PestanaSismo(self.documento, self.mensaje)
+        self.pestana_analisis = PestanaAnalisis(self.documento, self.mensaje)
+        self.pestana_analisis.al_calculo_cambia = self._calculo_cambia
         self.pestanas.addTab(self.pestana_proyecto, "Proyecto")
         self.pestanas.addTab(self.pestana_geometria, "Geometría")
         self.pestanas.addTab(self.pestana_materiales, "Materiales")
         self.pestanas.addTab(self.pestana_sismo, "Sismo")
+        self.pestanas.addTab(self.pestana_analisis, "Análisis")
+
+    def _calculo_cambia(self, activo: bool):
+        """Mientras corre el cálculo solo se puede estar en Análisis y no se edita el proyecto."""
+        for i in range(self.pestanas.count()):
+            if self.pestanas.widget(i) is not self.pestana_analisis:
+                self.pestanas.setTabEnabled(i, not activo)
+        self._calculando = activo
+        self._al_cambiar()
 
     def mensaje(self, texto: str, ms: int = 6000):
         self.statusBar().showMessage(texto, ms)
@@ -96,17 +109,19 @@ class App(QMainWindow):
     def _al_cambiar(self):
         d = self.documento
         self.setWindowTitle(self.titulo())
-        self.accion_deshacer.setEnabled(d.puede_deshacer)
+        self.accion_deshacer.setEnabled(d.puede_deshacer and not self._calculando)
         self.accion_deshacer.setText(f"Deshacer {d.nombre_deshacer}" if d.puede_deshacer else "Deshacer")
-        self.accion_rehacer.setEnabled(d.puede_rehacer)
+        self.accion_rehacer.setEnabled(d.puede_rehacer and not self._calculando)
         self.accion_rehacer.setText(f"Rehacer {d.nombre_rehacer}" if d.puede_rehacer else "Rehacer")
 
     # ------------------------------------------------------------------ acciones
     def deshacer(self):
-        self.documento.deshacer()
+        if not self._calculando:
+            self.documento.deshacer()
 
     def rehacer(self):
-        self.documento.rehacer()
+        if not self._calculando:
+            self.documento.rehacer()
 
     def _continuar_sin_perder(self) -> bool:
         """True si no hay cambios o el usuario acepta descartarlos."""
@@ -117,12 +132,14 @@ class App(QMainWindow):
                                     parent=self))
 
     def nuevo(self):
+        if self._calculando:
+            return
         if self._continuar_sin_perder():
             self.documento.nuevo()
             self.mensaje("Proyecto nuevo.")
 
     def abrir(self):
-        if not self._continuar_sin_perder():
+        if self._calculando or not self._continuar_sin_perder():
             return
         ruta = self._pedir_abrir(self, "Abrir proyecto", FILTRO)
         if not ruta:
@@ -158,6 +175,7 @@ class App(QMainWindow):
 
     def closeEvent(self, e):  # noqa: N802
         if self._continuar_sin_perder():
+            self.pestana_analisis.esperar_fin()            # un cálculo en curso se cancela antes de cerrar
             e.accept()
         else:
             e.ignore()

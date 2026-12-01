@@ -125,6 +125,16 @@ def datos_de_norma(norma: str, datos: dict) -> dict:
     return out
 
 
+def grilla_efectiva(proyecto: Proyecto, modelo: Modelo | None = None) -> tuple[GrillaCentros, Tangencias]:
+    """Grilla de centros y tangencias que se usan: las explícitas del proyecto o, si no hay, la propuesta automática."""
+    a = proyecto.analisis
+    if a["grilla"] is not None and a["tangencias"] is not None:
+        return GrillaCentros(**a["grilla"]), Tangencias(**a["tangencias"])
+    propuesta = grilla_propuesta(modelo if modelo is not None else proyecto.a_modelo())
+    return (GrillaCentros(**a["grilla"]) if a["grilla"] is not None else propuesta[0],
+            Tangencias(**a["tangencias"]) if a["tangencias"] is not None else propuesta[1])
+
+
 def configurar(proyecto: Proyecto) -> Configuracion:
     """Valida el proyecto y arma la configuración del cálculo. ValueError en español si algo falta o es inválido."""
     problemas = proyecto.problemas()
@@ -144,9 +154,7 @@ def configurar(proyecto: Proyecto) -> Configuracion:
             raise ValueError("falta definir el círculo (centro y radio) en la pestaña Análisis")
         circulo = Circulo(**a["circulo"])
     else:
-        propuesta = grilla_propuesta(modelo)
-        grilla = GrillaCentros(**a["grilla"]) if a["grilla"] is not None else propuesta[0]
-        tangencias = Tangencias(**a["tangencias"]) if a["tangencias"] is not None else propuesta[1]
+        grilla, tangencias = grilla_efectiva(proyecto, modelo)
     return Configuracion(modelo, proyecto.norma, proyecto.condicion, coeficiente, minimos, proyecto.sismo["kv"],
                          a["modo"], circulo, grilla, tangencias, a["n_dovelas"], a["variante"],
                          a["profundidad_min"], a["peso_min"], a["refinar"])

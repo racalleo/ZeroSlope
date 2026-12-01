@@ -61,7 +61,8 @@ class LienzoModelo(Lienzo):
             self.ajustar_vista(redibujar=False)
         self.redibujar()
 
-    def ajustar_vista(self, redibujar: bool = True):
+    def _caja_vista(self) -> tuple[float, float, float, float]:
+        """(x_min, y_min, x_max, y_max) del mundo que debe quedar a la vista; las subclases la amplían."""
         p = self.documento.proyecto
         try:
             xs = [x for x, _ in p.superficie]
@@ -73,6 +74,10 @@ class LienzoModelo(Lienzo):
             y_max += 0.18 * alto               # lugar para cargas y rótulos
         except (ValueError, TypeError):
             x_min, y_min, x_max, y_max = 0.0, 0.0, 30.0, 10.0
+        return x_min, y_min, x_max, y_max
+
+    def ajustar_vista(self, redibujar: bool = True):
+        x_min, y_min, x_max, y_max = self._caja_vista()
         if self.width() > 0:
             self.vista.redimensionar(self.width(), self.height())
         self.vista.ajustar(x_min, y_min, x_max, y_max, margen=46)
