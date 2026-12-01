@@ -79,7 +79,7 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | 3 | Búsqueda del círculo crítico | **Aprobada (30/11/2026)**, diferencia máxima 0.70 % frente a Slide2, búsqueda completa ~2 s |
 | 4 | Normas: NEC, NSR-10, CE.020, Personalizada (`taludes/motor/normas/`) | **Aprobada (30/11/2026)**, unida a `main` (revisada por Opus y corregida) |
 | 5 | Interfaz: ventana, Proyecto, Geometría (dibujo + tabla), Materiales | **Aprobada (30/11/2026)**, unida a `main` |
-| 6 | Interfaz: Sismo, Análisis, Resultados | **Lista para revisión del autor**, en la rama `fase6-analisis`. Falta que el autor la apruebe y unirla a `main` |
+| 6 | Interfaz: Sismo, Análisis, Resultados | **Aprobada (30/11/2026)**, unida a `main` |
 | 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | Pendiente: **siguiente** |
 | 8 | PDFs de validación + autoprueba | Pendiente |
 | 9 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente |
