@@ -246,6 +246,7 @@ def preambulo(proyecto: Proyecto, titulo_doc: str) -> str:
 \newcommand{{\info}}{{\textcolor{{gris}}{{\textit{{i}}}}}}
 \newcommand{{\cumple}}{{\colorbox{{verde}}{{\textbf{{CUMPLE}}}}}}
 \newcommand{{\nocumple}}{{\colorbox{{rojo}}{{\textcolor{{white}}{{\textbf{{NO CUMPLE}}}}}}}}
+\newcommand{{\inestable}}{{\colorbox{{rojo}}{{\textcolor{{white}}{{\textbf{{INESTABLE}}}}}}}}
 \newenvironment{{calculo}}{{\par\smallskip\noindent\begin{{minipage}}{{\linewidth}}\leftskip=1.2em\small\raggedright}}{{\end{{minipage}}\par\smallskip}}
 \setlength{{\parindent}}{{0pt}}
 \setlength{{\parskip}}{{4pt}}
@@ -253,6 +254,8 @@ def preambulo(proyecto: Proyecto, titulo_doc: str) -> str:
 \renewcommand{{\arraystretch}}{{1.15}}
 \titleformat{{\section}}{{\large\bfseries}}{{\colorbox{{verde}}{{\makebox[1.6em]{{\thesection}}}}}}{{0.6em}}{{}}
 \titleformat{{\subsection}}{{\normalsize\bfseries}}{{\thesubsection}}{{0.6em}}{{}}
+\titleformat{{\paragraph}}[block]{{\normalsize\bfseries}}{{}}{{0pt}}{{}}
+\titlespacing*{{\paragraph}}{{0pt}}{{8pt}}{{3pt}}
 \titlespacing*{{\section}}{{0pt}}{{14pt}}{{6pt}}
 \titlespacing*{{\subsection}}{{0pt}}{{10pt}}{{4pt}}
 \pagestyle{{fancy}}
@@ -668,6 +671,251 @@ def sec_analisis(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
     return "\n\n".join(x for x in out if x)
 
 
+# --------------------------------------------------------------------------------------------- 5 resultados
+def estado_tex(v) -> str:
+    """Estado de una verificación como marca de color: CUMPLE, NO CUMPLE, INESTABLE o sin resultado."""
+    return {"cumple": r"\cumple{}", "no cumple": r"\nocumple{}", "inestable": r"\inestable{}",
+            "sin resultado": r"\textcolor{gris}{sin resultado}"}[v.estado]
+
+
+def _resultado_fs(crit, metodo: str):
+    if crit is None:
+        return None
+    return crit.bishop if metodo == "bishop" else crit.fellenius
+
+
+def _tabla_critico(cond) -> str:
+    """Círculo crítico, sumas y verificación de los dos métodos de una condición."""
+    cols = [("Concepto", "l")] + [(NOMBRE_METODO[m], "r") for m, _ in METODOS]
+    celdas: dict[str, list[str]] = {k: [] for k in ("xc", "yc", "R", "xe", "xs", "n", "res", "act", "fs", "min",
+                                                     "margen", "estado")}
+    for met, _ in METODOS:
+        crit = cond.critico(met)
+        v = cond.verificacion(met)
+        res = _resultado_fs(crit, met)
+        valido = crit is not None and crit.discretizacion.valida
+        d = crit.discretizacion if crit is not None else None
+        c = crit.circulo if crit is not None else None
+        celdas["xc"].append(_y(c.xc) if c else "-")
+        celdas["yc"].append(_y(c.yc) if c else "-")
+        celdas["R"].append(_y(c.R) if c else "-")
+        celdas["xe"].append(_y(d.x_entrada) if valido else "-")
+        celdas["xs"].append(_y(d.x_salida) if valido else "-")
+        celdas["n"].append(str(len(d.dovelas)) if valido else "-")
+        celdas["res"].append(_y(res.suma_resistente) if res is not None else "-")
+        celdas["act"].append(_y(res.suma_actuante) if res is not None else "-")
+        celdas["fs"].append(rf"\textbf{{{tx(fs_texto(v.fs))}}}")
+        celdas["min"].append(num(v.minimo, 2))
+        celdas["margen"].append(tx(margen_texto(v.margen)))
+        celdas["estado"].append(estado_tex(v))
+    etiquetas = [("xc", r"Centro $x_c$ [m]"), ("yc", r"Centro $y_c$ [m]"), ("R", r"Radio $R$ [m]"),
+                 ("xe", r"Entrada en el terreno, $x$ [m]"), ("xs", r"Salida en el terreno, $x$ [m]"),
+                 ("n", "Número de dovelas"), ("res", r"$\Sigma$ resistente [tonf/m]"),
+                 ("act", r"$\Sigma$ actuante, con sismo [tonf/m]"), ("fs", "Factor de seguridad FS"),
+                 ("min", "FS mínimo de la norma"), ("margen", r"Margen $FS/FS_{\min} - 1$"), ("estado", "Estado")]
+    filas = [[et, *celdas[k]] for k, et in etiquetas]
+    return tabla(cols, filas, "Círculo crítico y verificación")
+
+
+def _sustitucion(cond, metodo: str) -> str:
+    """FS = Σ resistente / Σ actuante con los valores del resultado (no recalcula: usa lo que ya hay)."""
+    crit = cond.critico(metodo)
+    res = _resultado_fs(crit, metodo)
+    if res is None or res.fs is None:
+        return ""
+    act = sum(f.actuante for f in res.filas)
+    sis = sum(f.sismo for f in res.filas)
+    lineas = [rf"$\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = {num(act, 3)} + {num(sis, 3)} "
+              rf"= {num(res.suma_actuante, 3)}$ tonf/m",
+              rf"$FS = \dfrac{{\Sigma\ \mathrm{{resistente}}}}{{\Sigma\ \mathrm{{actuante}}}} = "
+              rf"\dfrac{{{num(res.suma_resistente, 3)}}}{{{num(res.suma_actuante, 3)}}} = {tx(fs_texto(res.fs))}$"]
+    if metodo == "bishop":
+        lineas.insert(0, rf"Bishop simplificado: {res.iteraciones} iteración(es) hasta la convergencia.")
+    return r"\begin{calculo}" + r" \\ ".join(lineas) + r"\end{calculo}"
+
+
+def _cabecera_dovelas() -> list[tuple[str, str]]:
+    def h(a: str, u: str) -> str:
+        return rf"\shortstack{{{a}\\{{}}{u}}}"
+    return [("$n$", "c"), (h("$b$", "[m]"), "r"), (h(r"$\alpha$", r"[$^{\circ}$]"), "r"),
+            (h(r"$\Delta l$", "[m]"), "r"), (h("$W$", "[tonf/m]"), "r"), (h("$Q$", "[tonf/m]"), "r"),
+            (h("$c'$", "[tonf/m$^2$]"), "r"), (h(r"$\phi'$", r"[$^{\circ}$]"), "r"),
+            (h("$u$", "[tonf/m$^2$]"), "r"), (h("Actuante", "[tonf/m]"), "r"), (h("Sismo", "[tonf/m]"), "r"),
+            (h("Resistente", "[tonf/m]"), "r"), (r"$m_\alpha$", "r")]
+
+
+def _tabla_dovelas(cond, cond_nombre: str, completo: bool) -> str:
+    crit = cond.critico("bishop")
+    res = _resultado_fs(crit, "bishop")
+    if crit is None or res is None or not crit.discretizacion.valida:
+        return "El método de Bishop no dio solución para esta condición: no hay tabla de dovelas."
+    dov = crit.discretizacion.dovelas
+    suma = lambda vals: num(sum(vals), 3)  # noqa: E731
+    totales = [r"$\Sigma$", suma(d.b for d in dov), "", suma(d.largo_base for d in dov), suma(d.W for d in dov),
+               suma(d.Q for d in dov), "", "", "", suma(f.actuante for f in res.filas),
+               suma(f.sismo for f in res.filas), suma(f.resistente for f in res.filas), ""]
+    titulo = f"Dovelas del círculo crítico de Bishop - condición {cond_nombre.lower()}"
+    pie = (r"Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= [c'\,b + (W' - u\,b)\tan\phi']/m_\alpha$. "
+           r"Los términos son momentos divididos por el radio.")
+    if completo:
+        filas = []
+        for dv, f in zip(dov, res.filas):
+            filas.append([str(f.numero), num(dv.b, 3), num(dv.alfa, 2), num(dv.largo_base, 3), num(dv.W, 3),
+                          num(dv.Q, 3), num(dv.c, 3), num(dv.phi, 2), num(dv.u, 3), num(f.actuante, 3),
+                          num(f.sismo, 3), num(f.resistente, 3), num(f.m_alfa, 3) if f.m_alfa is not None else "-"])
+        return tabla_larga(_cabecera_dovelas(), filas, titulo, totales, pie)
+    cols = [(r"$\Sigma b$ [m]", "r"), (r"$\Sigma\,\Delta l$ [m]", "r"), (r"$\Sigma W$ [tonf/m]", "r"),
+            (r"$\Sigma Q$ [tonf/m]", "r"), ("Actuante", "r"), ("Sismo", "r"), ("Resistente", "r")]
+    fila = [totales[1], totales[3], totales[4], totales[5], totales[9], totales[10], totales[11]]
+    return tabla(cols, [fila], f"Totales de las {len(dov)} dovelas del círculo crítico de Bishop - condición "
+                               f"{cond_nombre.lower()}", pie)
+
+
+def sec_resultados(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict | None = None,
+                   opciones: OpcionesMemoria | None = None) -> str:
+    figs = figs or {}
+    opciones = opciones or OpcionesMemoria()
+    out = [r"\section{Resultados}"]
+    for cond_clave, cond_nombre in CONDICIONES:
+        cond = resultado.condicion_de(cond_clave)
+        sismo = ("sin sismo" if cond_clave == "estatico"
+                 else rf"$k_h = {kh_texto(cond.kh)}$, $k_v = {num(cond.kv, 3)}$")
+        out.append(rf"\subsection{{Condición {cond_nombre.lower()}}}")
+        out.append(f"{'Círculo crítico de cada método' if resultado.modo == 'busqueda' else 'Círculo definido'}; "
+                   f"{sismo}; FS mínimo de la norma: {num(cond.minimo, 2)}.")
+        out.append(_tabla_critico(cond))
+        for met_clave, met_nombre in METODOS:
+            crit = cond.critico(met_clave)
+            out.append(rf"\paragraph{{{met_nombre}}}")
+            if crit is None:
+                out.append("Sin círculo crítico: ningún círculo válido dio solución con este método.")
+                continue
+            if not crit.discretizacion.valida:
+                out.append(f"El círculo no es válido: {tx(crit.discretizacion.motivo)}.")
+                continue
+            if opciones.completo:
+                out.append(_sustitucion(cond, met_clave))
+            out.append(figura(figs.get(f"critico_{cond_clave}_{met_clave}"),
+                              f"Círculo crítico de {met_nombre} - condición {cond_nombre.lower()}.", r"0.97\linewidth"))
+            if resultado.modo == "busqueda" and opciones.incluir_mapa:
+                out.append(figura(figs.get(f"mapa_{cond_clave}_{met_clave}"),
+                                  f"Mapa de FS por centro de la grilla ({met_nombre}) - condición "
+                                  f"{cond_nombre.lower()}.", r"0.97\linewidth"))
+        if opciones.incluir_dovelas:
+            out.append(_tabla_dovelas(cond, cond_nombre, opciones.completo))
+    out.append(r"\subsection{Avisos del cálculo}")
+    if resultado.avisos:
+        out.append(lista_avisos(resultado.avisos))
+    else:
+        out.append("El cálculo no produjo avisos.")
+    return "\n\n".join(x for x in out if x)
+
+
+# --------------------------------------------------------------------------------------------- 6 resumen
+def sec_resumen(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
+    cumple, fallas = veredicto(resultado)
+    out = [r"\section{Resumen y conclusiones}"]
+    if cumple:
+        out.append(r"\noindent\colorbox{verde}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{El talud CUMPLE} los "
+                   r"factores de seguridad mínimos de la norma en la condición estática y en la pseudo-estática, con "
+                   r"los dos métodos.}}")
+    else:
+        out.append(r"\noindent\colorbox{rojo}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}\textbf{El talud NO "
+                   r"CUMPLE} los siguientes requisitos. El diseño debe corregirse antes de su presentación.}}")
+        out.append(r"\begin{enumerate}[itemsep=1pt]" + "".join(rf"\item {{\small {tx(f)}}}" + "\n" for f in fallas)
+                   + r"\end{enumerate}")
+    out.append(r"\subsection{Factores de seguridad}")
+    filas = []
+    for cond_clave, cond_nombre in CONDICIONES:
+        cond = resultado.condicion_de(cond_clave)
+        for met_clave, met_nombre in METODOS:
+            v = cond.verificacion(met_clave)
+            filas.append([cond_nombre, met_nombre, rf"\textbf{{{tx(fs_texto(v.fs))}}}", num(v.minimo, 2),
+                          tx(margen_texto(v.margen)), estado_tex(v)])
+    out.append(tabla([("Condición", "l"), ("Método", "l"), ("FS", "r"), ("FS mínimo", "r"), ("Margen", "r"),
+                      ("Estado", "c")], filas, "Resumen de la verificación",
+                     f"Norma {tx(resultado.norma)}, condición {tx(resultado.condicion)}. Cumple si FS $\\geq$ FS "
+                     "mínimo; FS menor que 1.0 es inestable."))
+    notas = proyecto.datos.get("notas", "").strip()
+    if notas:
+        out.append(r"\subsection{Observaciones del calculista}")
+        out.append(r" \\ ".join(tx(linea) for linea in notas.splitlines() if linea.strip()))
+    d = proyecto.datos
+    calc = " ".join(x for x in (d.get("titulo_calculista", ""), d.get("calculista", "")) if x)
+    out.append(r"\vspace{1.6cm}\noindent\begin{tabularx}{\linewidth}{@{}X@{\hspace{1.5cm}}X@{}}"
+               r"\rule{\linewidth}{0.4pt} & \rule{\linewidth}{0.4pt} \\"
+               rf"\textbf{{Elaborado por:}} {tx(calc)} & \textbf{{Revisado por:}} {tx(d.get('revisor', ''))} \\"
+               + (rf"Registro: {tx(d.get('registro', ''))} & \\" if d.get("registro", "").strip() else "")
+               + r"\end{tabularx}")
+    return "\n\n".join(x for x in out if x)
+
+
+# --------------------------------------------------------------------------------------------- anexos
+# Referencias bibliográficas: solo las que aparecen en docs/bases_de_calculo.md
+_REFERENCIAS = (
+    "Fellenius (1927). Método ordinario de dovelas.",
+    "Bishop (1955). Método simplificado de dovelas.",
+    "Kramer (1996). Análisis pseudo-estático: fuerza sísmica horizontal en cada dovela.",
+    "Agbelele et al. (2023), WJARR-2023-0874. Fellenius con presión de poros $u\\,\\Delta l$ y sobrecarga (variante "
+    "clásica).",
+    "Hvorslev y Turnbull. Variante de Fellenius con $u\\,\\Delta l\\cos^{2}\\alpha$.",
+)
+
+
+def _citas_de_la_norma(resultado: ResultadoCalculo) -> list[str]:
+    vistas: list[str] = []
+    for c in [p.cita for p in resultado.coeficiente.pasos if p.cita is not None] + list(resultado.minimos.citas):
+        t = _cita_texto(c)
+        if t not in vistas:
+            vistas.append(t)
+    return vistas
+
+
+def anexos(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
+    notacion = [
+        (r"$FS$", "factor de seguridad (momento resistente / momento actuante)"),
+        (r"$(x_c, y_c)$, $R$", "centro y radio del círculo de falla [m]"),
+        (r"$b$, $\Delta l$", "ancho horizontal y longitud de la base de la dovela [m]"),
+        (r"$\alpha$", r"inclinación de la base de la dovela [$^{\circ}$]"),
+        (r"$W$, $Q$", "peso de la dovela y carga externa sobre ella [tonf/m]"),
+        (r"$W'$", r"peso afectado por $k_v$ más la carga externa, $W(1 - k_v) + Q$ [tonf/m]"),
+        (r"$c'$, $\phi'$", "cohesión [tonf/m$^2$] y ángulo de fricción efectivos [$^{\\circ}$]"),
+        (r"$u$", "presión de poros en la base de la dovela [tonf/m$^2$]"),
+        (r"$\gamma_{\mathrm{nat}}$, $\gamma_{\mathrm{sat}}$, $\gamma_w$", "pesos unitarios natural, saturado y del agua "
+                                                                           "[tonf/m$^3$]"),
+        (r"$m_\alpha$", r"factor $\cos\alpha + \sin\alpha\tan\phi'/FS$ de Bishop"),
+        (r"$k_h$, $k_v$", "coeficientes sísmicos horizontal y vertical"),
+        (r"$d$", "brazo vertical entre el centro del círculo y el centroide de la dovela [m]"),
+        (r"$y_t$", "nivel de tangencia: el círculo es tangente a la recta $y = y_t$ [m]"),
+    ]
+    refs = list(_REFERENCIAS) + [tx(t) for t in _citas_de_la_norma(resultado)]
+    return "\n\n".join([
+        r"\appendix", r"\section{Notación}",
+        r"\begin{tabularx}{\linewidth}{@{}p{4.2cm}X@{}}" + " ".join(rf"{a} & {b} \\" for a, b in notacion)
+        + r"\end{tabularx}",
+        r"\section{Referencias}",
+        r"\begin{enumerate}[itemsep=1pt]" + "".join(rf"\item {r}" + "\n" for r in refs) + r"\end{enumerate}"])
+
+
+# --------------------------------------------------------------------------------------------- documento
+def documento(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict | None = None,
+              opciones: OpcionesMemoria | None = None) -> str:
+    """Texto LaTeX completo de la memoria. No recalcula: usa el resultado dado. `figs` son rutas a PNG."""
+    if resultado.cancelado:
+        raise ValueError("El cálculo se canceló y sus resultados están incompletos: calcule de nuevo antes de generar "
+                         "la memoria.")
+    figs = figs or {}
+    opciones = opciones or OpcionesMemoria()
+    titulo_doc = titulo_documento(proyecto)
+    partes = [preambulo(proyecto, titulo_doc), r"\begin{document}", portada(proyecto, resultado, titulo_doc),
+              r"\setcounter{page}{2}", r"\tableofcontents", r"\newpage",
+              sec_general(proyecto, resultado, opciones), sec_datos(proyecto, resultado, figs),
+              sec_sismo(proyecto, resultado), sec_analisis(proyecto, resultado),
+              sec_resultados(proyecto, resultado, figs, opciones), sec_resumen(proyecto, resultado),
+              anexos(proyecto, resultado), r"\end{document}"]
+    return re.sub(r"\n{3,}", "\n\n", "\n\n".join(partes))
+
+
 # --------------------------------------------------------------------------------------------- compilación
 CACHE_INCLUIDA = Path(__file__).parent / "tectonic_cache"      # caché de paquetes LaTeX incluida en el instalador
 
@@ -696,3 +944,53 @@ def entorno_tectonic() -> dict[str, str]:
 def opciones_tectonic() -> list[str]:
     """En el programa instalado, solo la caché local (-C): nunca intenta descargar."""
     return ["-C"] if rutas.empaquetado() else []
+
+
+def compilar_tex(ruta_tex: str) -> tuple[str, str]:
+    """Compila un .tex con Tectonic en su carpeta. Devuelve (ruta del PDF, registro).
+
+    FileNotFoundError (en español) si no hay Tectonic; RuntimeError con el final del registro si la compilación falla.
+    """
+    exe = buscar_tectonic()
+    if exe is None:
+        raise FileNotFoundError("No se encontró Tectonic (motor LaTeX). Instálelo o defina la variable TECTONIC con "
+                                "la ruta de tectonic.exe. El archivo .tex quedó en:\n" + ruta_tex)
+    carpeta, nombre = os.path.split(os.path.abspath(ruta_tex))
+    proc = subprocess.run([exe, *opciones_tectonic(), "--keep-logs", nombre], cwd=carpeta, capture_output=True,
+                          text=True, encoding="utf-8", errors="replace", timeout=600, env=entorno_tectonic(),
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    log = (proc.stdout or "") + (proc.stderr or "")
+    pdf = os.path.join(carpeta, os.path.splitext(nombre)[0] + ".pdf")
+    if proc.returncode != 0 or not os.path.exists(pdf):
+        raise RuntimeError("La compilación LaTeX falló. Revise el registro:\n" + log[-3000:])
+    return pdf, log
+
+
+def generar(proyecto: Proyecto, resultado: ResultadoCalculo, ruta_pdf: str, figs: dict | None = None,
+            opciones: OpcionesMemoria | None = None, compilar: bool = True) -> ResultadoMemoria:
+    """Escribe el .tex, el logo y las figuras en '<nombre>_archivos/' junto al PDF y lo compila con Tectonic.
+
+    No recalcula: usa `resultado`. Con compilar=False solo escribe el .tex (útil para revisarlo o editarlo).
+    """
+    ruta_pdf = os.path.abspath(ruta_pdf)
+    base = os.path.splitext(ruta_pdf)[0]
+    carpeta = base + "_archivos"
+    os.makedirs(carpeta, exist_ok=True)
+    figs_locales = {}
+    for clave, ruta in (figs or {}).items():
+        if ruta and os.path.exists(ruta):
+            destino = os.path.join(carpeta, os.path.basename(ruta))
+            if os.path.abspath(ruta) != os.path.abspath(destino):
+                shutil.copy(ruta, destino)
+            figs_locales[clave] = destino
+    shutil.copy(RECURSOS / "logo_cota_cero.png", os.path.join(carpeta, "logo_cota_cero.png"))
+    tex = documento(proyecto, resultado, figs_locales, opciones)
+    ruta_tex = os.path.join(carpeta, os.path.basename(base) + ".tex")
+    with open(ruta_tex, "w", encoding="utf-8") as fh:
+        fh.write(tex)
+    cumple, fallas = veredicto(resultado)
+    if not compilar:
+        return ResultadoMemoria(None, ruta_tex, "", cumple, fallas)
+    pdf_tmp, log = compilar_tex(ruta_tex)
+    shutil.copy(pdf_tmp, ruta_pdf)
+    return ResultadoMemoria(ruta_pdf, ruta_tex, log, cumple, fallas)
