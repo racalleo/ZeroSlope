@@ -14,7 +14,8 @@ from . import estilo
 from .tablas import crear_tabla, poner_celda
 
 ROJO_SUAVE = "background:#fdecea; color:#922b21; border:1px solid #e6a9a1; border-radius:6px; padding:6px 8px;"
-COLUMNAS_PASOS = ("Descripción", "Fórmula", "Valor", "Cita")
+CONDICIONES = {"Permanente": "permanente", "Temporal": "temporal"}
+COLUMNAS_PASOS = ("Descripción", "Fórmula", "Valor", "Referencia")
 
 
 def _cita_texto(cita) -> str:
@@ -46,10 +47,21 @@ class PestanaSismo(QWidget):
         raiz.addWidget(izq)
 
         g, gl = estilo.grupo("Norma y condición")
+        gl.addWidget(QLabel("Norma"), 0, 0)
+        self.combo_norma = QComboBox()
+        self.combo_norma.addItems(list(NORMAS))
+        self.combo_norma.activated.connect(self._norma_elegida)
+        gl.addWidget(self.combo_norma, 0, 1)
+        gl.addWidget(QLabel("Condición"), 1, 0)
+        self.combo_condicion = QComboBox()
+        for texto, clave in CONDICIONES.items():
+            self.combo_condicion.addItem(texto, clave)
+        self.combo_condicion.activated.connect(self._condicion_elegida)
+        gl.addWidget(self.combo_condicion, 1, 1)
         self.etiqueta_norma = QLabel("")
         self.etiqueta_norma.setWordWrap(True)
-        gl.addWidget(self.etiqueta_norma, 0, 0)
-        gl.addWidget(estilo.nota("La norma y la condición se eligen en la pestaña Proyecto."), 1, 0)
+        gl.addWidget(self.etiqueta_norma, 2, 0, 1, 2)
+        gl.setColumnStretch(1, 1)
         lay.addWidget(g)
 
         self.grupo_datos, self.lay_datos = estilo.grupo("Datos de la norma")
@@ -58,14 +70,12 @@ class PestanaSismo(QWidget):
         lay.addWidget(self.error_edicion)
 
         g, gl = estilo.grupo("Componente vertical")
-        gl.addWidget(QLabel("kv"), 0, 0)
+        gl.addWidget(estilo.etiqueta("k<sub>v</sub>"), 0, 0)
         self.campo_kv = QLineEdit()
         self.campo_kv.setPlaceholderText("0")
         self.campo_kv.setFixedWidth(80)
         self.campo_kv.textEdited.connect(self._kv_editado)
         gl.addWidget(self.campo_kv, 0, 1)
-        gl.addWidget(estilo.nota("Entre 0 y 0.5. Solo se aplica a la condición pseudo-estática: reduce el peso a "
-                                 "W·(1 - kv). Vacío es 0."), 1, 0, 1, 3)
         gl.setColumnStretch(2, 1)
         lay.addWidget(g)
         lay.addStretch(1)
@@ -81,6 +91,7 @@ class PestanaSismo(QWidget):
         f = QFont("Segoe UI", 24)
         f.setBold(True)
         self.etiqueta_kh.setFont(f)
+        self.etiqueta_kh.setTextFormat(Qt.TextFormat.RichText)
         self.etiqueta_kh.setStyleSheet("color:#000000;")
         gl.addWidget(self.etiqueta_kh, 0, 0)
         self.nota_kh = estilo.nota("")
@@ -140,7 +151,7 @@ class PestanaSismo(QWidget):
         self._rechazados.clear()
         fila = 0
         for c in NORMAS[self._proyecto.norma].campos():
-            et = QLabel(c.etiqueta)
+            et = estilo.etiqueta(estilo.subindices(c.etiqueta))
             et.setWordWrap(True)
             lay.addWidget(et, fila, 0)
             if c.tipo == "lista":
@@ -166,12 +177,21 @@ class PestanaSismo(QWidget):
             fila += 1
             ayuda = c.ayuda
             if ayuda:
-                n = estilo.nota(ayuda[0].upper() + ayuda[1:])
+                n = estilo.nota(estilo.subindices(ayuda[0].upper() + ayuda[1:]))
                 self.notas_campo[c.clave] = n
                 lay.addWidget(n, fila, 1, 1, 2)
                 fila += 1
         lay.setColumnStretch(1, 1)
         self._norma_construida = self._proyecto.norma
+
+    def _norma_elegida(self, _i=None):
+        norma = self.combo_norma.currentText()
+        if norma in NORMAS and norma != self._proyecto.norma:
+            self.documento.editar("Cambiar norma", lambda p: p.poner_norma(norma))
+
+    def _condicion_elegida(self, _i=None):
+        cond = self.combo_condicion.currentData()
+        self.documento.editar("Cambiar condición", lambda p: setattr(p, "condicion", cond))
 
     def _lista_elegida(self, clave: str, opcion):
         self._editar(f"Cambiar {clave}", clave, lambda p: p.poner_sismo_dato(clave, opcion))
@@ -230,8 +250,9 @@ class PestanaSismo(QWidget):
             if self._norma_construida != p.norma:
                 self._construir_campos()
             norma = NORMAS[p.norma]
-            self.etiqueta_norma.setText(f"<b>{norma.nombre}</b><br>Condición: "
-                                        f"{'Permanente' if p.condicion == 'permanente' else 'Temporal'}")
+            self.combo_norma.setCurrentText(p.norma)
+            self.combo_condicion.setCurrentIndex(self.combo_condicion.findData(p.condicion))
+            self.etiqueta_norma.setText(f"<b>{norma.nombre}</b>")
             self._sincronizar_campos(p)
             self._sincronizar_kv(p)
             self._actualizar_derecha(p)
@@ -284,7 +305,7 @@ class PestanaSismo(QWidget):
             datos = calculo.datos_de_norma(p.norma, p.sismo["datos"])
             coef = norma.coeficiente_sismico(datos, p.condicion)
         except ValueError as e:
-            self.etiqueta_kh.setText("kh = -")
+            self.etiqueta_kh.setText("k<sub>h</sub> = -")
             self.nota_kh.setText("")
             self.tabla_pasos.setRowCount(0)
             self.tabla_pasos.hide()
@@ -293,7 +314,7 @@ class PestanaSismo(QWidget):
         else:
             self.error_kh.hide()
             self.tabla_pasos.show()
-            self.etiqueta_kh.setText(f"kh = {kh_texto(coef.kh)}")
+            self.etiqueta_kh.setText(f"k<sub>h</sub> = {kh_texto(coef.kh)}")
             self.nota_kh.setText("Coeficiente sísmico horizontal de la condición pseudo-estática"
                                  + (" (sismo al 50 % por condición temporal)" if p.condicion == "temporal" else "")
                                  + ".")
@@ -322,7 +343,7 @@ class PestanaSismo(QWidget):
             t.item(i, 0).setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
             poner_celda(t, i, 1, paso.formula, False)
             t.item(i, 1).setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-            poner_celda(t, i, 2, num(paso.valor, 4), False)
+            poner_celda(t, i, 2, num(paso.valor, 2), False)
             poner_celda(t, i, 3, _cita_texto(paso.cita), False)
             t.item(i, 3).setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         t.resizeRowsToContents()

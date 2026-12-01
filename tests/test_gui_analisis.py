@@ -109,7 +109,6 @@ def test_opciones(ventana):
     an = d.proyecto.analisis
     assert (an["n_dovelas"], an["profundidad_min"], an["peso_min"], an["variante"], an["refinar"]) == \
            (40, 1.5, 2.0, "hvorslev", False)
-    assert "Hvorslev" in a.nota_variante.text()
     d.deshacer()
     assert a.casilla_refinar.isChecked()
 
@@ -178,13 +177,13 @@ def test_calcular_el_ejemplo_termina_y_guarda_el_resultado(ventana, qapp):
     a.calcular()
     assert a.calculando and not a.boton_calcular.isEnabled() and a.boton_cancelar.isEnabled()
     assert not a.panel_datos.isEnabled()
-    assert not ventana.pestanas.isTabEnabled(0) and ventana.pestanas.isTabEnabled(4)
+    assert not ventana.pestanas.isTabEnabled(0) and ventana.pestanas.isTabEnabled(3) and not ventana.accion_datos.isEnabled()
     _esperar(qapp, lambda: not a.calculando)
     assert d.resultado is not None and not d.resultado.cancelado
     assert d.resultado.estatico.critico_bishop.bishop.fs > 0
     assert saltos == [1]
     assert a.boton_calcular.isEnabled() and not a.boton_cancelar.isEnabled() and a.panel_datos.isEnabled()
-    assert ventana.pestanas.isTabEnabled(0) and a.barra.isHidden()
+    assert ventana.pestanas.isTabEnabled(0) and ventana.accion_datos.isEnabled() and a.barra.isHidden()
     d.editar("Mover", lambda p: p.agregar_carga_puntual(3.0, 5.0))
     assert d.resultado is None
 

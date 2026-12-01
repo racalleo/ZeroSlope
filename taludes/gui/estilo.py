@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -159,6 +160,19 @@ def fila(*widgets, estirar: bool = False) -> QWidget:
     if estirar:
         lay.addStretch(1)
     return w
+
+
+def subindices(texto: str) -> str:
+    """Convierte K_ST, a_max, kh y kv de un texto en HTML con subíndices reales."""
+    texto = re.sub(r"\b([kK])([hv])\b", r"\1<sub>\2</sub>", texto)
+    return re.sub(r"([A-Za-z])_([A-Za-z0-9]+)", r"\1<sub>\2</sub>", texto)
+
+
+def etiqueta(html: str) -> QLabel:
+    """Etiqueta con texto enriquecido (subíndices con <sub>)."""
+    lbl = QLabel(html)
+    lbl.setTextFormat(Qt.TextFormat.RichText)
+    return lbl
 
 
 def nota(texto: str) -> QLabel:

@@ -79,7 +79,7 @@ def test_resumen_tiene_cuatro_filas_con_estado_y_colores(ventana, resultado):
     assert t.item(0, 5).background().color().name() == bg
     assert "centro (" in t.item(0, 7).text() and "R = " in t.item(0, 7).text()
     assert t.item(2, 3).text() == "1.05" and t.item(0, 3).text() == "1.50"
-    assert t.item(0, 6).text() == "0.0000" and t.item(2, 6).text() != "0.0000"
+    assert t.item(0, 6).text() == "0.000" and t.item(2, 6).text() != "0.000"
     assert t.item(0, 2).text() == f"{resultado.estatico.verificacion_bishop.fs:.3f}"
 
 

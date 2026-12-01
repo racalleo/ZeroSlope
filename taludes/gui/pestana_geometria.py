@@ -55,12 +55,12 @@ class PestanaGeometria(QWidget):
 
         # ---- Modelo
         g, gl = estilo.grupo("Modelo")
-        gl.addWidget(QLabel("y_fondo (m)"), 0, 0)
+        gl.addWidget(estilo.etiqueta("y<sub>fondo</sub> (m)"), 0, 0)
         self.campo_y_fondo = QLineEdit()
         self.campo_y_fondo.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.campo_y_fondo.editingFinished.connect(self._y_fondo)
         gl.addWidget(self.campo_y_fondo, 0, 1)
-        gl.addWidget(QLabel("γ_w (tonf/m³)"), 1, 0)
+        gl.addWidget(estilo.etiqueta("γ<sub>w</sub> (tonf/m³)"), 1, 0)
         self.campo_gamma_w = QLineEdit()
         self.campo_gamma_w.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.campo_gamma_w.editingFinished.connect(self._gamma_w)

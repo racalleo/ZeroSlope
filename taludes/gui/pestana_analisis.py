@@ -17,8 +17,6 @@ from .trabajo import Trabajo
 
 MODOS = (("busqueda", "Búsqueda del círculo crítico"), ("circulo", "Círculo definido"))
 VARIANTES = (("clasica", "Clásica"), ("hvorslev", "Hvorslev"))
-NOTA_VARIANTE = {"clasica": "Clásica: presión de poros u·Δl en la base (la de Slide y GeoStudio).",
-                 "hvorslev": "Hvorslev: presión de poros u·Δl·cos²α, la del informe de la PUCE."}
 ROJO_SUAVE = "background:#fdecea; color:#922b21; border:1px solid #e6a9a1; border-radius:6px; padding:6px 8px;"
 VERDE_SUAVE = "background:#e9f7ef; color:#145a32; border:1px solid #b6e3c8; border-radius:6px; padding:6px 8px;"
 GRIS_SUAVE = "background:#f4f4f4; color:#444444; border:1px solid #dddddd; border-radius:6px; padding:6px 8px;"
@@ -30,7 +28,7 @@ CAMPOS_GRUPO = (
     ("t_y_min", "y mín (m)", "tangencias", "y_min", False), ("t_y_max", "y máx (m)", "tangencias", "y_max", False),
     ("t_pasos", "niveles", "tangencias", "pasos", True),
     ("c_xc", "x del centro (m)", "circulo", "xc", False), ("c_yc", "y del centro (m)", "circulo", "yc", False),
-    ("c_R", "radio R (m)", "circulo", "R", False),
+    ("c_R", "Radio R (m)", "circulo", "R", False),
 )
 
 
@@ -109,15 +107,13 @@ class PestanaAnalisis(QWidget):
             self.combo_variante.addItem(texto, clave)
         self.combo_variante.activated.connect(self._variante_elegida)
         gl.addWidget(self.combo_variante, 1, 1)
-        self.nota_variante = estilo.nota("")
-        gl.addWidget(self.nota_variante, 2, 0, 1, 2)
-        gl.addWidget(QLabel("Profundidad mínima (m)"), 3, 0)
-        self.campos["profundidad_min"] = self._linea("profundidad_min", gl, 3)
-        gl.addWidget(QLabel("Peso mínimo (tonf/m)"), 4, 0)
-        self.campos["peso_min"] = self._linea("peso_min", gl, 4)
+        gl.addWidget(QLabel("Profundidad mínima (m)"), 2, 0)
+        self.campos["profundidad_min"] = self._linea("profundidad_min", gl, 2)
+        gl.addWidget(QLabel("Peso mínimo (tonf/m)"), 3, 0)
+        self.campos["peso_min"] = self._linea("peso_min", gl, 3)
         self.casilla_refinar = QCheckBox("Refinar alrededor del crítico")
         self.casilla_refinar.clicked.connect(self._refinar_cambiado)
-        gl.addWidget(self.casilla_refinar, 5, 0, 1, 2)
+        gl.addWidget(self.casilla_refinar, 4, 0, 1, 2)
         gl.setColumnStretch(1, 1)
         lay.addWidget(g)
         lay.addStretch(1)
@@ -361,7 +357,6 @@ class PestanaAnalisis(QWidget):
                 self.campos[clave].setText(texto)
                 self._texto_puesto[clave] = texto
             self.combo_variante.setCurrentIndex(self.combo_variante.findData(a["variante"]))
-            self.nota_variante.setText(NOTA_VARIANTE[a["variante"]])
             self.casilla_refinar.setChecked(a["refinar"])
             self.casilla_refinar.setEnabled(busqueda)
         finally:

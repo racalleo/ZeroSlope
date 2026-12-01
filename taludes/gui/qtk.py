@@ -760,23 +760,48 @@ class Temporizador:
 
 
 # =============================================================================================== diálogos
+def _caja(icono, titulo, texto, parent, botones):
+    """QMessageBox con los botones en español (no depende del idioma del sistema).
+
+    `botones`: lista de (texto, rol, es_predeterminado). Devuelve el texto del botón pulsado.
+    """
+    caja = QMessageBox(icono, titulo, texto, QMessageBox.StandardButton.NoButton, parent)
+    pulsados = {}
+    for t, rol, pred in botones:
+        b = caja.addButton(t, rol)
+        pulsados[b] = t
+        if pred:
+            caja.setDefaultButton(b)
+    caja.exec()
+    return pulsados.get(caja.clickedButton())
+
+
 class mensajes:  # noqa: N801  (espacio de nombres, como tkinter.messagebox)
+    _ACEPTAR = ("Aceptar", QMessageBox.ButtonRole.AcceptRole, True)
+
     @staticmethod
     def showinfo(titulo, texto, parent=None):
-        QMessageBox.information(parent, titulo, texto)
+        _caja(QMessageBox.Icon.Information, titulo, texto, parent, [mensajes._ACEPTAR])
 
     @staticmethod
     def showwarning(titulo, texto, parent=None):
-        QMessageBox.warning(parent, titulo, texto)
+        _caja(QMessageBox.Icon.Warning, titulo, texto, parent, [mensajes._ACEPTAR])
 
     @staticmethod
     def showerror(titulo, texto, parent=None):
-        QMessageBox.critical(parent, titulo, texto)
+        _caja(QMessageBox.Icon.Critical, titulo, texto, parent, [mensajes._ACEPTAR])
 
     @staticmethod
     def askyesno(titulo, texto, parent=None) -> bool:
-        r = QMessageBox.question(parent, titulo, texto, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-        return r == QMessageBox.StandardButton.Yes
+        return _caja(QMessageBox.Icon.Question, titulo, texto, parent,
+                     [("Sí", QMessageBox.ButtonRole.YesRole, False),
+                      ("No", QMessageBox.ButtonRole.NoRole, True)]) == "Sí"
+
+    @staticmethod
+    def askokcancel(titulo, texto, parent=None) -> bool:
+        return _caja(QMessageBox.Icon.Question, titulo, texto, parent,
+                     [("Aceptar", QMessageBox.ButtonRole.AcceptRole, True),
+                      ("Cancelar", QMessageBox.ButtonRole.RejectRole, False)]) == "Aceptar"
 
     @staticmethod
     def guardar(padre, titulo: str, filtro: str, nombre: str = "") -> str:

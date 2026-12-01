@@ -12,7 +12,7 @@ from . import estilo, herramientas as h
 from .lienzo_talud import LienzoModelo
 from .tablas import crear_tabla, fmt, leer_numero, poner_celda
 
-CAMPOS = (("nombre", "Nombre"), ("gamma_nat", "γ nat"), ("gamma_sat", "γ sat"), ("c", "c' (tonf/m²)"),
+CAMPOS = (("nombre", "Nombre"), ("gamma_nat", "γ<sub>nat</sub>"), ("gamma_sat", "γ<sub>sat</sub>"), ("c", "c' (tonf/m²)"),
           ("phi", "φ' (°)"), ("color", "Color"))
 COL_COLOR = 5
 PALETA = ("#d9c27a", "#b08a6a", "#a8b58f", "#c9b79c", "#cf9c6e", "#9a9a8e")

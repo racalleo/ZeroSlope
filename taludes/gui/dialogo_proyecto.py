@@ -1,9 +1,10 @@
-"""Pestaña Proyecto: datos generales, país, norma y condición."""
+"""Diálogo Datos del proyecto: datos generales, país, norma y condición. Los cambios van en vivo al documento."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
+                               QVBoxLayout)
 
 from ..motor.normas import NORMAS
 from ..proyecto import NORMAS_POR_PAIS
@@ -13,25 +14,21 @@ PAISES = NORMAS_POR_PAIS
 CONDICIONES = {"Permanente": "permanente", "Temporal": "temporal"}
 ETIQUETAS = (("proyecto", "Proyecto"), ("ubicacion", "Ubicación"), ("cliente", "Cliente"),
              ("calculista", "Calculista"), ("fecha", "Fecha"))
-UNIDADES = "m, tonf/m, tonf/m³, tonf/m², grados. γ_w = 1.0 tonf/m³"
+UNIDADES = "Sistema MKS"
 
 
-class PestanaProyecto(QWidget):
-    def __init__(self, documento, mensaje):
-        super().__init__()
+class DialogoProyecto(QDialog):
+    def __init__(self, documento, mensaje, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Datos del proyecto")
+        self.setMinimumWidth(560)
         self.documento = documento
         self.mensaje = mensaje
         self._refrescando = False
         self.campos: dict[str, QLineEdit] = {}
 
-        raiz = QHBoxLayout(self)
-        raiz.setContentsMargins(10, 8, 10, 8)
-        col = QWidget()
-        col.setMaximumWidth(760)
-        lay = QVBoxLayout(col)
-        lay.setContentsMargins(0, 0, 0, 0)
-        raiz.addWidget(col, 1)
-        raiz.addStretch(1)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(12, 10, 12, 10)
 
         g, gl = estilo.grupo("Datos del proyecto")
         for fila, (clave, titulo) in enumerate(ETIQUETAS):
@@ -69,7 +66,16 @@ class PestanaProyecto(QWidget):
         g, gl = estilo.grupo("Unidades")
         gl.addWidget(estilo.nota(UNIDADES), 0, 0)
         lay.addWidget(g)
-        lay.addStretch(1)
+
+        fila = QHBoxLayout()
+        fila.addStretch(1)
+        self.boton_aceptar = QPushButton("Aceptar")
+        self.boton_aceptar.setProperty("primario", True)
+        self.boton_aceptar.setMinimumWidth(100)
+        self.boton_aceptar.setDefault(True)
+        self.boton_aceptar.clicked.connect(self.accept)
+        fila.addWidget(self.boton_aceptar)
+        lay.addLayout(fila)
 
         documento.suscribir(self._refrescar)
         self._refrescar()
@@ -96,7 +102,7 @@ class PestanaProyecto(QWidget):
         self.documento.editar("Cambiar país", lambda p: p.poner_pais(pais))
 
     def _norma_elegida(self, _i=None):
-        norma = self.combo_norma.currentText()
+        norma = self.combo_norma.currentData()
         if norma in NORMAS:
             self.documento.editar("Cambiar norma", lambda p: p.poner_norma(norma))
 
@@ -117,8 +123,11 @@ class PestanaProyecto(QWidget):
             pais = p.pais if p.pais in PAISES else "Otro"
             self.combo_pais.setCurrentText(pais)
             self.combo_norma.clear()
-            self.combo_norma.addItems(PAISES[pais])
-            self.combo_norma.setCurrentText(p.norma)
+            for n in PAISES[pais]:
+                self.combo_norma.addItem(n, n)
+            if p.norma not in PAISES[pais]:                # norma elegida en la pestaña Sismo, de otro país
+                self.combo_norma.addItem(f"{p.norma} (de otro país)", p.norma)
+            self.combo_norma.setCurrentIndex(self.combo_norma.findData(p.norma))
             self.combo_condicion.setCurrentText(next(k for k, v in CONDICIONES.items() if v == p.condicion))
         finally:
             self._refrescando = False
