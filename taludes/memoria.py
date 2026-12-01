@@ -332,6 +332,342 @@ sin autorización escrita. Generado con el programa {tx(version.PROGRAMA)}.}}
 """
 
 
+# --------------------------------------------------------------------------------------------- ayudas de formato
+def dato(v: float) -> str:
+    """Dato de entrada: hasta 3 decimales y al menos 2 (1.8 -> 1.80, 0.125 -> 0.125)."""
+    t = num_corto(v, 3)
+    if "." not in t:
+        return t + ".00"
+    return t + "0" * (2 - len(t.split(".")[1]))
+
+
+def formula(s: str) -> str:
+    """Fórmula o símbolo de las normas (en texto plano) a LaTeX, con kh, kv, a_max y K_ST con subíndice."""
+    return sub(re.sub(r"\bk([hv])\b", r"k_\1", str(s)))
+
+
+def _cita_texto(cita) -> str:
+    return "Dato del usuario" if cita is None else f"{cita.norma}, {cita.referencia}"
+
+
+def _si_no(v: bool) -> str:
+    return "sí" if v else "no"
+
+
+def _y(valor: float) -> str:
+    return num(valor, 3)
+
+
+# --------------------------------------------------------------------------------------------- 1 información general
+_HIPOTESIS = r"""\begin{itemize}[itemsep=1pt]
+\item Equilibrio límite con superficie de falla circular de centro $(x_c, y_c)$ y radio $R$, en dos dimensiones y por
+metro de profundidad.
+\item Criterio de Mohr-Coulomb en esfuerzos efectivos: $\tau = c' + (\sigma - u)\tan\phi'$.
+\item El factor de seguridad es constante a lo largo de la superficie y resulta del equilibrio de momentos respecto
+al centro del círculo: $FS = M_{\mathrm{resistente}} / M_{\mathrm{actuante}}$.
+\end{itemize}"""
+
+_DOVELA = r"""La masa deslizante se divide en dovelas verticales. Para cada dovela $i$:
+\begin{align*}
+\Delta l_i &= \frac{b_i}{\cos\alpha_i}, & W_i &= \sum A\,\gamma, & u_i &= \gamma_w\,h_{w,i}, &
+\sin\alpha_i &= \frac{x_i}{R}
+\end{align*}
+donde $b_i$ es el ancho, $\alpha_i$ la inclinación de la base (positiva si la base sube hacia la cresta y negativa del
+lado del pie), $\Delta l_i$ la longitud de la base, $W_i$ el peso (con $\gamma_{\mathrm{nat}}$ sobre el nivel
+freático y $\gamma_{\mathrm{sat}}$ bajo él), $h_{w,i}$ el promedio de las alturas de agua en los bordes izquierdo y
+derecho de la base y $x_i$ la distancia horizontal del centro de la dovela al centro del círculo."""
+
+_FELLENIUS = {
+    "clasica": r"""\[
+FS = \frac{\sum\left[c'\,\Delta l + \left(W'\cos\alpha - u\,\Delta l\right)\tan\phi'\right]}
+{\sum W'\sin\alpha + \sum k_h\,W\,d\,/\,R}
+\]""",
+    "hvorslev": r"""\[
+FS = \frac{\sum\left[c'\,\Delta l + \left(W'\cos\alpha - u\,\Delta l\cos^{2}\alpha\right)\tan\phi'\right]}
+{\sum W'\sin\alpha + \sum k_h\,W\,d\,/\,R}
+\]""",
+}
+
+_BISHOP = r"""\[
+FS = \frac{\displaystyle\sum \frac{c'\,b + \left(W' - u\,b\right)\tan\phi'}{m_\alpha}}
+{\sum W'\sin\alpha + \sum k_h\,W\,d\,/\,R}, \qquad
+m_\alpha = \cos\alpha + \frac{\sin\alpha\,\tan\phi'}{FS}
+\]"""
+
+
+def _criterios(proyecto: Proyecto, resultado: ResultadoCalculo) -> list[str]:
+    """Criterios del programa que la memoria dice siempre, expresamente."""
+    kv = resultado.pseudoestatico.kv
+    variante = ("clásica, con la presión de poros $u\\,\\Delta l$" if resultado.variante == "clasica"
+                else "de Hvorslev, con la presión de poros $u\\,\\Delta l\\cos^{2}\\alpha$")
+    items = [
+        "Las cargas externas se toman de servicio, sin mayorar (factor 1.0 salvo que el usuario haya indicado otro, "
+        "como se ve en las tablas de cargas), y no reciben fuerza sísmica. Se suman al peso de las dovelas que cargan "
+        f"($W' = W(1 - k_v) + Q$); la carga puntual se reparte entre las dos dovelas vecinas de modo que su momento "
+        "sea exacto.",
+        f"Variante de Fellenius usada: {variante}. Bishop simplificado usa $b = \\Delta l\\cos\\alpha$.",
+        "Si el nivel freático queda por encima del terreno, se recorta a la superficie (aviso "
+        + tx("agua_sobre_terreno") + "): no se considera el peso ni el empuje del agua embalsada y el FS puede "
+        "diferir del de otros programas.",
+        "El ángulo $\\alpha$ de la base de cada dovela es el de la cuerda del arco; las áreas se calculan de forma "
+        "exacta por tramos lineales. Cada dovela toma $c'$ y $\\phi'$ del estrato donde cae su base (si cae sobre un "
+        "contacto, el del estrato de arriba).",
+        "La condición estática se calcula sin sismo ($k_h = 0$, $k_v = 0$) y la pseudo-estática con el $k_h$ de la "
+        "norma y el $k_v$ indicado. Cada condición tiene su propia búsqueda del círculo crítico, y el crítico se "
+        "informa por separado para cada método.",
+        "Un FS mayor o igual que 100 se informa como «" + tx("> 100 (sin mecanismo de falla)") + "».",
+    ]
+    if resultado.norma == "CE.020":
+        items.insert(5, "La norma CE.020 solo indica que el coeficiente sísmico del análisis seudoestático corresponde a "
+                        "un sismo de 475 años de periodo de retorno y no da una fórmula para $k_h$: el valor "
+                        f"$k_h = {kh_texto(resultado.coeficiente.kh)}$ lo definió el profesional y es criterio del "
+                        "ingeniero.")
+    elif resultado.norma == "Personalizada":
+        items.insert(5, "Con la norma Personalizada, $k_h$ y los factores de seguridad mínimos los definió el usuario; "
+                        "no provienen de una norma oficial.")
+    if kv > 0:
+        items.insert(5, f"Se consideró un coeficiente sísmico vertical $k_v = {num(kv, 3)}$ en la condición "
+                        "pseudo-estática: reduce el peso del suelo, $W' = W(1 - k_v) + Q$.")
+    else:
+        items.insert(5, "No se consideró componente vertical del sismo ($k_v = 0$).")
+    return items
+
+
+def sec_general(proyecto: Proyecto, resultado: ResultadoCalculo, opciones: OpcionesMemoria | None = None) -> str:
+    opciones = opciones or OpcionesMemoria()
+    d = proyecto.datos
+    nombre = d.get("proyecto", "").strip()
+    ubic = d.get("ubicacion", "").strip()
+    donde = f" del proyecto {tx(nombre)}" if nombre else ""
+    donde += f" ({tx(ubic)})" if ubic else ""
+    modo = ("con búsqueda del círculo crítico" if resultado.modo == "busqueda"
+            else "sobre el círculo definido por el usuario")
+    out = [r"\section{Información general}", r"\subsection{Objeto y alcance}",
+           f"Esta memoria presenta el análisis de estabilidad del talud{donde} por equilibrio límite, con los métodos "
+           f"de Fellenius y de Bishop simplificado, {modo}. Se verifica la condición estática y la pseudo-estática "
+           f"(sismo representado por un coeficiente horizontal $k_h$) y se compara el factor de seguridad FS de cada "
+           f"método con el mínimo de la norma {tx(resultado.norma)}.",
+           r"\subsection{Norma y condición}",
+           r"\begin{itemize}[itemsep=1pt]",
+           rf"\item Norma: {tx(_norma_nombre(resultado.norma))}.",
+           rf"\item Condición de diseño: {tx(texto_condicion(resultado.condicion))}.",
+           r"\end{itemize}",
+           r"\subsection{Unidades y convenciones}",
+           r"Sistema MKS: longitudes en m, fuerzas en tonf por metro de profundidad (análisis plano), pesos unitarios "
+           rf"en tonf/m$^3$, esfuerzos y presiones en tonf/m$^2$ y ángulos en grados. El peso unitario del agua es "
+           rf"$\gamma_w = {dato(resultado.modelo.gamma_w)}$ tonf/m$^3$. Los ángulos $\alpha$ son positivos cuando la "
+           r"base de la dovela sube hacia la cresta.",
+           r"\subsection{Metodología}"]
+    if opciones.completo:
+        fel = _FELLENIUS[resultado.variante]
+        out += [
+            _HIPOTESIS, _DOVELA,
+            r"\paragraph{Fellenius (método ordinario, 1927).} Se desprecian las fuerzas entre dovelas, "
+            r"$N'_i = W'_i\cos\alpha_i - u_i\,\Delta l_i$ en la variante clásica. Variante usada en esta memoria:",
+            fel,
+            r"con $W' = W(1 - k_v) + Q$, donde $Q$ es la carga externa sobre la dovela, y $d$ el brazo vertical entre "
+            r"el centro del círculo y el centroide de la dovela. El método es explícito.",
+            r"\paragraph{Bishop simplificado (1955).} Las fuerzas entre dovelas son horizontales; se plantea el "
+            r"equilibrio vertical de cada dovela y el equilibrio global de momentos:",
+            _BISHOP,
+            r"con $b = \Delta l\cos\alpha$. Es iterativo: se parte del FS de Fellenius y se repite hasta que la "
+            r"diferencia entre dos iteraciones sea menor que $10^{-4}$; si no converge, se toma la menor raíz válida "
+            r"por barrido y bisección. Si $m_\alpha < 0.2$ el programa avisa de que el resultado es poco fiable. "
+            r"Con $\phi' = 0$, Bishop coincide con Fellenius.",
+            r"\paragraph{Análisis pseudo-estático.} La fuerza sísmica horizontal de cada dovela es "
+            r"$F_{h,i} = k_h\,W_i$ (Kramer, 1996) y su momento se suma al denominador de ambos métodos. En Bishop, "
+            r"$m_\alpha$ no cambia, porque la fuerza horizontal no entra en el equilibrio vertical.",
+        ]
+    else:
+        out.append("Fellenius (método ordinario) desprecia las fuerzas entre dovelas y se calcula de forma explícita. "
+                   "Bishop simplificado supone fuerzas entre dovelas horizontales y se resuelve por iteración. En "
+                   "ambos, el sismo entra como una fuerza horizontal $k_h\\,W$ en cada dovela. Las fórmulas completas "
+                   "están en la versión completa de la memoria.")
+    if resultado.modo == "busqueda":
+        out.append(r"\paragraph{Búsqueda del círculo crítico.} Para cada centro $(x_c, y_c)$ de una grilla y cada "
+                   r"nivel de tangencia $y_t$ se analiza el círculo de radio $R = y_c - y_t$, tangente a la recta "
+                   r"$y = y_t$. Se descartan los círculos que no cortan el terreno de forma válida, los más "
+                   r"superficiales que la profundidad mínima y los más livianos que el peso mínimo. El crítico es el "
+                   r"de menor FS de cada método y puede refinarse con una rejilla fina de $5 \times 5$ centros y 5 "
+                   r"niveles de tangencia a su alrededor.")
+    out.append(r"\subsection{Criterios del programa}")
+    out.append(r"\begin{itemize}[itemsep=2pt]" + "".join(rf"\item {c}" + "\n" for c in _criterios(proyecto, resultado))
+               + r"\end{itemize}")
+    return "\n\n".join(x for x in out if x)
+
+
+# --------------------------------------------------------------------------------------------- 2 datos de diseño
+def _tabla_puntos(puntos, titulo: str) -> str:
+    filas = [[str(i), _y(x), _y(y)] for i, (x, y) in enumerate(puntos, start=1)]
+    return tabla([("N°", "c"), (r"$x$ [m]", "r"), (r"$y$ [m]", "r")], filas, titulo)
+
+
+def sec_datos(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict | None = None) -> str:
+    figs = figs or {}
+    out = [r"\section{Datos de diseño}", r"\subsection{Geometría}",
+           figura(figs.get("modelo"), "Modelo del talud: estratos, nivel freático y cargas.", r"0.97\linewidth"),
+           tabla([("Dato", "l"), ("Valor", "r"), ("Unidad", "l")],
+                 [["Cota del fondo del modelo", _y(proyecto.y_fondo), "m"],
+                  [r"Peso unitario del agua $\gamma_w$", dato(proyecto.gamma_w), r"tonf/m$^3$"],
+                  ["Número de estratos", str(len(proyecto.contactos) + 1), "-"]], "Datos generales del modelo"),
+           _tabla_puntos(proyecto.superficie, "Superficie del terreno")]
+    for k, c in enumerate(proyecto.contactos, start=1):
+        out.append(_tabla_puntos(c, f"Contacto {k} (entre los estratos {k} y {k + 1})"))
+    if proyecto.nivel_freatico is not None:
+        out.append(_tabla_puntos(proyecto.nivel_freatico, "Nivel freático"))
+    else:
+        out.append("No se definió nivel freático: el terreno se analiza seco.")
+    out.append(r"\subsection{Estratos y materiales}")
+    filas_e = []
+    for e, i in enumerate(proyecto.asignacion, start=1):
+        filas_e.append([str(e), tx(proyecto.materiales[i].nombre)])
+    out.append(tabla([("Estrato", "c"), ("Material", "l")], filas_e, "Material de cada estrato (el estrato 1 es el "
+                                                                       "superior)"))
+    filas_m = []
+    usados = sorted(set(proyecto.asignacion))
+    for i in usados:
+        m = proyecto.materiales[i]
+        filas_m.append([tx(m.nombre), dato(m.gamma_nat), dato(m.gamma_sat), dato(m.c), dato(m.phi)])
+    out.append(tabla([("Material", "l"), (r"$\gamma_{\mathrm{nat}}$ [tonf/m$^3$]", "r"),
+                      (r"$\gamma_{\mathrm{sat}}$ [tonf/m$^3$]", "r"), ("$c'$ [tonf/m$^2$]", "r"),
+                      (r"$\phi'$ [$^{\circ}$]", "r")], filas_m, "Parámetros de los materiales",
+                     r"$\gamma_{\mathrm{nat}}$ sobre el nivel freático y $\gamma_{\mathrm{sat}}$ bajo él; "
+                     "$c'$ y $\\phi'$ efectivos."))
+    out.append(r"\subsection{Cargas externas}")
+    if not proyecto.cargas_puntuales and not proyecto.cargas_distribuidas:
+        out.append("No se consideraron cargas externas.")
+    else:
+        out.append("Cargas de servicio, verticales hacia abajo. La carga aplicada es el producto de la carga por su "
+                   "factor.")
+    if proyecto.cargas_puntuales:
+        filas = [[str(i), _y(c["x"]), _y(c["P"]), dato(c.get("factor", 1.0)), _y(c["P"] * c.get("factor", 1.0))]
+                 for i, c in enumerate(proyecto.cargas_puntuales, start=1)]
+        out.append(tabla([("N°", "c"), (r"$x$ [m]", "r"), (r"$P$ [tonf/m]", "r"), ("Factor", "r"),
+                          (r"$P$ aplicada [tonf/m]", "r")], filas, "Cargas puntuales"))
+    if proyecto.cargas_distribuidas:
+        filas = [[str(i), _y(c["x_ini"]), _y(c["x_fin"]), _y(c["q"]), dato(c.get("factor", 1.0)),
+                  _y(c["q"] * c.get("factor", 1.0))] for i, c in enumerate(proyecto.cargas_distribuidas, start=1)]
+        out.append(tabla([("N°", "c"), (r"$x_{\mathrm{ini}}$ [m]", "r"), (r"$x_{\mathrm{fin}}$ [m]", "r"),
+                          (r"$q$ [tonf/m$^2$]", "r"), ("Factor", "r"), (r"$q$ aplicada [tonf/m$^2$]", "r")], filas,
+                         "Cargas distribuidas"))
+    return "\n\n".join(x for x in out if x)
+
+
+# --------------------------------------------------------------------------------------------- 3 sismo y norma
+def _valor_campo(campo, valor) -> str:
+    if campo.tipo == "lista":
+        if campo.etiquetas and valor in campo.opciones:
+            return tx(campo.etiquetas[campo.opciones.index(valor)])
+        return tx(valor)
+    return dato(float(valor))
+
+
+def _datos_ingresados(proyecto: Proyecto, resultado: ResultadoCalculo) -> list[list]:
+    from .calculo import datos_de_norma
+    from .motor.normas import NORMAS
+    try:
+        datos = datos_de_norma(resultado.norma, proyecto.sismo["datos"])
+    except ValueError:
+        datos = {}
+    filas = []
+    for c in NORMAS[resultado.norma].campos():
+        if c.clave == "z_vi" and datos.get("zona") != "VI":
+            continue                                         # z_vi solo cuenta si la zona es VI
+        if c.clave not in datos:
+            continue
+        filas.append([formula(c.etiqueta), _valor_campo(c, datos[c.clave]), tx(c.unidad) or "-"])
+    return filas
+
+
+def sec_sismo(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
+    coef, minimos = resultado.coeficiente, resultado.minimos
+    out = [r"\section{Sismo y criterios de la norma}", r"\subsection{Norma y condición}",
+           rf"Norma: {tx(_norma_nombre(resultado.norma))}. Condición: {tx(texto_condicion(resultado.condicion))}."]
+    filas = _datos_ingresados(proyecto, resultado)
+    if filas:
+        out.append(tabla([("Dato", "l"), ("Valor", "r"), ("Unidad", "l")], filas, "Datos ingresados para la norma"))
+    out.append(r"\subsection{Coeficiente sísmico horizontal}")
+    filas_p = [[tx(p.descripcion), formula(p.formula), _y(p.valor), tx(_cita_texto(p.cita))] for p in coef.pasos]
+    out.append(tabla([("Descripción", "p{5.4cm}"), ("Fórmula", "l"), ("Valor", "r"), ("Referencia", "p{5.2cm}")],
+                     filas_p, rf"Procedimiento para obtener $k_h$ ({tx(resultado.norma)})", tam=r"\footnotesize"))
+    out.append(rf"Coeficiente sísmico horizontal de la condición pseudo-estática: $k_h = {kh_texto(coef.kh)}$.")
+    kv = resultado.pseudoestatico.kv
+    out.append(rf"Coeficiente sísmico vertical: $k_v = {num(kv, 3)}$"
+               + (" (no se considera componente vertical)." if kv == 0 else " (dato del usuario, no proviene de la "
+                                                                           "norma)."))
+    out.append(r"\subsection{Factores de seguridad mínimos}")
+    out.append(tabla([("Condición", "l"), ("FS mínimo", "r")],
+                     [["Estática", num(minimos.estatico, 2)], ["Pseudo-estática", num(minimos.pseudoestatico, 2)]],
+                     "Factores de seguridad mínimos"))
+    out.append(r"\begin{itemize}[itemsep=1pt]" + "".join(rf"\item {tx(_cita_texto(c))}" + "\n" for c in minimos.citas)
+               + r"\end{itemize}")
+    return "\n\n".join(x for x in out if x)
+
+
+# --------------------------------------------------------------------------------------------- 4 análisis
+def sec_analisis(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
+    from .calculo import grilla_efectiva
+    a = proyecto.analisis
+    out = [r"\section{Análisis}", r"\subsection{Modo y opciones}"]
+    if resultado.modo == "busqueda":
+        out.append("Se buscó el círculo crítico de cada método y de cada condición en una grilla de centros con "
+                   "niveles de tangencia.")
+    else:
+        out.append("Se analizó un único círculo, definido por el usuario, en cada condición.")
+    op = [["Número de dovelas", str(resultado.n_dovelas), "-"],
+          ["Variante de Fellenius", "clásica" if resultado.variante == "clasica" else "Hvorslev", "-"]]
+    if resultado.modo == "busqueda":
+        op += [["Profundidad mínima del círculo", dato(a["profundidad_min"]), "m"],
+               ["Peso mínimo de la masa deslizante", dato(a["peso_min"]), "tonf/m"],
+               ["Refinamiento alrededor del crítico", _si_no(a["refinar"]), "-"]]
+    out.append(tabla([("Opción", "l"), ("Valor", "r"), ("Unidad", "l")], op, "Opciones del análisis"))
+    if resultado.modo == "circulo":
+        c = a["circulo"] or {}
+        out.append(r"\subsection{Círculo definido}")
+        out.append(tabla([("Dato", "l"), ("Valor", "r"), ("Unidad", "l")],
+                         [[r"Centro $x_c$", _y(c.get("xc", 0.0)), "m"], [r"Centro $y_c$", _y(c.get("yc", 0.0)), "m"],
+                          [r"Radio $R$", _y(c.get("R", 0.0)), "m"]], "Círculo definido por el usuario"))
+        return "\n\n".join(out)
+    try:
+        g, t = grilla_efectiva(proyecto, resultado.modelo)
+    except (ValueError, TypeError, KeyError):
+        g = t = None
+    if g is not None:
+        propuesta = a["grilla"] is None or a["tangencias"] is None
+        out.append(r"\subsection{Grilla de centros y tangencias}")
+        if propuesta:
+            out.append("Los datos no definidos por el usuario son los propuestos automáticamente por el programa a "
+                       "partir de la geometría del terreno.")
+        out.append(tabla([("Dato", "l"), ("Valor", "r"), ("Unidad", "l")], [
+            [r"$x_c$ mínimo", _y(g.x_min), "m"], [r"$x_c$ máximo", _y(g.x_max), "m"],
+            [r"$y_c$ mínimo", _y(g.y_min), "m"], [r"$y_c$ máximo", _y(g.y_max), "m"],
+            ["Centros en $x$", str(g.nx), "-"], ["Centros en $y$", str(g.ny), "-"],
+            ["Centros en total", str(g.nx * g.ny), "-"],
+            [r"Tangencia más profunda $y_t$", _y(t.y_min), "m"], [r"Tangencia más alta $y_t$", _y(t.y_max), "m"],
+            ["Niveles de tangencia", str(t.pasos), "-"]], "Grilla de centros y niveles de tangencia"))
+    out.append(r"\subsection{Círculos evaluados}")
+    filas, motivos = [], []
+    doble = False
+    for cond_clave, cond_nombre in CONDICIONES:
+        b = resultado.condicion_de(cond_clave).busqueda
+        if b is None:
+            continue
+        descartados = sum(b.descartados.values())
+        filas.append([cond_nombre, str(b.evaluados), str(b.validos), str(descartados)])
+        for motivo, n in sorted(b.descartados.items(), key=lambda kv: -kv[1]):
+            motivos.append(f"{cond_nombre}: {tx(motivo)}: {n}")
+            doble = doble or motivo.endswith("sin solución")
+    out.append(tabla([("Condición", "l"), ("Evaluados", "r"), ("Válidos", "r"), ("Descartes", "r")], filas,
+                     "Círculos de la búsqueda",
+                     "Los evaluados incluyen los del refinamiento. Un círculo válido para un método puede ser "
+                     "descartado para el otro por no tener solución, por lo que válidos y descartes pueden sumar "
+                     "más que los evaluados." if doble else "Los evaluados incluyen los del refinamiento."))
+    if motivos:
+        out.append(r"Motivos de los descartes:" + "\n" + r"\begin{itemize}[itemsep=1pt]"
+                   + "".join(rf"\item {m}" + "\n" for m in motivos) + r"\end{itemize}")
+    return "\n\n".join(x for x in out if x)
+
+
 # --------------------------------------------------------------------------------------------- compilación
 CACHE_INCLUIDA = Path(__file__).parent / "tectonic_cache"      # caché de paquetes LaTeX incluida en el instalador
 
