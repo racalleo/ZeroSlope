@@ -17,7 +17,7 @@ from .tablas import crear_tabla, poner_celda
 TEXTO_DESACTUALIZADO = "Resultados desactualizados: calcule de nuevo en la pestaña Análisis"
 TEXTO_SIN_RESULTADOS = "Aún no hay resultados: calcule en la pestaña Análisis"
 SUGERENCIA_BORDE = "Amplíe la grilla de centros o el rango de tangencias en la pestaña Análisis y calcule de nuevo."
-COLUMNAS_RESUMEN = ("Condición", "Método", "FS", "Mínimo", "Margen", "Estado", "kh", "Círculo crítico")
+COLUMNAS_RESUMEN = ("Condición", "Método", "FS", "Mínimo", "Margen", "Estado", "k<sub>h</sub>", "Círculo crítico")
 COLUMNAS_DOVELAS = ("n", "b (m)", "α (°)", "Δl (m)", "W (tonf/m)", "Q (tonf/m)", "c' (tonf/m²)", "φ' (°)",
                     "u (tonf/m²)", "Actuante", "Sismo", "Resistente", "m_α")
 NOMBRE_CONDICION = dict(CONDICIONES)
@@ -191,7 +191,7 @@ class PestanaResultados(QWidget):
 
     def _actualizar_vistas(self, r):
         self.etiqueta_info.setText(f"{r.norma} - {'Permanente' if r.condicion == 'permanente' else 'Temporal'} - "
-                                   f"kh = {kh_texto(r.coeficiente.kh)}")
+                                   f"k<sub>h</sub> = {kh_texto(r.coeficiente.kh)}")
         self._llenar_resumen(r)
         self._llenar_circulo(r)
         self._llenar_dovelas(r)
@@ -204,7 +204,8 @@ class PestanaResultados(QWidget):
         self.etiqueta_datos.setText(
             f"<b>{r.norma}</b> - condición {'permanente' if r.condicion == 'permanente' else 'temporal'}. "
             f"{modo}, {r.n_dovelas} dovelas, Fellenius {variante}. "
-            f"kh (pseudo-estática) = <b>{kh_texto(r.pseudoestatico.kh)}</b>, kv = {num(r.pseudoestatico.kv, 3)}.")
+            f"k<sub>h</sub> (pseudo-estática) = <b>{kh_texto(r.pseudoestatico.kh)}</b>, "
+            f"k<sub>v</sub> = {num(r.pseudoestatico.kv, 3)}.")
         t = self.tabla_resumen
         t.setRowCount(4)
         fila = 0

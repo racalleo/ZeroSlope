@@ -1,6 +1,6 @@
 """Formato de números y estados para mostrar resultados. Sin Qt.
 
-Redondeo al mostrar: FS con 3 decimales, kh con 4, longitudes y tonf con 3, ángulos con 2. Nunca notación científica.
+Redondeo al mostrar: FS con 3 decimales, kh con 3, longitudes y tonf con 3, ángulos con 2. Nunca notación científica.
 El redondeo es el estándar de Python (mitad al par sobre el valor binario: 1.2345 se muestra "1.234").
 """
 
@@ -47,7 +47,7 @@ def fs_texto(fs: float | None) -> str:
 
 
 def kh_texto(kh: float | None) -> str:
-    return num(kh, 4)
+    return num(kh, 3)
 
 
 def margen_texto(margen: float | None) -> str:

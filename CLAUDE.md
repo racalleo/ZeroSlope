@@ -59,8 +59,8 @@ marca y forma de trabajo.
 
 ## Ejecutar
 ```
-python main.py                            # abre el programa (Proyecto, Geometría, Materiales, Sismo, Análisis, Resultados)
-python -m pytest -q                       # 407 pruebas (~40 s a 2.5 min según la máquina)
+python main.py                            # abre el programa (pestañas Geometría, Materiales, Sismo, Análisis, Resultados; Datos del proyecto es un diálogo)
+python -m pytest -q                       # 415 pruebas (~40 s a 2.5 min según la máquina)
 python docs/fuentes/validacion_fase1.py   # Maple y PUCE con dovelas dadas -> docs/validacion/fase1.md
 python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Slide2 -> fase2.md (~2 min)
 python docs/fuentes/dibujo_fase2.py       # PNG del modelo, el círculo y las dovelas (~2 min)
@@ -102,9 +102,10 @@ trampas del entorno Qt están en el CLAUDE.md de ZeroBeam: modo oscuro de Window
 | `documento.py` | no | `Documento`: proyecto + deshacer/rehacer (100 pasos, `fusionar` para arrastres, `cortar_fusion`) + observadores + ruta |
 | `gui/vista.py`, `gui/herramientas.py` | no | transformación mundo/pantalla; selección, estratos recortados y `Trazado` (se prueban sin Qt) |
 | `gui/app.py` | sí | `App` (menús, título con `*`, confirmaciones), `crear_aplicacion()`, `main()` |
-| `gui/pestana_proyecto.py`, `pestana_geometria.py`, `pestana_materiales.py` | sí | las tres pestañas; cada una recibe el `Documento` y se suscribe |
+| `gui/dialogo_proyecto.py` | sí | `DialogoProyecto`: diálogo modal "Datos del proyecto" (datos, país/norma/condición, unidades MKS); se abre al iniciar, tras Archivo > Nuevo y con Archivo > Datos del proyecto... (Ctrl+D); los cambios van en vivo por `documento.editar`. En pruebas se sustituye `App._mostrar_datos` |
+| `gui/pestana_geometria.py`, `pestana_materiales.py` | sí | pestañas; cada una recibe el `Documento` y se suscribe |
 | `gui/lienzo_talud.py` | sí | `LienzoModelo` (dibujo), `LienzoTalud` (edición con el mouse), `EditorTalud` (con barra de herramientas) |
-| `gui/qtk.py`, `estilo.py`, `marca.py`, `tablas.py` | sí | piezas copiadas de ZeroBeam y ayudas de tablas |
+| `gui/qtk.py`, `estilo.py`, `marca.py`, `tablas.py` | sí | piezas copiadas de ZeroBeam y ayudas de tablas; `tablas.EncabezadoHtml` pinta subíndices (`γ<sub>nat</sub>`) en los encabezados; `estilo.etiqueta` y `estilo.subindices` para etiquetas con subíndices; `qtk.mensajes` fija los botones en español |
 
 Toda edición pasa por `documento.editar(descripcion, fn, fusionar=False)`: si `fn` lanza, el proyecto se restaura.
 Los widgets se refrescan con un indicador `_refrescando` para no entrar en bucle.

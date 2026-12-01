@@ -28,7 +28,7 @@ def test_num_nunca_usa_notacion_cientifica_ni_menos_cero():
 
 
 def test_kh_y_margen():
-    assert f.kh_texto(0.12) == "0.1200"
+    assert f.kh_texto(0.12) == "0.120"
     assert f.margen_texto(0.0526) == "+5.3 %"
     assert f.margen_texto(-0.3) == "-30.0 %"
     assert f.margen_texto(None) == "-"

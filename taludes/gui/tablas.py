@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush, QColor
-from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableWidget, QTableWidgetItem
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QBrush, QColor, QFont, QTextDocument
+from PySide6.QtWidgets import (QAbstractItemView, QHeaderView, QStyle, QStyleOptionHeader, QTableWidget,
+                               QTableWidgetItem)
 
 GRIS = QBrush(QColor("#ececec"))
 
@@ -20,8 +21,44 @@ def leer_numero(texto: str) -> float:
     return v
 
 
+class EncabezadoHtml(QHeaderView):
+    """Encabezado horizontal que admite subíndices: los textos con "<" se pintan como HTML (p. ej. γ<sub>nat</sub>).
+
+    Mantiene el estilo de `estilo.QSS` (fondo, bordes, negrita y color); los textos sin HTML se pintan como siempre.
+    """
+
+    COLOR = "#2b2b2b"
+
+    def __init__(self, padre=None):
+        super().__init__(Qt.Orientation.Horizontal, padre)
+
+    def paintSection(self, painter, rect, indice):  # noqa: N802
+        texto = self.model().headerData(indice, Qt.Orientation.Horizontal, Qt.ItemDataRole.DisplayRole)
+        if not isinstance(texto, str) or "<" not in texto:
+            super().paintSection(painter, rect, indice)
+            return
+        opt = QStyleOptionHeader()
+        self.initStyleOptionForIndex(opt, indice)
+        opt.rect = rect
+        opt.text = ""
+        painter.save()
+        self.style().drawControl(QStyle.ControlElement.CE_Header, opt, painter, self)
+        doc = QTextDocument()
+        fuente = QFont(self.font())
+        fuente.setWeight(QFont.Weight.DemiBold)
+        doc.setDefaultFont(fuente)
+        doc.setDocumentMargin(0)
+        doc.setHtml(f'<span style="color:{self.COLOR}">{texto}</span>')
+        ancho = doc.idealWidth()
+        painter.translate(QPointF(rect.x() + max((rect.width() - ancho) / 2, 3),
+                                  rect.y() + (rect.height() - doc.size().height()) / 2))
+        doc.drawContents(painter)
+        painter.restore()
+
+
 def crear_tabla(columnas: tuple[str, ...], alto: int) -> QTableWidget:
     t = QTableWidget(0, len(columnas))
+    t.setHorizontalHeader(EncabezadoHtml(t))
     t.setHorizontalHeaderLabels(list(columnas))
     t.verticalHeader().setVisible(False)
     t.verticalHeader().setDefaultSectionSize(24)

@@ -31,7 +31,7 @@ def main():
     w.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
     w.show()
     app.processEvents()
-    for pestana, nombre in ((w.pestana_proyecto, "fase5_proyecto.png"), (w.pestana_geometria, "fase5_geometria.png"),
+    for pestana, nombre in ((w.pestana_geometria, "fase5_geometria.png"),
                             (w.pestana_materiales, "fase5_materiales.png")):
         w.pestanas.setCurrentWidget(pestana)
         app.processEvents()
@@ -44,6 +44,15 @@ def main():
         destino = SALIDA / nombre
         w.grab().save(str(destino))
         print("guardado:", destino)
+    # Proyecto ya no es pestaña: es el diálogo "Datos del proyecto" (se captura sin abrirlo de forma modal)
+    dlg = w.dialogo_proyecto
+    dlg.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+    dlg.show()
+    app.processEvents()
+    destino = SALIDA / "ajustes_dialogo_proyecto.png"
+    dlg.grab().save(str(destino))
+    print("guardado:", destino)
+    dlg.close()
     w._preguntar = lambda *a, **k: True
     w.close()
 

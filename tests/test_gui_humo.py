@@ -20,6 +20,8 @@ def qapp():
 @pytest.fixture
 def ventana(qapp):
     w = App(Documento(proyecto_ejemplo()))
+    w.aperturas_datos = []
+    w._mostrar_datos = lambda: w.aperturas_datos.append(1)         # nunca abrir el diálogo modal de verdad
     w.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
     w.show()
     qapp.processEvents()
@@ -33,7 +35,7 @@ def ventana(qapp):
 
 def test_ventana_y_pestanas(ventana):
     nombres = [ventana.pestanas.tabText(i) for i in range(ventana.pestanas.count())]
-    assert nombres == ["Proyecto", "Geometría", "Materiales", "Sismo", "Análisis", "Resultados"]
+    assert nombres == ["Geometría", "Materiales", "Sismo", "Análisis", "Resultados"]
     assert ventana.windowTitle() == "ZeroSlope - Sin título"
 
 
@@ -70,9 +72,11 @@ def test_nuevo_pregunta_si_hay_cambios(ventana):
     ventana._preguntar = lambda *a, **k: preguntas.append(a) or False
     ventana.nuevo()
     assert len(preguntas) == 1 and ventana.documento.proyecto.cargas_puntuales
+    assert ventana.aperturas_datos == []                 # Nuevo cancelado: no abre Datos del proyecto
     ventana._preguntar = lambda *a, **k: True
     ventana.nuevo()
     assert ventana.documento.proyecto.cargas_puntuales == []
+    assert ventana.aperturas_datos == [1]                # Nuevo abre Datos del proyecto después de crear el proyecto
 
 
 def test_abrir_archivo_corrupto_no_rompe(ventana, tmp_path, monkeypatch):
@@ -86,9 +90,40 @@ def test_abrir_archivo_corrupto_no_rompe(ventana, tmp_path, monkeypatch):
     assert len(errores) == 1
 
 
-# ------------------------------------------------------------------ pestaña Proyecto
+# ------------------------------------------------------------------ diálogo Datos del proyecto
+def test_datos_del_proyecto_en_el_menu(ventana):
+    textos = [a.text() for a in ventana.menuBar().actions()[0].menu().actions()]
+    assert "Datos del proyecto..." in textos
+    ventana.accion_datos.trigger()
+    assert ventana.aperturas_datos == [1]
+    assert ventana.accion_datos.shortcut().toString() == "Ctrl+D"
+
+
+def test_dialogo_proyecto_grupos_y_unidades(ventana):
+    from PySide6.QtWidgets import QGroupBox, QLabel
+    d = ventana.dialogo_proyecto
+    assert d.windowTitle() == "Datos del proyecto"
+    assert [g.title() for g in d.findChildren(QGroupBox)] == ["Datos del proyecto", "Norma y condición", "Unidades"]
+    grupo = d.findChildren(QGroupBox)[2]
+    assert [e.text() for e in grupo.findChildren(QLabel)] == ["Sistema MKS"]
+    d.boton_aceptar.click()
+    assert not d.isVisible()
+
+
+def test_dialogo_muestra_norma_de_otro_pais(ventana):
+    d = ventana.dialogo_proyecto
+    ventana.documento.editar("Cambiar norma", lambda p: p.poner_norma("NSR-10"))
+    assert ventana.documento.proyecto.pais == "Ecuador"                 # el país no cambia
+    assert d.combo_norma.currentData() == "NSR-10"
+    assert "otro país" in d.combo_norma.currentText()
+    ventana.documento.deshacer()
+    assert d.combo_norma.currentData() == "NEC"
+    assert d.combo_norma.count() == 2
+
+
+# ------------------------------------------------------------------ pestañas (cont.)
 def test_proyecto_escribir_en_campo(ventana):
-    t = ventana.pestana_proyecto
+    t = ventana.dialogo_proyecto
     t.campos["cliente"].setText("Empresa X")
     t.campos["cliente"].textEdited.emit("Empresa X")
     assert ventana.documento.proyecto.datos["cliente"] == "Empresa X"
@@ -96,7 +131,7 @@ def test_proyecto_escribir_en_campo(ventana):
 
 
 def test_proyecto_edicion_de_texto_fusiona(ventana):
-    t = ventana.pestana_proyecto
+    t = ventana.dialogo_proyecto
     for texto in ("A", "Ab", "Abc"):
         t.campos["calculista"].textEdited.emit(texto)
     assert ventana.documento.proyecto.datos["calculista"] == "Abc"
@@ -106,7 +141,7 @@ def test_proyecto_edicion_de_texto_fusiona(ventana):
 
 
 def test_proyecto_cambiar_pais_ajusta_normas(ventana):
-    t = ventana.pestana_proyecto
+    t = ventana.dialogo_proyecto
     p = ventana.documento.proyecto
     assert p.norma == "NEC"
     assert [t.combo_norma.itemText(i) for i in range(t.combo_norma.count())] == ["NEC", "Personalizada"]
@@ -123,7 +158,7 @@ def test_proyecto_cambiar_pais_ajusta_normas(ventana):
 
 
 def test_proyecto_condicion_y_deshacer_refresca(ventana):
-    t = ventana.pestana_proyecto
+    t = ventana.dialogo_proyecto
     t.combo_condicion.setCurrentText("Temporal")
     t.combo_condicion.activated.emit(t.combo_condicion.currentIndex())
     assert ventana.documento.proyecto.condicion == "temporal"

@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import sys
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QTimer, Qt
 from PySide6.QtGui import QAction, QFont, QKeySequence
 from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget, QWidget
 
@@ -35,6 +35,7 @@ class App(QMainWindow):
         self._preguntar = mensajes.askyesno
         self._pedir_abrir = mensajes.abrir
         self._pedir_guardar = mensajes.guardar
+        self._mostrar_datos = lambda: self.dialogo_proyecto.exec()
 
         self._crear_menu()
         self._crear_pestanas()
@@ -49,10 +50,10 @@ class App(QMainWindow):
         from .pestana_geometria import PestanaGeometria
         from .pestana_analisis import PestanaAnalisis
         from .pestana_materiales import PestanaMateriales
-        from .pestana_proyecto import PestanaProyecto
+        from .dialogo_proyecto import DialogoProyecto
         from .pestana_resultados import PestanaResultados
         from .pestana_sismo import PestanaSismo
-        self.pestana_proyecto = PestanaProyecto(self.documento, self.mensaje)
+        self.dialogo_proyecto = DialogoProyecto(self.documento, self.mensaje, self)
         self.pestana_geometria = PestanaGeometria(self.documento, self.mensaje)
         self.pestana_materiales = PestanaMateriales(self.documento, self.mensaje)
         self.pestana_sismo = PestanaSismo(self.documento, self.mensaje)
@@ -60,7 +61,6 @@ class App(QMainWindow):
         self.pestana_analisis.al_calculo_cambia = self._calculo_cambia
         self.pestana_resultados = PestanaResultados(self.documento, self.mensaje)
         self.pestana_analisis.al_resultado = lambda: self.pestanas.setCurrentWidget(self.pestana_resultados)
-        self.pestanas.addTab(self.pestana_proyecto, "Proyecto")
         self.pestanas.addTab(self.pestana_geometria, "Geometría")
         self.pestanas.addTab(self.pestana_materiales, "Materiales")
         self.pestanas.addTab(self.pestana_sismo, "Sismo")
@@ -73,6 +73,7 @@ class App(QMainWindow):
             if self.pestanas.widget(i) is not self.pestana_analisis:
                 self.pestanas.setTabEnabled(i, not activo)
         self._calculando = activo
+        self.accion_datos.setEnabled(not activo)
         self._al_cambiar()
 
     def mensaje(self, texto: str, ms: int = 6000):
@@ -92,6 +93,7 @@ class App(QMainWindow):
         archivo = mb.addMenu("&Archivo")
         self._accion(archivo, "Nuevo", self.nuevo, "Ctrl+N")
         self._accion(archivo, "Abrir...", self.abrir, "Ctrl+O")
+        self.accion_datos = self._accion(archivo, "Datos del proyecto...", self.datos_proyecto, "Ctrl+D")
         archivo.addSeparator()
         self.accion_guardar = self._accion(archivo, "Guardar", self.guardar, "Ctrl+S")
         self._accion(archivo, "Guardar como...", self.guardar_como, "Ctrl+Shift+S")
@@ -135,12 +137,18 @@ class App(QMainWindow):
                                     "El proyecto tiene cambios sin guardar. ¿Desea continuar y perderlos?",
                                     parent=self))
 
+    def datos_proyecto(self):
+        """Abre el diálogo modal Datos del proyecto (los cambios van en vivo al documento)."""
+        if not self._calculando:
+            self._mostrar_datos()
+
     def nuevo(self):
         if self._calculando:
             return
         if self._continuar_sin_perder():
             self.documento.nuevo()
             self.mensaje("Proyecto nuevo.")
+            self.datos_proyecto()
 
     def abrir(self):
         if self._calculando or not self._continuar_sin_perder():
@@ -211,4 +219,5 @@ def main():
     ventana = App()
     ventana.show()
     inicio.finish(ventana)
+    QTimer.singleShot(0, ventana.datos_proyecto)            # el diálogo se abre con el ejemplo ya cargado
     sys.exit(qapp.exec())

@@ -18,6 +18,7 @@ def qapp():
 @pytest.fixture
 def ventana(qapp):
     w = App(Documento(proyecto_ejemplo()))
+    w._mostrar_datos = lambda: None                                  # nunca abrir el diálogo modal de verdad
     w.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
     w.show()
     qapp.processEvents()
@@ -40,7 +41,7 @@ def _escribir(linea, texto):
 
 
 def _cambiar_norma(ventana, pais, norma=None):
-    t = ventana.pestana_proyecto
+    t = ventana.dialogo_proyecto
     t.combo_pais.setCurrentText(pais)
     t.combo_pais.activated.emit(t.combo_pais.currentIndex())
     if norma:
@@ -51,11 +52,11 @@ def _cambiar_norma(ventana, pais, norma=None):
 def test_nec_muestra_zona_y_suelo_y_elegir_cambia_kh(ventana):
     s = ventana.pestana_sismo
     assert set(s.entradas) == {"zona", "z_vi", "perfil"}
-    assert s.etiqueta_kh.text() == f"kh = {0.6 * 0.5 * 1.12:.4f}"      # defectos: zona VI, Z = 0.50, perfil D
+    assert s.etiqueta_kh.text() == f"k<sub>h</sub> = {0.6 * 0.5 * 1.12:.3f}"      # defectos: zona VI, Z = 0.50, perfil D
     _elegir(s.entradas["zona"], "IV")
     _elegir(s.entradas["perfil"], "C")
     assert ventana.documento.proyecto.sismo["datos"] == {"zona": "IV", "perfil": "C"}
-    assert s.etiqueta_kh.text() == f"kh = {0.6 * 0.35 * 1.23:.4f}"
+    assert s.etiqueta_kh.text() == f"k<sub>h</sub> = {0.6 * 0.35 * 1.23:.3f}"
     assert s.tabla_pasos.rowCount() == 4
     assert not s.entradas["z_vi"].isEnabled()                      # z_vi solo cuenta en la zona VI
     assert "NEC" in s.tabla_pasos.item(0, 3).text()
@@ -73,7 +74,7 @@ def test_valor_fuera_de_rango_muestra_error_y_no_cambia_el_proyecto(ventana):
     _escribir(s.entradas["z_vi"], "0.6")
     assert s.error_edicion.isHidden()
     assert ventana.documento.proyecto.sismo["datos"]["z_vi"] == 0.6
-    assert s.etiqueta_kh.text() == f"kh = {0.6 * 0.6 * 1.12:.4f}"
+    assert s.etiqueta_kh.text() == f"k<sub>h</sub> = {0.6 * 0.6 * 1.12:.3f}"
 
 
 def test_texto_no_numerico_muestra_error_sin_excepcion(ventana):
@@ -93,7 +94,7 @@ def test_ce020_y_personalizada_piden_kh_y_fs(ventana):
     assert not s.error_kh.isHidden() and "kh" in s.error_kh.text()      # sin kh no hay coeficiente: muestra el motivo
     assert s.tabla_pasos.isHidden()
     _escribir(s.entradas["kh"], "0.12")
-    assert s.error_kh.isHidden() and s.etiqueta_kh.text() == "kh = 0.1200"
+    assert s.error_kh.isHidden() and s.etiqueta_kh.text() == "k<sub>h</sub> = 0.120"
     assert "art. 7.1.1" in s.citas_minimos.text()
     _cambiar_norma(ventana, "Otro")
     assert set(s.entradas) == {"kh", "fs_estatico", "fs_pseudo"}
@@ -103,7 +104,7 @@ def test_ce020_y_personalizada_piden_kh_y_fs(ventana):
     _escribir(s.entradas["fs_estatico"], "1.4")
     _escribir(s.entradas["fs_pseudo"], "1.1")
     assert s.error_minimos.isHidden() and s.etiqueta_estatico.text() == "Estático: 1.40"
-    assert s.etiqueta_kh.text() == "kh = 0.1000"
+    assert s.etiqueta_kh.text() == "k<sub>h</sub> = 0.100"
 
 
 def test_cambiar_de_norma_reconstruye_los_campos(ventana):
@@ -111,7 +112,7 @@ def test_cambiar_de_norma_reconstruye_los_campos(ventana):
     assert set(s.entradas) == {"zona", "z_vi", "perfil"}
     _cambiar_norma(ventana, "Colombia")
     assert set(s.entradas) == {"aa", "perfil", "grupo_uso", "material", "relacion"}
-    assert s.etiqueta_kh.text().startswith("kh = ")
+    assert s.etiqueta_kh.text().startswith("k<sub>h</sub> = ")
     assert s.tabla_pasos.rowCount() == 6
     assert "0.8" in s.notas_campo["relacion"].text()               # mínimo del material elegido (Tabla H.5.2-1)
     _elegir(s.entradas["material"], "roca")
@@ -125,7 +126,7 @@ def test_cambiar_de_norma_reconstruye_los_campos(ventana):
 def test_condicion_temporal_reduce_kh(ventana):
     s = ventana.pestana_sismo
     kh_perm = s.etiqueta_kh.text()
-    t = ventana.pestana_proyecto
+    t = ventana.dialogo_proyecto
     t.combo_condicion.setCurrentText("Temporal")
     t.combo_condicion.activated.emit(t.combo_condicion.currentIndex())
     assert s.etiqueta_kh.text() != kh_perm
@@ -150,3 +151,35 @@ def test_deshacer_actualiza_los_campos(ventana):
     assert s.entradas["zona"].currentData() == "II"
     ventana.documento.deshacer()
     assert s.entradas["zona"].currentData() == "VI"
+
+
+def test_tabla_de_pasos_con_dos_decimales_y_referencia(ventana):
+    s = ventana.pestana_sismo
+    assert s.tabla_pasos.horizontalHeaderItem(3).text() == "Referencia"
+    assert s.tabla_pasos.item(0, 2).text() == "0.50"
+    assert s.tabla_pasos.item(s.tabla_pasos.rowCount() - 1, 2).text() == "0.34"      # kh = 0.336 con 2 decimales
+    assert s.etiqueta_kh.text() == "k<sub>h</sub> = 0.336"                             # el kh grande, con 3
+    assert s.campo_kv.parent().findChildren(__import__("PySide6.QtWidgets", fromlist=["QLabel"]).QLabel)[0]         .text() == "k<sub>v</sub>"
+
+
+def test_sismo_cambia_norma_y_condicion_y_el_dialogo_lo_refleja(ventana):
+    s, d = ventana.pestana_sismo, ventana.dialogo_proyecto
+    p = ventana.documento.proyecto
+    assert [s.combo_norma.itemText(i) for i in range(s.combo_norma.count())] == ["NEC", "NSR-10", "CE.020",
+                                                                                 "Personalizada"]
+    _elegir_texto(s.combo_norma, "NSR-10")
+    assert p.norma == "NSR-10" and p.pais == "Ecuador"                 # el país no cambia
+    assert set(s.entradas) == {"aa", "perfil", "grupo_uso", "material", "relacion"}
+    assert d.combo_norma.currentData() == "NSR-10"
+    _elegir(s.combo_condicion, "temporal")
+    assert p.condicion == "temporal" and d.combo_condicion.currentText() == "Temporal"
+    d.combo_pais.setCurrentText("Perú")
+    d.combo_pais.activated.emit(d.combo_pais.currentIndex())
+    assert s.combo_norma.currentText() == "CE.020"
+    ventana.documento.deshacer()
+    assert s.combo_norma.currentText() == "NSR-10"
+
+
+def _elegir_texto(combo, texto):
+    combo.setCurrentText(texto)
+    combo.activated.emit(combo.currentIndex())
