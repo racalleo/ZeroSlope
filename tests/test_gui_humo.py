@@ -331,3 +331,18 @@ def test_materiales_estratos_siguen_los_contactos(ventana):
     assert [c.currentText() for c in t.combos_estrato] == ["Relleno", "Relleno", "Arcilla"]
     ventana.documento.deshacer()
     assert len(t.combos_estrato) == 2
+
+
+# ------------------------------------------------------------------ mensajes en español
+def test_mensajes_con_botones_en_espanol(qapp, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    from taludes.gui.qtk import mensajes
+    vistos = []
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda self: vistos.append([b.text() for b in self.buttons()]) or 0)
+    assert mensajes.askyesno("T", "¿Seguro?") is False
+    assert mensajes.askokcancel("T", "¿Seguro?") is False
+    mensajes.showinfo("T", "x")
+    mensajes.showwarning("T", "x")
+    mensajes.showerror("T", "x")
+    assert vistos == [["Sí", "No"], ["Aceptar", "Cancelar"], ["Aceptar"], ["Aceptar"], ["Aceptar"]]
