@@ -266,3 +266,11 @@ def test_resultado_desactualizado_distingue_invalidado_de_inexistente():
     assert not d.resultado_desactualizado
     d.nuevo()
     assert not d.resultado_desactualizado
+
+
+def test_editar_solo_los_datos_no_invalida_el_resultado():
+    d, _ = _con_resultado()
+    d.editar("Editar revisor", lambda p: p.poner_dato("revisor", "Ing. X"))
+    assert d.resultado == "R" and not d.resultado_desactualizado and d.modificado
+    d.editar("Mover punto", lambda p: p.mover_punto(SUP, 1, 10.0, 12.0))
+    assert d.resultado is None

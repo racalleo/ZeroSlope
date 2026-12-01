@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import traceback
 from typing import Callable
 
@@ -61,7 +62,8 @@ class Documento:
         self._fusionable = fusionar
         self._rehacer.clear()
         self.modificado = True
-        self._invalidar_resultado()
+        if not dataclasses.replace(antes, datos=self.proyecto.datos) == self.proyecto:
+            self._invalidar_resultado()           # cambiar solo textos (datos del proyecto o del documento) no invalida
         self._notificar()
 
     def poner_resultado(self, resultado) -> None:
