@@ -148,7 +148,7 @@ class PestanaMemoria(QWidget):
         g, gl = estilo.grupo("Contenido de la memoria")
         html = "".join(f"<p style='margin:0 0 6px 0'><b>{t}</b><br><span style='color:#6b6b6b'>{d}</span></p>"
                        for t, d in INDICE)
-        indice = QLabel(html)
+        indice = QLabel(estilo.subindices(html))
         indice.setTextFormat(Qt.TextFormat.RichText)
         indice.setWordWrap(True)
         gl.addWidget(indice, 0, 0)

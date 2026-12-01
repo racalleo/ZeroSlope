@@ -60,12 +60,14 @@ marca y forma de trabajo.
 ## Ejecutar
 ```
 python main.py                            # abre el programa (pestañas Geometría, Materiales, Sismo, Análisis, Resultados; Datos del proyecto es un diálogo)
-python -m pytest -q                       # 415 pruebas (~40 s a 2.5 min según la máquina)
+python -m pytest -q                       # 499 pruebas (~50 s a 2.5 min según la máquina)
 python docs/fuentes/validacion_fase1.py   # Maple y PUCE con dovelas dadas -> docs/validacion/fase1.md
 python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Slide2 -> fase2.md (~2 min)
 python docs/fuentes/dibujo_fase2.py       # PNG del modelo, el círculo y las dovelas (~2 min)
 python docs/fuentes/validacion_fase3.py   # búsqueda frente a Slide2 y rendimiento -> fase3.md (~30 s)
 python docs/fuentes/dibujo_fase3.py       # mapas de FS y círculo crítico -> fase3_*.png
+python docs/fuentes/memoria_ejemplo.py    # docs/Memoria_ejemplo.pdf (necesita Tectonic, ~10 s)
+python docs/fuentes/captura_fase7.py      # captura de la pestaña Memoria -> docs/validacion/fase7_pestana_memoria.png
 python docs/fuentes/captura_fase5.py      # capturas de la interfaz -> docs/validacion/fase5_*.png
 python docs/fuentes/captura_fase6.py      # capturas con el ejemplo calculado -> docs/validacion/fase6_*.png (~10 s)
 ```
@@ -80,8 +82,8 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | 4 | Normas: NEC, NSR-10, CE.020, Personalizada (`taludes/motor/normas/`) | **Aprobada (30/11/2026)**, unida a `main` (revisada por Opus y corregida) |
 | 5 | Interfaz: ventana, Proyecto, Geometría (dibujo + tabla), Materiales | **Aprobada (30/11/2026)**, unida a `main` |
 | 6 | Interfaz: Sismo, Análisis, Resultados | **Aprobada (30/11/2026)**, unida a `main` |
-| 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | Pendiente: **siguiente** |
-| 8 | PDFs de validación + autoprueba | Pendiente |
+| 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | **Lista para revisión del autor**, en la rama `fase7-memoria`. Falta que el autor la apruebe y unirla a `main` |
+| 8 | PDFs de validación + autoprueba | Pendiente: **siguiente** |
 | 9 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente |
 | 10 | Licencias, activación, protección, firma | Aplazable |
 
@@ -125,6 +127,17 @@ Los widgets se refrescan con un indicador `_refrescando` para no entrar en bucle
 Mientras corre un cálculo las demás pestañas y Deshacer, Rehacer, Nuevo y Abrir quedan bloqueados. Un cálculo cancelado no
 guarda resultados. Cerrar la ventana lo cancela. Los lienzos de Análisis y Resultados no se dibujan mientras su pestaña está
 oculta (`LienzoPerezoso`).
+
+## Mapa de la memoria, fase 7 (`taludes/`)
+| Archivo | Qt | Contenido |
+|---|---|---|
+| `rutas.py` | no | `empaquetado()`, `datos_usuario()` (`%LOCALAPPDATA%\ZeroSlope`) |
+| `memoria.py` | no | `documento(proyecto, resultado, figs, opciones)` arma el `.tex` (puro, no recalcula); `generar(proyecto, resultado, ruta_pdf, figs, opciones, compilar)` escribe `<nombre>_archivos/` y compila con Tectonic; `OpcionesMemoria(nivel, incluir_mapa, incluir_dovelas)`; `veredicto()` (CUMPLE solo si los 2 métodos cumplen en las 2 condiciones); `tx()` escapa y `sub()` pone subíndices; `compilar_tex()` lanza `RuntimeError` con el final del registro |
+| `gui/figuras.py` | sí | `generar_figuras(proyecto, resultado, carpeta, opciones)`: PNG con los lienzos de la interfaz (1100 x 600, escala 2, sin marca de agua): `modelo`, `critico_<cond>_<metodo>` y `mapa_<cond>_<metodo>` |
+| `gui/pestana_memoria.py` | sí | pestaña Memoria: datos del documento (`proyecto.datos`: código, número, revisión, plano, título, registro, revisor), nivel y casillas, **Generar memoria** (figuras en el hilo de la interfaz, compilación en un `QThread`) |
+
+`proyecto.poner_dato(clave, valor)` edita los textos del proyecto. Editar solo `datos` ya no invalida el resultado.
+`tests/casos_memoria.py` da proyectos y resultados de ejemplo (un solo cálculo por sesión).
 
 ## Mapa del motor (`taludes/motor/`)
 | Archivo | Contenido |
@@ -180,8 +193,10 @@ Yamagami-Ueta, con los valores de Slide2).
   - con muchos vértices salen más de n dovelas, porque se corta en cada vértice para que las áreas sean exactas;
   - los círculos con "Bishop sin solución" se cuentan como válidos y como descartados a la vez;
   - si la base cae justo sobre un contacto, toma el material de arriba; falta documentarlo.
-- **Memoria (fase 7):** decir el criterio de cargas (servicio), la variante de Fellenius, el recorte del agua y el kh
-  de la CE.020 como criterio del ingeniero.
+- **Memoria (fase 7, menores):**
+  - la caché de Tectonic incluida y el empaquetado quedan para la fase 9;
+  - en el modo "resumido" la tabla de dovelas se reduce a los totales;
+  - las figuras del círculo crítico muestran también el círculo completo y el centro, por lo que el talud sale pequeño.
 
 ## Trampas del entorno
 - **Git Bash:** `cd` no persiste entre llamadas; usar rutas absolutas.
