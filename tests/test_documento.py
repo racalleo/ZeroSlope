@@ -253,3 +253,16 @@ def test_resultado_se_invalida_al_crear_nuevo_y_abrir(tmp_path):
     d.poner_resultado("R")
     d.nuevo()
     assert d.resultado is None
+
+
+def test_resultado_desactualizado_distingue_invalidado_de_inexistente():
+    d = doc()
+    assert d.resultado is None and not d.resultado_desactualizado
+    d.poner_resultado("R")
+    assert not d.resultado_desactualizado
+    d.editar("Mover punto", lambda p: p.mover_punto(SUP, 1, 10.0, 12.0))
+    assert d.resultado is None and d.resultado_desactualizado
+    d.poner_resultado("R")
+    assert not d.resultado_desactualizado
+    d.nuevo()
+    assert not d.resultado_desactualizado

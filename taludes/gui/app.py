@@ -50,6 +50,7 @@ class App(QMainWindow):
         from .pestana_analisis import PestanaAnalisis
         from .pestana_materiales import PestanaMateriales
         from .pestana_proyecto import PestanaProyecto
+        from .pestana_resultados import PestanaResultados
         from .pestana_sismo import PestanaSismo
         self.pestana_proyecto = PestanaProyecto(self.documento, self.mensaje)
         self.pestana_geometria = PestanaGeometria(self.documento, self.mensaje)
@@ -57,11 +58,14 @@ class App(QMainWindow):
         self.pestana_sismo = PestanaSismo(self.documento, self.mensaje)
         self.pestana_analisis = PestanaAnalisis(self.documento, self.mensaje)
         self.pestana_analisis.al_calculo_cambia = self._calculo_cambia
+        self.pestana_resultados = PestanaResultados(self.documento, self.mensaje)
+        self.pestana_analisis.al_resultado = lambda: self.pestanas.setCurrentWidget(self.pestana_resultados)
         self.pestanas.addTab(self.pestana_proyecto, "Proyecto")
         self.pestanas.addTab(self.pestana_geometria, "Geometría")
         self.pestanas.addTab(self.pestana_materiales, "Materiales")
         self.pestanas.addTab(self.pestana_sismo, "Sismo")
         self.pestanas.addTab(self.pestana_analisis, "Análisis")
+        self.pestanas.addTab(self.pestana_resultados, "Resultados")
 
     def _calculo_cambia(self, activo: bool):
         """Mientras corre el cálculo solo se puede estar en Análisis y no se edita el proyecto."""

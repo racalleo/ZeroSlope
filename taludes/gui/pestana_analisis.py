@@ -48,6 +48,7 @@ class PestanaAnalisis(QWidget):
         self.mensaje = mensaje
         self._refrescando = False
         self._trabajo: Trabajo | None = None
+        self._saltar = False
         self._enviado = None                                  # copia del proyecto que se está calculando
         self.al_resultado = None                              # () al terminar un cálculo útil (salta a Resultados)
         self.al_calculo_cambia = None                         # (bool) al empezar y terminar un cálculo
@@ -425,8 +426,7 @@ class PestanaAnalisis(QWidget):
             return
         self.documento.poner_resultado(resultado)
         self._mostrar_estado("Cálculo terminado.", "ok")
-        if self.al_resultado:
-            self.al_resultado()
+        self._saltar = True                                     # se salta a Resultados al reactivar las pestañas
 
     def _al_fallar(self, mensaje: str):
         self._mostrar_estado(mensaje, "error")
@@ -437,6 +437,9 @@ class PestanaAnalisis(QWidget):
         self._enviado = None
         self.barra.hide()
         self._bloquear(False)
+        if self._saltar and self.al_resultado:
+            self.al_resultado()
+        self._saltar = False
 
     def esperar_fin(self, ms: int = 30000) -> bool:
         """Cancela un cálculo en curso y espera a que termine el hilo (al cerrar la ventana)."""

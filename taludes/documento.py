@@ -20,6 +20,7 @@ class Documento:
         self._fusionable = False                            # la última operación fue editar(..., fusionar=True)
         self._observadores: list[Callable[[], None]] = []
         self.resultado = None          # ResultadoCalculo vigente; no se guarda en el archivo y se invalida al editar
+        self.resultado_desactualizado = False      # había un resultado y un cambio lo invalidó
 
     # ------------------------------------------------------------------ observadores
     def suscribir(self, fn: Callable[[], None]) -> Callable[[], None]:
@@ -60,13 +61,19 @@ class Documento:
         self._fusionable = fusionar
         self._rehacer.clear()
         self.modificado = True
-        self.resultado = None
+        self._invalidar_resultado()
         self._notificar()
 
     def poner_resultado(self, resultado) -> None:
         """Asigna el resultado del cálculo (o None) y avisa a los observadores; no marca el documento como modificado."""
         self.resultado = resultado
+        self.resultado_desactualizado = False
         self._notificar()
+
+    def _invalidar_resultado(self) -> None:
+        if self.resultado is not None:
+            self.resultado_desactualizado = True
+        self.resultado = None
 
     def cortar_fusion(self) -> None:
         """Termina un arrastre: la próxima edición fusionable abre un paso nuevo de deshacer."""
@@ -80,7 +87,7 @@ class Documento:
         self._poner(anterior)
         self._fusionable = False
         self.modificado = True
-        self.resultado = None
+        self._invalidar_resultado()
         self._notificar()
         return True
 
@@ -92,7 +99,7 @@ class Documento:
         self._poner(posterior)
         self._fusionable = False
         self.modificado = True
-        self.resultado = None
+        self._invalidar_resultado()
         self._notificar()
         return True
 
@@ -121,6 +128,7 @@ class Documento:
         self._rehacer.clear()
         self._fusionable = False
         self.resultado = None
+        self.resultado_desactualizado = False
         self._notificar()
 
     def nuevo(self) -> None:

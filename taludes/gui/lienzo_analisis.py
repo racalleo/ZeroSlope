@@ -15,7 +15,35 @@ COLOR_TANGENCIA = "#7a7a7a"
 COLOR_CIRCULO = "#b03a2e"
 
 
-class LienzoAnalisis(LienzoModelo):
+class LienzoPerezoso(LienzoModelo):
+    """Lienzo del modelo que no se dibuja mientras su pestaña está oculta: se dibuja al mostrarla (las ediciones de
+    otras pestañas son muchas y estos dibujos son los más costosos)."""
+
+    def redibujar(self, forzar: bool = False):
+        if not forzar and not self.isVisibleTo(self.window()):
+            self._sucio = True
+            return
+        self._sucio = False
+        super().redibujar()
+
+    def exportar_png(self, ruta: str, escala: float = 2.5, marca_agua: bool = False) -> str:
+        self.redibujar(forzar=True)
+        return super().exportar_png(ruta, escala, marca_agua)
+
+    def showEvent(self, e):  # noqa: N802
+        super().showEvent(e)
+        if getattr(self, "_sucio", False):
+            self.redibujar()
+
+    def leyenda(self, texto: str, color: str, fondo: str, x: float = 10.0, y: float = 10.0):
+        """Recuadro de texto en la esquina superior izquierda del lienzo."""
+        item = {"c": [x + 7, y + 4], "text": texto, "font": ("Segoe UI", 9, "bold"), "anchor": "nw"}
+        caja = self._caja_texto(item)
+        self.create_rectangle(x, y, x + caja.width() + 14, y + caja.height() + 8, fill=fondo, outline=color)
+        self.create_text(x + 7, y + 4, text=texto, anchor="nw", fill=color, font=("Segoe UI", 9, "bold"))
+
+
+class LienzoAnalisis(LienzoPerezoso):
     """Edita `analisis` del proyecto con el mouse. Esquinas: cambian el tamaño de la grilla; dentro: la mueven.
     En modo círculo: el centro se arrastra y el asa de la derecha cambia el radio."""
 
@@ -30,21 +58,6 @@ class LienzoAnalisis(LienzoModelo):
         self.bind("<ButtonRelease-1>", self._soltar)
         self.bind("<Motion>", self._mover_cursor)
         self.bind("<Leave>", lambda _e: self.al_coordenadas and self.al_coordenadas(None, None))
-
-    # ------------------------------------------------------------------ redibujo perezoso
-    def redibujar(self):
-        """No se dibuja mientras la pestaña está oculta: se hace al mostrarla (las ediciones de otras pestañas
-        son muchas y este dibujo es el más costoso)."""
-        if not self.isVisibleTo(self.window()):
-            self._sucio = True
-            return
-        self._sucio = False
-        super().redibujar()
-
-    def showEvent(self, e):  # noqa: N802
-        super().showEvent(e)
-        if getattr(self, "_sucio", False):
-            self.redibujar()
 
     @property
     def paso(self) -> float:
