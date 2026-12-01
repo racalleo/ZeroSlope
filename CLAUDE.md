@@ -59,14 +59,15 @@ marca y forma de trabajo.
 
 ## Ejecutar
 ```
-python main.py                            # abre el programa (ventana con Proyecto, Geometría y Materiales)
-python -m pytest -q                       # 311 pruebas (~1 min)
+python main.py                            # abre el programa (Proyecto, Geometría, Materiales, Sismo, Análisis, Resultados)
+python -m pytest -q                       # 407 pruebas (~40 s a 2.5 min según la máquina)
 python docs/fuentes/validacion_fase1.py   # Maple y PUCE con dovelas dadas -> docs/validacion/fase1.md
 python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Slide2 -> fase2.md (~2 min)
 python docs/fuentes/dibujo_fase2.py       # PNG del modelo, el círculo y las dovelas (~2 min)
 python docs/fuentes/validacion_fase3.py   # búsqueda frente a Slide2 y rendimiento -> fase3.md (~30 s)
 python docs/fuentes/dibujo_fase3.py       # mapas de FS y círculo crítico -> fase3_*.png
 python docs/fuentes/captura_fase5.py      # capturas de la interfaz -> docs/validacion/fase5_*.png
+python docs/fuentes/captura_fase6.py      # capturas con el ejemplo calculado -> docs/validacion/fase6_*.png (~10 s)
 ```
 Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fuentes/`.
 
@@ -78,8 +79,8 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | 3 | Búsqueda del círculo crítico | **Aprobada (30/11/2026)**, diferencia máxima 0.70 % frente a Slide2, búsqueda completa ~2 s |
 | 4 | Normas: NEC, NSR-10, CE.020, Personalizada (`taludes/motor/normas/`) | **Aprobada (30/11/2026)**, unida a `main` (revisada por Opus y corregida) |
 | 5 | Interfaz: ventana, Proyecto, Geometría (dibujo + tabla), Materiales | **Aprobada (30/11/2026)**, unida a `main` |
-| 6 | Interfaz: Sismo, Análisis, Resultados | Pendiente: **siguiente** |
-| 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | Pendiente |
+| 6 | Interfaz: Sismo, Análisis, Resultados | **Aprobada (30/11/2026)**, unida a `main` |
+| 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | Pendiente: **siguiente** |
 | 8 | PDFs de validación + autoprueba | Pendiente |
 | 9 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente |
 | 10 | Licencias, activación, protección, firma | Aplazable |
@@ -107,6 +108,22 @@ trampas del entorno Qt están en el CLAUDE.md de ZeroBeam: modo oscuro de Window
 
 Toda edición pasa por `documento.editar(descripcion, fn, fusionar=False)`: si `fn` lanza, el proyecto se restaura.
 Los widgets se refrescan con un indicador `_refrescando` para no entrar en bucle.
+
+## Mapa de la interfaz, fase 6 (`taludes/`)
+| Archivo | Qt | Contenido |
+|---|---|---|
+| `calculo.py` | no | `configurar(proyecto)` valida y arma la `Configuracion`; `ejecutar(proyecto, progreso)` hace la pasada estática (kh = 0) y la pseudo-estática y devuelve `ResultadoCalculo` (`estatico` y `pseudoestatico` son `ResultadoCondicion`, con `verificacion_bishop` y `verificacion_fellenius`); `grilla_efectiva()`; `datos_de_norma()` convierte los textos a número |
+| `formato.py` | no | `fs_texto` (3 decimales; >= 100 es "> 100 (sin mecanismo de falla)"; None es "sin resultado"), `num`, `kh_texto`, `margen_texto`, `estado_color`, `a_numero` |
+| `proyecto.py` | no | datos nuevos `sismo` ({"datos", "kv"}) y `analisis` (modo, círculo, grilla, tangencias, dovelas, variante, filtros, refinar); `poner_sismo_dato`, `poner_kv`, `poner_analisis`, `poner_norma` y `poner_pais` (cambiar la norma vacía `sismo["datos"]`) |
+| `documento.py` | no | `resultado` (no se guarda; se invalida con editar, deshacer, rehacer, nuevo y abrir), `poner_resultado()` y `resultado_desactualizado` |
+| `gui/trabajo.py` | sí | `Trabajo`: cálculo en un `QThread` con señales `progreso`, `terminado`, `fallo` y `cancelar()`; el hilo trabaja con una copia del proyecto y nunca toca widgets |
+| `gui/pestana_sismo.py` | sí | campos generados desde `norma.campos()`, kv, kh con la tabla de pasos y citas, y FS mínimos |
+| `gui/pestana_analisis.py`, `lienzo_analisis.py` | sí | modo, grilla, tangencias, círculo definido y opciones; la grilla y el círculo se arrastran en el dibujo; Calcular, Cancelar y barra de avance |
+| `gui/pestana_resultados.py`, `lienzo_resultados.py` | sí | Resumen (4 filas con estado y avisos), Círculo crítico (con Guardar imagen), Dovelas y Mapa de FS (solo en modo búsqueda) |
+
+Mientras corre un cálculo las demás pestañas y Deshacer, Rehacer, Nuevo y Abrir quedan bloqueados. Un cálculo cancelado no
+guarda resultados. Cerrar la ventana lo cancela. Los lienzos de Análisis y Resultados no se dibujan mientras su pestaña está
+oculta (`LienzoPerezoso`).
 
 ## Mapa del motor (`taludes/motor/`)
 | Archivo | Contenido |
@@ -153,11 +170,10 @@ Yamagami-Ueta, con los valores de Slide2).
 - **Personalizada:** el usuario define kh y los FS mínimos, sin valores por defecto.
 
 ## Pendientes conocidos
-- **Fase 6 (interfaz):**
-  - regla de "sin mecanismo de falla" para terreno plano, que da un FS ≈ 1e15;
-  - convertir los textos numéricos antes de pasarlos a las normas;
-  - mostrar el mínimo de la relación K_ST/a_max según el material elegido;
-  - redondear los valores al mostrarlos.
+- **Interfaz (menores):**
+  - mapa de círculos con FS menor que el mínimo (fuera de alcance de la fase 6);
+  - círculos definidos por un punto de paso en la interfaz (el motor ya tiene `circulo_por_punto`);
+  - la tabla de dovelas lleva los totales como última fila (hay que desplazarse para verlos).
 - **Normas:** la ayuda de kh desde la Z de la E.030 (Perú) está aplazada hasta verificar esa norma.
 - **Motor (menores):**
   - con muchos vértices salen más de n dovelas, porque se corta en cada vértice para que las áreas sean exactas;

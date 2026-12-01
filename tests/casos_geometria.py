@@ -38,3 +38,16 @@ YAMAGAMI = {
     "yamagami_bishop": 1.348,
     "yamagami_ordinario": 1.282,
 }
+
+
+def proyecto_desde_modelo(modelo: Modelo, **campos):
+    """Proyecto equivalente a un `Modelo` del motor (un material por estrato; las unidades no se convierten)."""
+    from taludes.proyecto import MaterialDatos, Proyecto
+    mats = [MaterialDatos(m.nombre, m.gamma_nat, m.gamma_sat, m.c, m.phi) for m in modelo.materiales]
+    return Proyecto(
+        superficie=[list(p) for p in modelo.superficie.puntos],
+        contactos=[[list(p) for p in c.puntos] for c in modelo.contactos],
+        nivel_freatico=([list(p) for p in modelo.nivel_freatico.puntos] if modelo.nivel_freatico is not None
+                        else None),
+        y_fondo=modelo.y_fondo, materiales=mats, asignacion=list(range(len(mats))), gamma_w=modelo.gamma_w,
+        **campos)

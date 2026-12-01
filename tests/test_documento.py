@@ -195,3 +195,74 @@ def test_cortar_fusion_separa_arrastres():
     while d.deshacer():
         n += 1
     assert n == 2
+
+
+# ------------------------------------------------------------------ resultado (fase 6)
+def _con_resultado():
+    d = doc()
+    avisos = []
+    d.suscribir(lambda: avisos.append(1))
+    d.poner_resultado("R")
+    return d, avisos
+
+
+def test_poner_resultado_asigna_notifica_y_no_marca_modificado():
+    d, avisos = _con_resultado()
+    assert d.resultado == "R" and len(avisos) == 1 and not d.modificado
+
+
+def test_resultado_se_invalida_al_editar():
+    d, avisos = _con_resultado()
+    d.editar("Mover punto", lambda p: p.mover_punto(SUP, 1, 10.0, 12.0))
+    assert d.resultado is None and len(avisos) == 2
+
+
+def test_editar_sin_cambios_no_invalida():
+    d, _ = _con_resultado()
+    d.editar("Nada", lambda p: None)
+    assert d.resultado == "R"
+
+
+def test_editar_que_lanza_no_invalida():
+    d, _ = _con_resultado()
+    with pytest.raises(ValueError):
+        d.editar("Mal", lambda p: p.borrar_punto(SUP, 0))
+    assert d.resultado == "R"
+
+
+def test_resultado_se_invalida_al_deshacer_y_rehacer():
+    d = doc()
+    d.editar("Mover punto", lambda p: p.mover_punto(SUP, 1, 10.0, 12.0))
+    d.poner_resultado("R")
+    d.deshacer()
+    assert d.resultado is None
+    d.poner_resultado("R")
+    d.rehacer()
+    assert d.resultado is None
+
+
+def test_resultado_se_invalida_al_crear_nuevo_y_abrir(tmp_path):
+    d = doc()
+    ruta = str(tmp_path / "a.talud")
+    d.guardar(ruta)
+    d.poner_resultado("R")
+    d.guardar()                                   # guardar no invalida
+    assert d.resultado == "R"
+    d.abrir(ruta)
+    assert d.resultado is None
+    d.poner_resultado("R")
+    d.nuevo()
+    assert d.resultado is None
+
+
+def test_resultado_desactualizado_distingue_invalidado_de_inexistente():
+    d = doc()
+    assert d.resultado is None and not d.resultado_desactualizado
+    d.poner_resultado("R")
+    assert not d.resultado_desactualizado
+    d.editar("Mover punto", lambda p: p.mover_punto(SUP, 1, 10.0, 12.0))
+    assert d.resultado is None and d.resultado_desactualizado
+    d.poner_resultado("R")
+    assert not d.resultado_desactualizado
+    d.nuevo()
+    assert not d.resultado_desactualizado
