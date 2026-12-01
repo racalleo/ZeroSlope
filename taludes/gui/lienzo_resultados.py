@@ -11,7 +11,6 @@ from .lienzo_talud import FUENTE
 
 COLOR_ARCO = "#b03a2e"
 COLOR_MASA = "#e6a79f"
-COLOR_DOVELA = "#7a4a44"
 # Escala del mapa: del FS más bajo (rojo) al más alto del rango (verde); más oscura que el verde de marca para que
 # se vea sobre fondo blanco
 ESCALA = ((0.0, (192, 57, 43)), (0.5, (230, 176, 0)), (1.0, (39, 150, 80)))
@@ -82,7 +81,7 @@ class LienzoCirculoCritico(LienzoPerezoso):
         for xb in d.bordes:
             x_a, y_a = self._a_px(xb, s.y_en(xb))
             x_b, y_b = self._a_px(xb, _y_arco(c, xb))
-            self.create_line(x_a, y_a, x_b, y_b, fill=COLOR_DOVELA, width=0.9)
+            self.create_line(x_a, y_a, x_b, y_b, fill="#000000", width=0.9, dash=(4, 3))
         self.create_line(*[v for x in arco_x for v in self._a_px(x, _y_arco(c, x))], fill=COLOR_ARCO, width=2.6)
         self.create_line(cx, cy, *self._a_px(xs, _y_arco(c, xs)), fill=COLOR_ARCO, width=1, dash=(5, 4))
         self.create_oval(cx - 4, cy - 4, cx + 4, cy + 4, fill=estilo.VERDE, outline=estilo.VERDE_OSC, width=1.4)

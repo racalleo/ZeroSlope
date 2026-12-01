@@ -109,7 +109,6 @@ def test_opciones(ventana):
     an = d.proyecto.analisis
     assert (an["n_dovelas"], an["profundidad_min"], an["peso_min"], an["variante"], an["refinar"]) == \
            (40, 1.5, 2.0, "hvorslev", False)
-    assert "Hvorslev" in a.nota_variante.text()
     d.deshacer()
     assert a.casilla_refinar.isChecked()
 

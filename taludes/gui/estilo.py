@@ -161,6 +161,13 @@ def fila(*widgets, estirar: bool = False) -> QWidget:
     return w
 
 
+def etiqueta(html: str) -> QLabel:
+    """Etiqueta con texto enriquecido (subíndices con <sub>)."""
+    lbl = QLabel(html)
+    lbl.setTextFormat(Qt.TextFormat.RichText)
+    return lbl
+
+
 def nota(texto: str) -> QLabel:
     lbl = QLabel(texto)
     lbl.setWordWrap(len(texto) > 14)  # las unidades cortas (kgf/cm²) no se parten

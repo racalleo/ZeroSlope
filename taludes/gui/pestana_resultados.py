@@ -122,9 +122,6 @@ class PestanaResultados(QWidget):
         self.boton_imagen_circulo.clicked.connect(lambda: self._guardar_imagen(self.lienzo_circulo,
                                                                               "circulo_critico.png"))
         fila.addWidget(self.boton_imagen_circulo)
-        n = estilo.nota("Rueda del mouse: zoom. Botón central: desplazar.")
-        n.setWordWrap(False)
-        fila.addWidget(n)
         fila.addStretch(1)
         lay.addLayout(fila)
         self.subpestanas.addTab(w, "Círculo crítico")
