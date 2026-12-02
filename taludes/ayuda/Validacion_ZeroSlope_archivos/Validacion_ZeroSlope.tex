@@ -239,11 +239,11 @@ Búsqueda: {\ttfamily\small grilla\_\allowbreak{}propuesta} (15 x 15 centros, 15
 \textbf{Caso} & \textbf{Método} & \textbf{FS Slide2} & \textbf{FS programa} & \textbf{Diferencia (\%)} & \textbf{FS barrido fase 2} & \textbf{Centro y radio} & \textbf{Tiempo (s)} \\
 \midrule\endhead
 \bottomrule\endfoot
-ACADS 1(a) & Bishop simplificado & 0.987 & 0.994 & +0.70 & 0.986 & (31.5; 48.6), R = 23.5 & 1.0 \\
+ACADS 1(a) & Bishop simplificado & 0.987 & 0.994 & +0.70 & 0.986 & (31.5; 48.6), R = 23.5 & 1.1 \\
 ACADS 1(c) & Bishop simplificado & 1.405 & 1.403 & -0.12 & 1.405 & (34.5; 42.6), R = 18.3 & 2.0 \\
 ACADS 1(d) & Bishop simplificado & 1.015 & 1.016 & +0.13 & 1.015 & (35.5; 50.5), R = 26.4 & 2.1 \\
-Yamagami-Ueta & Bishop simplificado & 1.344 & 1.345 & +0.08 & 1.350 & (8.5; 14.0), R = 9.7 & 1.0 \\
-Yamagami-Ueta & Ordinario (Fellenius clásica) & 1.278 & 1.277 & -0.07 & 1.279 & (8.7; 13.0), R = 9.4 & 1.0 \\
+Yamagami-Ueta & Bishop simplificado & 1.344 & 1.345 & +0.08 & 1.350 & (8.5; 14.0), R = 9.7 & 0.9 \\
+Yamagami-Ueta & Ordinario (Fellenius clásica) & 1.278 & 1.277 & -0.07 & 1.279 & (8.7; 13.0), R = 9.4 & 0.9 \\
 \end{longtable}
 \endgroup
 
@@ -316,7 +316,7 @@ Camino: {\ttfamily\small Proyecto} y {\ttfamily\small calculo.\allowbreak{}ejecu
 \midrule\endhead
 \bottomrule\endfoot
 ACADS 1(a) & Estático & Bishop simplificado & 0.987 & 0.994 & +0.70 & 0.994 & +0.00 & (31.5; 48.6), R = 23.5 & 2.1 \\
-ACADS 1(c) & Estático & Bishop simplificado & 1.405 & 1.403 & -0.12 & 1.403 & +0.00 & (34.5; 42.6), R = 18.3 & 4.1 \\
+ACADS 1(c) & Estático & Bishop simplificado & 1.405 & 1.403 & -0.12 & 1.403 & +0.00 & (34.5; 42.6), R = 18.3 & 4.2 \\
 ACADS 1(d) & Pseudo-estático (kh = 0.15) & Bishop simplificado & 1.015 & 1.016 & +0.13 & 1.016 & +0.00 & (35.5; 50.5), R = 26.4 & 4.1 \\
 Yamagami-Ueta & Estático & Bishop simplificado & 1.344 & 1.345 & +0.08 & 1.345 & +0.00 & (8.5; 14.0), R = 9.7 & 1.9 \\
 Yamagami-Ueta & Estático & Ordinario (Fellenius clásica) & 1.278 & 1.277 & -0.07 & 1.277 & +0.00 & (8.7; 13.0), R = 9.4 & 1.9 \\
@@ -331,7 +331,7 @@ Diferencia máxima frente a Slide2: 0.70 \%. Diferencia máxima frente a la bús
 
 \section{Pruebas automáticas}
 
-La suite del programa tiene \textbf{521 pruebas} y todas pasan ({\ttfamily\small python -m pytest -q}). Distribución por área:
+La suite del programa tiene \textbf{533 pruebas} y todas pasan ({\ttfamily\small python -m pytest -q}). Distribución por área:
 
 
 \begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
@@ -349,9 +349,9 @@ Búsqueda del círculo crítico & 21 \\
 Normas & 55 \\
 Capa de cálculo y formato & 22 \\
 Memoria PDF y figuras & 83 \\
-Validación, ayuda y autoprueba & 22 \\
+Validación, ayuda y autoprueba & 34 \\
 Interfaz y proyecto & 212 \\
-Total & 521 \\
+Total & 533 \\
 \end{longtable}
 \endgroup
 

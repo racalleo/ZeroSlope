@@ -10,11 +10,11 @@ Búsqueda: `grilla_propuesta` (15 x 15 centros, 15 niveles de tangencia) más re
 
 | Caso | Método | FS Slide2 | FS programa | Diferencia (%) | FS barrido fase 2 | Centro y radio | Tiempo (s) |
 |---|---|---|---|---|---|---|---|
-| ACADS 1(a) | Bishop simplificado | 0.987 | 0.994 | +0.70 | 0.986 | (31.5; 48.6), R = 23.5 | 1.0 |
+| ACADS 1(a) | Bishop simplificado | 0.987 | 0.994 | +0.70 | 0.986 | (31.5; 48.6), R = 23.5 | 1.1 |
 | ACADS 1(c) | Bishop simplificado | 1.405 | 1.403 | -0.12 | 1.405 | (34.5; 42.6), R = 18.3 | 2.0 |
 | ACADS 1(d) | Bishop simplificado | 1.015 | 1.016 | +0.13 | 1.015 | (35.5; 50.5), R = 26.4 | 2.1 |
-| Yamagami-Ueta | Bishop simplificado | 1.344 | 1.345 | +0.08 | 1.350 | (8.5; 14.0), R = 9.7 | 1.0 |
-| Yamagami-Ueta | Ordinario (Fellenius clásica) | 1.278 | 1.277 | -0.07 | 1.279 | (8.7; 13.0), R = 9.4 | 1.0 |
+| Yamagami-Ueta | Bishop simplificado | 1.344 | 1.345 | +0.08 | 1.350 | (8.5; 14.0), R = 9.7 | 0.9 |
+| Yamagami-Ueta | Ordinario (Fellenius clásica) | 1.278 | 1.277 | -0.07 | 1.279 | (8.7; 13.0), R = 9.4 | 0.9 |
 
 ## Fellenius sin referencia de Slide2
 
