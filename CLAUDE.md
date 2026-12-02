@@ -82,7 +82,7 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | 4 | Normas: NEC, NSR-10, CE.020, Personalizada (`taludes/motor/normas/`) | **Aprobada (30/11/2026)**, unida a `main` (revisada por Opus y corregida) |
 | 5 | Interfaz: ventana, Proyecto, Geometría (dibujo + tabla), Materiales | **Aprobada (30/11/2026)**, unida a `main` |
 | 6 | Interfaz: Sismo, Análisis, Resultados | **Aprobada (30/11/2026)**, unida a `main` |
-| 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | **Lista para revisión del autor**, en la rama `fase7-memoria`. Falta que el autor la apruebe y unirla a `main` |
+| 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | **Aprobada (01/12/2026)**, unida a `main` |
 | 8 | PDFs de validación + autoprueba | Pendiente: **siguiente** |
 | 9 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente |
 | 10 | Licencias, activación, protección, firma | Aplazable |
