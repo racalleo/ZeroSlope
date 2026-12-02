@@ -9,7 +9,7 @@ from PySide6.QtCore import QTimer, Qt
 from PySide6.QtGui import QAction, QFont, QKeySequence
 from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget, QWidget
 
-from .. import version
+from .. import ayuda as _ayuda, version
 from ..documento import Documento
 from ..proyecto import proyecto_ejemplo
 from . import estilo, marca
@@ -111,7 +111,24 @@ class App(QMainWindow):
         self.accion_rehacer = self._accion(editar, "Rehacer", self.rehacer, "Ctrl+Y")
 
         ayuda = mb.addMenu("A&yuda")
+        # Se puede sustituir (en las pruebas) para no abrir el visor de PDF
+        self._abrir_archivo = lambda ruta: os.startfile(ruta)
+        self.acciones_ayuda = []
+        for titulo, nombre in _ayuda.DOCUMENTOS:
+            self.acciones_ayuda.append(self._accion(ayuda, titulo, lambda n=nombre: self.abrir_ayuda(n)))
+        ayuda.addSeparator()
         self._accion(ayuda, f"Acerca de {marca.PRODUCTO}...", lambda: marca.AcercaDe(self).exec())
+
+    def abrir_ayuda(self, nombre: str):
+        """Abre un PDF de la carpeta de ayuda; si falta, avisa en español."""
+        ruta = _ayuda.carpeta() / nombre
+        if not ruta.is_file():
+            mensajes.showerror("Ayuda", f"No se encontró el documento:\n{ruta}", self)
+            return
+        try:
+            self._abrir_archivo(str(ruta))
+        except OSError as e:
+            mensajes.showerror("Ayuda", f"No se pudo abrir el documento:\n{ruta}\n{e}", self)
 
     # ------------------------------------------------------------------ estado de la ventana
     def titulo(self) -> str:
