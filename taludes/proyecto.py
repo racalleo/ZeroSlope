@@ -19,7 +19,9 @@ from .motor.normas import NORMAS
 
 FORMATO = 1
 SEP_X = 0.01                      # separación mínima en x entre vértices vecinos (m)
-CLAVES_DATOS = ("proyecto", "ubicacion", "cliente", "calculista", "fecha", "notas")
+CLAVES_DATOS = ("proyecto", "ubicacion", "cliente", "calculista", "fecha", "notas",
+                # datos del documento de la memoria (se editan en la pestaña Memoria)
+                "codigo", "titulo_calculista", "registro", "revisor", "numero_memoria", "revision", "plano")
 NORMAS_POR_PAIS = {"Ecuador": ["NEC", "Personalizada"],
                    "Colombia": ["NSR-10", "Personalizada"],
                    "Perú": ["CE.020", "Personalizada"],
@@ -496,6 +498,13 @@ class Proyecto:
         if not g > 0:
             raise ValueError("gamma_w debe ser mayor que 0")
         self.gamma_w = float(g)
+
+    @_atomica
+    def poner_dato(self, clave: str, valor) -> None:
+        """Pone un dato general del proyecto o del documento (texto); rechaza claves desconocidas."""
+        if clave not in CLAVES_DATOS:
+            raise ValueError(f"dato desconocido: {clave!r}")
+        self.datos[clave] = str(valor)
 
     # ------------------------------------------------------------------ norma, sismo y análisis
     @_atomica

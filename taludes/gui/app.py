@@ -51,6 +51,7 @@ class App(QMainWindow):
         from .pestana_analisis import PestanaAnalisis
         from .pestana_materiales import PestanaMateriales
         from .dialogo_proyecto import DialogoProyecto
+        from .pestana_memoria import PestanaMemoria
         from .pestana_resultados import PestanaResultados
         from .pestana_sismo import PestanaSismo
         self.dialogo_proyecto = DialogoProyecto(self.documento, self.mensaje, self)
@@ -60,17 +61,22 @@ class App(QMainWindow):
         self.pestana_analisis = PestanaAnalisis(self.documento, self.mensaje)
         self.pestana_analisis.al_calculo_cambia = self._calculo_cambia
         self.pestana_resultados = PestanaResultados(self.documento, self.mensaje)
+        self.pestana_memoria = PestanaMemoria(self.documento, self.mensaje)
+        self.pestana_memoria.al_trabajo_cambia = lambda activo: self._calculo_cambia(activo, self.pestana_memoria)
         self.pestana_analisis.al_resultado = lambda: self.pestanas.setCurrentWidget(self.pestana_resultados)
         self.pestanas.addTab(self.pestana_geometria, "Geometría")
         self.pestanas.addTab(self.pestana_materiales, "Materiales")
         self.pestanas.addTab(self.pestana_sismo, "Sismo")
         self.pestanas.addTab(self.pestana_analisis, "Análisis")
         self.pestanas.addTab(self.pestana_resultados, "Resultados")
+        self.pestanas.addTab(self.pestana_memoria, "Memoria")
 
-    def _calculo_cambia(self, activo: bool):
-        """Mientras corre el cálculo solo se puede estar en Análisis y no se edita el proyecto."""
+    def _calculo_cambia(self, activo: bool, activa=None):
+        """Mientras corre el cálculo (o la generación de la memoria) solo se puede estar en la pestaña que lo lanzó
+        y no se edita el proyecto."""
+        activa = activa or self.pestana_analisis
         for i in range(self.pestanas.count()):
-            if self.pestanas.widget(i) is not self.pestana_analisis:
+            if self.pestanas.widget(i) is not activa:
                 self.pestanas.setTabEnabled(i, not activo)
         self._calculando = activo
         self.accion_datos.setEnabled(not activo)
@@ -188,6 +194,7 @@ class App(QMainWindow):
     def closeEvent(self, e):  # noqa: N802
         if self._continuar_sin_perder():
             self.pestana_analisis.esperar_fin()            # un cálculo en curso se cancela antes de cerrar
+            self.pestana_memoria.esperar_fin()
             e.accept()
         else:
             e.ignore()
