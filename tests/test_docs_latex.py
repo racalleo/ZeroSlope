@@ -21,9 +21,13 @@ def test_encabezados_y_desplazamiento():
 
 
 def test_escapes_de_caracteres_especiales():
-    t = inline("50 % & 5 $ # a_b {x}")
+    t = inline("50 % & 5 $ # a_ {x} `a_b`")
     for esperado in (r"\%", r"\&", r"\$", r"\#", r"\_", r"\{x\}"):
         assert esperado in t
+
+
+def test_subindices_en_texto_plano():
+    assert r"_{\mathrm{ST}}" in inline("K_ST/a_max")
 
 
 def test_simbolos_a_modo_matematico():

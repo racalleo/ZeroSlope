@@ -1,0 +1,509 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.92]
+\usepackage[spanish,es-tabla,es-noshorthands]{babel}
+\usepackage[a4paper,top=2.6cm,bottom=2.3cm,left=2.2cm,right=2.0cm,headheight=1.3cm,headsep=0.6cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[table]{xcolor}
+\usepackage{graphicx,float,array,booktabs,longtable,tabularx,enumitem,caption,lastpage,fancyhdr,titlesec,pifont}
+\usepackage[hidelinks]{hyperref}
+\definecolor{verde}{HTML}{08FE75}
+\definecolor{verdeosc}{HTML}{05B957}
+\definecolor{verdeclaro}{HTML}{E9FFF2}
+\definecolor{rojo}{HTML}{C0392B}
+\definecolor{rojoclaro}{HTML}{FDECEA}
+\definecolor{naranja}{HTML}{B9770E}
+\definecolor{gris}{HTML}{666666}
+\definecolor{grisclaro}{HTML}{F2F2F2}
+\newcommand{\ok}{\textcolor{verdeosc}{\ding{51}}}
+\newcommand{\mal}{\textcolor{rojo}{\ding{55}}}
+\newcommand{\aviso}{\textcolor{naranja}{\textbf{!}}}
+\newcommand{\info}{\textcolor{gris}{\textit{i}}}
+\newcommand{\cumple}{\colorbox{verde}{\textbf{CUMPLE}}}
+\newcommand{\nocumple}{\colorbox{rojo}{\textcolor{white}{\textbf{NO CUMPLE}}}}
+\newcommand{\inestable}{\colorbox{rojo}{\textcolor{white}{\textbf{INESTABLE}}}}
+\newenvironment{calculo}{\par\smallskip\noindent\begin{minipage}{\linewidth}\leftskip=1.2em\small\raggedright}{\end{minipage}\par\smallskip}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.15}
+\titleformat{\section}{\large\bfseries}{\colorbox{verde}{\makebox[1.6em]{\thesection}}}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\paragraph}[block]{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\paragraph}{0pt}{8pt}{3pt}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\includegraphics[height=0.85cm]{logo_cota_cero.png}}
+\fancyhead[R]{\small\textbf{Revisión normativa}\\\footnotesize Estabilidad de taludes}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\headrule}{{\color{verde}\hrule height 1.6pt}}
+\fancyfoot[L]{\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
+\fancyfoot[R]{\footnotesize\color{gris} Página \thepage\ de \pageref*{LastPage}}
+\hypersetup{pdftitle={Revisión normativa - Estabilidad de taludes},pdfauthor={COTA CERO INGENIERÍA}}
+\makeatletter\g@addto@macro\UrlBreaks{\do\-\do\.\do\_}\makeatother
+
+
+\begin{document}
+
+\begin{titlepage}\thispagestyle{empty}
+\noindent\includegraphics[width=8.5cm]{logo_cota_cero.png}\par\vspace{2cm}
+{\color{verde}\rule{\linewidth}{4pt}}\par\vspace{4mm}
+{\Huge\bfseries REVISIÓN NORMATIVA}\par\vspace{4mm}
+{\Large Valores y citas de cada norma tal como los usa el programa}\par\vspace{4mm}
+{\color{verde}\rule{\linewidth}{1.5pt}}\par\vspace{1cm}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.4cm}X@{}}
+\textbf{Programa} & ZeroSlope, versión 0.5.0 \\
+\textbf{Normas} & NEC (Ecuador), NSR-10 (Colombia), CE.020 (Perú) y Personalizada \\ \textbf{Fecha} & 01/12/2026 \\
+\end{tabularx}
+\vfill{\color{verde}\rule{\linewidth}{4pt}}\par
+{\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
+\end{titlepage}
+\setcounter{page}{2}
+\tableofcontents
+\newpage
+
+\section{Alcance y fuentes}
+
+Este documento resume los valores normativos que usa el programa y la cita de cada uno. Se genera a partir del propio código del programa, así que no puede discrepar de él. Cada valor se verificó en el texto oficial de la norma; las fechas y las direcciones aparecen en cada sección. Las citas indican la norma, el artículo o la tabla.
+
+
+El programa verifica el factor de seguridad de cada método contra el mínimo de la norma elegida, en condición estática y pseudo-estática (permanente y temporal). Un FS menor que 1.0 se rotula "inestable"; entre 1.0 y el mínimo, "no cumple".
+
+
+\newpage
+
+\section{NEC-SE-GC / NEC-SE-DS (Ecuador, 2015)}
+
+\textbf{País:} Ecuador.
+
+
+\textbf{Verificada en el texto oficial el 30/11/2026} (según las bases de cálculo del programa).
+
+
+\par Textos oficiales:\begin{itemize}[itemsep=1pt,topsep=2pt]\item \url{https://www.mit.gob.ec/wp-content/uploads/downloads/2026/03/4.-NEC-SE-GC-Geotecnia-y-Cimentaciones.pdf}\item \url{https://www.mit.gob.ec/wp-content/uploads/downloads/2026/03/2.-NEC-SE-DS-Peligro-Sismico-Diseno-sismorresistente.pdf}\end{itemize}
+
+\subsection{Datos que pide el programa}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.42cm}>{\raggedright\arraybackslash}p{1.76cm}>{\raggedright\arraybackslash}p{1.76cm}>{\raggedright\arraybackslash}p{2.77cm}>{\raggedright\arraybackslash}p{2.25cm}>{\raggedright\arraybackslash}p{4.16cm}@{}}
+\toprule
+\textbf{Campo} & \textbf{Tipo} & \textbf{Unidad} & \textbf{Valores o rango} & \textbf{Por defecto} & \textbf{Ayuda} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Campo} & \textbf{Tipo} & \textbf{Unidad} & \textbf{Valores o rango} & \textbf{Por defecto} & \textbf{Ayuda} \\
+\midrule\endhead
+\bottomrule\endfoot
+Zona sísmica & lista & - & I, II, III, IV, V, VI & VI & - \\
+Z de la zona VI & número & - & 0.5 a 1 & 0.5 & valor de la Tabla 19 para la población \\
+Perfil de suelo & lista & - & A, B, C, D, E, F & D & - \\
+\end{longtable}
+\endgroup
+
+\subsection{Tablas que usa}
+
+\textbf{Factor de zona Z} (NEC-SE-DS 2015, 3.1.1, Tabla 1 (zona VI, Z >= 0.50; valor por población en la Tabla 19)). La zona VI admite Z mayor o igual que 0.5; el programa pide el valor.
+
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.33cm}>{\centering\arraybackslash}p{2.33cm}>{\centering\arraybackslash}p{2.33cm}>{\centering\arraybackslash}p{1.86cm}>{\centering\arraybackslash}p{2.33cm}>{\centering\arraybackslash}p{1.86cm}>{\centering\arraybackslash}p{1.86cm}@{}}
+\toprule
+\textbf{Zona} & \textbf{I} & \textbf{II} & \textbf{III} & \textbf{IV} & \textbf{V} & \textbf{VI} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Zona} & \textbf{I} & \textbf{II} & \textbf{III} & \textbf{IV} & \textbf{V} & \textbf{VI} \\
+\midrule\endhead
+\bottomrule\endfoot
+Z & 0.15 & 0.25 & 0.3 & 0.35 & 0.4 & 0.5 \\
+\end{longtable}
+\endgroup
+
+\textbf{Coeficiente de sitio Fa} (NEC-SE-DS 2015, 3.2.2, Tabla 3). El perfil F requiere un estudio especial de respuesta de sitio y el programa no lo calcula.
+
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.08cm}>{\centering\arraybackslash}p{1.75cm}>{\centering\arraybackslash}p{1.75cm}>{\centering\arraybackslash}p{2.19cm}>{\centering\arraybackslash}p{2.19cm}>{\centering\arraybackslash}p{1.75cm}>{\centering\arraybackslash}p{2.19cm}@{}}
+\toprule
+\textbf{Perfil} & \textbf{I} & \textbf{II} & \textbf{III} & \textbf{IV} & \textbf{V} & \textbf{VI} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Perfil} & \textbf{I} & \textbf{II} & \textbf{III} & \textbf{IV} & \textbf{V} & \textbf{VI} \\
+\midrule\endhead
+\bottomrule\endfoot
+A & 0.9 & 0.9 & 0.9 & 0.9 & 0.9 & 0.9 \\
+B & 1 & 1 & 1 & 1 & 1 & 1 \\
+C & 1.4 & 1.3 & 1.25 & 1.23 & 1.2 & 1.18 \\
+D & 1.6 & 1.4 & 1.3 & 1.25 & 1.2 & 1.12 \\
+E & 1.8 & 1.4 & 1.25 & 1.1 & 1 & 0.85 \\
+\end{longtable}
+\endgroup
+
+\subsection{Coeficiente sísmico y factores de seguridad mínimos}
+
+kh se calcula como 0.6 veces la aceleración máxima a$_{\mathrm{max}}$ = Z$\cdot$Fa. En condición temporal se toma el 50 \% de kh.
+
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.93cm}>{\centering\arraybackslash}p{3.03cm}>{\centering\arraybackslash}p{4.73cm}>{\raggedright\arraybackslash}p{4.86cm}@{}}
+\toprule
+\textbf{Condición} & \textbf{FS mínimo estático} & \textbf{FS mínimo pseudo-estático} & \textbf{Cita} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Condición} & \textbf{FS mínimo estático} & \textbf{FS mínimo pseudo-estático} & \textbf{Cita} \\
+\midrule\endhead
+\bottomrule\endfoot
+Permanente & 1.50 & 1.05 & NEC-SE-GC 2015, Tabla 5, permanente o de larga duración (> 6 meses) \\
+Temporal & 1.30 & 1.00 & NEC-SE-GC 2015, Tabla 5, temporal o de corta duración (< 6 meses); NEC-SE-GC 2015, Tabla 4 (1.25); se adopta el más exigente \\
+\end{longtable}
+\endgroup
+
+\subsection{Ejemplo numérico}
+
+Entradas: zona = VI, z$_{\mathrm{vi}}$ = 0.5, perfil = D (valores por defecto del programa).
+
+
+\paragraph{Condición permanente}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.54cm}>{\raggedright\arraybackslash}p{5.08cm}>{\centering\arraybackslash}p{1.54cm}>{\raggedright\arraybackslash}p{4.40cm}@{}}
+\toprule
+\textbf{Paso} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Cita} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Paso} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Cita} \\
+\midrule\endhead
+\bottomrule\endfoot
+Factor de zona Z (zona VI) & Z & 0.5 & NEC-SE-DS 2015, 3.1.1, Tabla 1 (zona VI, Z >= 0.50; valor por población en la Tabla 19) \\
+Coeficiente de sitio Fa (perfil D) & Fa & 1.12 & NEC-SE-DS 2015, 3.2.2, Tabla 3 \\
+Aceleración máxima & a$_{\mathrm{max}}$ = Z$\cdot$Fa & 0.56 & NEC-SE-GC 2015, Tabla 4, nota (*) \\
+Coeficiente sísmico horizontal & kh = 0.6$\cdot$a$_{\mathrm{max}}$ & 0.336 & NEC-SE-GC 2015, Tabla 4, nota (*) \\
+\end{longtable}
+\endgroup
+
+\paragraph{Condición temporal}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.71cm}>{\raggedright\arraybackslash}p{5.00cm}>{\centering\arraybackslash}p{1.52cm}>{\raggedright\arraybackslash}p{4.31cm}@{}}
+\toprule
+\textbf{Paso} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Cita} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Paso} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Cita} \\
+\midrule\endhead
+\bottomrule\endfoot
+Factor de zona Z (zona VI) & Z & 0.5 & NEC-SE-DS 2015, 3.1.1, Tabla 1 (zona VI, Z >= 0.50; valor por población en la Tabla 19) \\
+Coeficiente de sitio Fa (perfil D) & Fa & 1.12 & NEC-SE-DS 2015, 3.2.2, Tabla 3 \\
+Aceleración máxima & a$_{\mathrm{max}}$ = Z$\cdot$Fa & 0.56 & NEC-SE-GC 2015, Tabla 4, nota (*) \\
+Coeficiente sísmico horizontal & kh = 0.6$\cdot$a$_{\mathrm{max}}$ & 0.336 & NEC-SE-GC 2015, Tabla 4, nota (*) \\
+Condición temporal: 50 \% del sismo de diseño & kh = 0.5$\cdot$kh & 0.168 & NEC-SE-GC 2015, Tabla 5, "50 \% de Diseño" \\
+\end{longtable}
+\endgroup
+
+\newpage
+
+\section{NSR-10 Títulos A y H (Colombia)}
+
+\textbf{País:} Colombia.
+
+
+\textbf{Verificada en el texto oficial el 28/11/2026} (según las bases de cálculo del programa).
+
+
+\par Textos oficiales:\begin{itemize}[itemsep=1pt,topsep=2pt]\item \url{https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/8titulo-h-nsr-100.pdf}\item \url{https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/titulo-a-nsr-100.pdf}\end{itemize}
+
+\subsection{Datos que pide el programa}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.77cm}>{\raggedright\arraybackslash}p{1.50cm}>{\raggedright\arraybackslash}p{1.50cm}>{\raggedright\arraybackslash}p{3.77cm}>{\raggedright\arraybackslash}p{1.81cm}>{\raggedright\arraybackslash}p{2.77cm}@{}}
+\toprule
+\textbf{Campo} & \textbf{Tipo} & \textbf{Unidad} & \textbf{Valores o rango} & \textbf{Por defecto} & \textbf{Ayuda} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Campo} & \textbf{Tipo} & \textbf{Unidad} & \textbf{Valores o rango} & \textbf{Por defecto} & \textbf{Ayuda} \\
+\midrule\endhead
+\bottomrule\endfoot
+Aceleración pico efectiva Aa & número & - & 0.05 a 0.5 & 0.25 & Apéndice A-4 o mapa A.2.3-2 \\
+Perfil de suelo & lista & - & A, B, C, D, E, F & D & - \\
+Grupo de uso & lista & - & I, II, III, IV & I & - \\
+Material (Tabla H.5.2-1) & lista & - & suelos, roca, amplificacion$_{\mathrm{1d}}$, amplificacion$_{\mathrm{2d}}$ & suelos & - \\
+Relación K$_{\mathrm{ST}}$/a$_{\mathrm{max}}$ & número & - & 0.5 a 1 & - & opcional; por defecto el mínimo de la fila del material elegido \\
+\end{longtable}
+\endgroup
+
+Opciones de \textbf{Material (Tabla H.5.2-1)}:
+
+
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item {\ttfamily\small suelos}: Suelos, enrocados y macizos rocosos muy fracturados (RQD < 50\%)
+\item {\ttfamily\small roca}: Macizos rocosos (RQD > 50\%)
+\item {\ttfamily\small amplificacion\_\allowbreak{}1d}: Todos los materiales térreos, con amplificación 1D en dos columnas
+\item {\ttfamily\small amplificacion\_\allowbreak{}2d}: Todos los materiales térreos, con amplificación 2D
+\end{itemize}
+
+\subsection{Tablas que usa}
+
+\textbf{Coeficiente de sitio Fa} (NSR-10 Título A, Tabla A.2.4-3 y A.2.4.5.5), con interpolación lineal para valores de Aa intermedios y el valor de la columna en los extremos.
+
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.70cm}>{\centering\arraybackslash}p{2.49cm}>{\centering\arraybackslash}p{2.49cm}>{\centering\arraybackslash}p{2.49cm}>{\centering\arraybackslash}p{2.49cm}>{\centering\arraybackslash}p{2.49cm}@{}}
+\toprule
+\textbf{Perfil} & \textbf{Aa = 0.1} & \textbf{Aa = 0.2} & \textbf{Aa = 0.3} & \textbf{Aa = 0.4} & \textbf{Aa = 0.5} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Perfil} & \textbf{Aa = 0.1} & \textbf{Aa = 0.2} & \textbf{Aa = 0.3} & \textbf{Aa = 0.4} & \textbf{Aa = 0.5} \\
+\midrule\endhead
+\bottomrule\endfoot
+A & 0.8 & 0.8 & 0.8 & 0.8 & 0.8 \\
+B & 1 & 1 & 1 & 1 & 1 \\
+C & 1.2 & 1.2 & 1.1 & 1 & 1 \\
+D & 1.6 & 1.4 & 1.2 & 1.1 & 1 \\
+E & 2.5 & 1.7 & 1.2 & 0.9 & 0.9 \\
+\end{longtable}
+\endgroup
+
+\textbf{Coeficiente de importancia I} (NSR-10 Título A, Tabla A.2.5-1).
+
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.24cm}>{\centering\arraybackslash}p{2.52cm}>{\centering\arraybackslash}p{2.52cm}>{\centering\arraybackslash}p{2.52cm}>{\centering\arraybackslash}p{2.52cm}@{}}
+\toprule
+\textbf{Grupo de uso} & \textbf{I} & \textbf{II} & \textbf{III} & \textbf{IV} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Grupo de uso} & \textbf{I} & \textbf{II} & \textbf{III} & \textbf{IV} \\
+\midrule\endhead
+\bottomrule\endfoot
+I & 1.00 & 1.10 & 1.25 & 1.50 \\
+\end{longtable}
+\endgroup
+
+\textbf{Relación K$_{\mathrm{ST}}$/a$_{\mathrm{max}}$ mínima} (NSR-10 Título H, Tabla H.5.2-1). El usuario puede ingresar una relación mayor.
+
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.26cm}>{\raggedright\arraybackslash}p{5.69cm}>{\centering\arraybackslash}p{5.81cm}@{}}
+\toprule
+\textbf{Clave} & \textbf{Material} & \textbf{K$_{\mathrm{ST}}$/a$_{\mathrm{max}}$} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Clave} & \textbf{Material} & \textbf{K$_{\mathrm{ST}}$/a$_{\mathrm{max}}$} \\
+\midrule\endhead
+\bottomrule\endfoot
+suelos & Suelos, enrocados y macizos rocosos muy fracturados (RQD < 50\%) & 0.80 \\
+roca & Macizos rocosos (RQD > 50\%) & 1.00 \\
+amplificacion$_{\mathrm{1d}}$ & Todos los materiales térreos, con amplificación 1D en dos columnas & 0.67 \\
+amplificacion$_{\mathrm{2d}}$ & Todos los materiales térreos, con amplificación 2D & 0.50 \\
+\end{longtable}
+\endgroup
+
+\subsection{Coeficiente sísmico y factores de seguridad mínimos}
+
+a$_{\mathrm{max}}$ = Aa$\cdot$Fa$\cdot$I (espectro de diseño en T = 0) y K$_{\mathrm{ST}}$ = (K$_{\mathrm{ST}}$/a$_{\mathrm{max}}$)$\cdot$a$_{\mathrm{max}}$. En condición temporal (construcción) se toma el 50 \% de K$_{\mathrm{ST}}$.
+
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.89cm}>{\centering\arraybackslash}p{2.95cm}>{\centering\arraybackslash}p{4.62cm}>{\raggedright\arraybackslash}p{5.09cm}@{}}
+\toprule
+\textbf{Condición} & \textbf{FS mínimo estático} & \textbf{FS mínimo pseudo-estático} & \textbf{Cita} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Condición} & \textbf{FS mínimo estático} & \textbf{FS mínimo pseudo-estático} & \textbf{Cita} \\
+\midrule\endhead
+\bottomrule\endfoot
+Permanente & 1.50 & 1.05 & NSR-10 Título H, Tabla H.2.4-1, diseño \\
+Temporal & 1.25 & 1.00 & NSR-10 Título H, Tabla H.2.4-1, construcción \\
+\end{longtable}
+\endgroup
+
+\subsection{Ejemplo numérico}
+
+Entradas: aa = 0.25, perfil = D, grupo$_{\mathrm{uso}}$ = I, material = suelos (valores por defecto del programa).
+
+
+\paragraph{Condición permanente}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.66cm}>{\raggedright\arraybackslash}p{5.82cm}>{\centering\arraybackslash}p{1.42cm}>{\raggedright\arraybackslash}p{3.66cm}@{}}
+\toprule
+\textbf{Paso} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Cita} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Paso} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Cita} \\
+\midrule\endhead
+\bottomrule\endfoot
+Aceleración Aa & Aa & 0.25 & dato del usuario \\
+Coeficiente de sitio Fa (perfil D, interpolado) & Fa & 1.3 & NSR-10 Título A, Tabla A.2.4-3 y A.2.4.5.5 \\
+Coeficiente de importancia I (grupo I) & I & 1 & NSR-10 Título A, Tabla A.2.5-1 \\
+Aceleración máxima (espectro en T = 0) & a$_{\mathrm{max}}$ = Aa$\cdot$Fa$\cdot$I & 0.325 & NSR-10 Título A, Figura A.2.6-1 (Sa en T = 0) y H.5.2.5 \\
+Relación K$_{\mathrm{ST}}$/a$_{\mathrm{max}}$, material: Suelos, enrocados y macizos rocosos muy fracturados (RQD < 50\%) (mínimo de la tabla 0.8) & K$_{\mathrm{ST}}$/a$_{\mathrm{max}}$ & 0.8 & NSR-10 Título H, Tabla H.5.2-1 \\
+Coeficiente sísmico K$_{\mathrm{ST}}$ & K$_{\mathrm{ST}}$ = (K$_{\mathrm{ST}}$/a$_{\mathrm{max}}$)$\cdot$a$_{\mathrm{max}}$ & 0.26 & NSR-10 Título H, H.5.2.5, Tabla H.5.2-1 \\
+\end{longtable}
+\endgroup
+
+\paragraph{Condición temporal}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.66cm}>{\raggedright\arraybackslash}p{5.82cm}>{\centering\arraybackslash}p{1.42cm}>{\raggedright\arraybackslash}p{3.66cm}@{}}
+\toprule
+\textbf{Paso} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Cita} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Paso} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Cita} \\
+\midrule\endhead
+\bottomrule\endfoot
+Aceleración Aa & Aa & 0.25 & dato del usuario \\
+Coeficiente de sitio Fa (perfil D, interpolado) & Fa & 1.3 & NSR-10 Título A, Tabla A.2.4-3 y A.2.4.5.5 \\
+Coeficiente de importancia I (grupo I) & I & 1 & NSR-10 Título A, Tabla A.2.5-1 \\
+Aceleración máxima (espectro en T = 0) & a$_{\mathrm{max}}$ = Aa$\cdot$Fa$\cdot$I & 0.325 & NSR-10 Título A, Figura A.2.6-1 (Sa en T = 0) y H.5.2.5 \\
+Relación K$_{\mathrm{ST}}$/a$_{\mathrm{max}}$, material: Suelos, enrocados y macizos rocosos muy fracturados (RQD < 50\%) (mínimo de la tabla 0.8) & K$_{\mathrm{ST}}$/a$_{\mathrm{max}}$ & 0.8 & NSR-10 Título H, Tabla H.5.2-1 \\
+Coeficiente sísmico K$_{\mathrm{ST}}$ & K$_{\mathrm{ST}}$ = (K$_{\mathrm{ST}}$/a$_{\mathrm{max}}$)$\cdot$a$_{\mathrm{max}}$ & 0.26 & NSR-10 Título H, H.5.2.5, Tabla H.5.2-1 \\
+Construcción: 50 \% de los parámetros de diseño & K$_{\mathrm{ST}}$ = 0.5$\cdot$K$_{\mathrm{ST}}$ & 0.13 & NSR-10 Título H, Tabla H.2.4-1, nota (*) \\
+\end{longtable}
+\endgroup
+
+\newpage
+
+\section{CE.020 Estabilización de Suelos y Taludes (Perú)}
+
+\textbf{País:} Perú.
+
+
+\textbf{Verificada en el texto oficial el 28/11/2026} (según las bases de cálculo del programa).
+
+
+\par Textos oficiales:\begin{itemize}[itemsep=1pt,topsep=2pt]\item \url{https://cdn-web.construccion.org/normas/rne2012/rne2006/files/titulo2/05_CE/017-2012-CE020.pdf}\end{itemize}
+
+\subsection{Datos que pide el programa}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.31cm}>{\raggedright\arraybackslash}p{1.66cm}>{\raggedright\arraybackslash}p{1.66cm}>{\raggedright\arraybackslash}p{2.21cm}>{\raggedright\arraybackslash}p{2.08cm}>{\raggedright\arraybackslash}p{4.22cm}@{}}
+\toprule
+\textbf{Campo} & \textbf{Tipo} & \textbf{Unidad} & \textbf{Valores o rango} & \textbf{Por defecto} & \textbf{Ayuda} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Campo} & \textbf{Tipo} & \textbf{Unidad} & \textbf{Valores o rango} & \textbf{Por defecto} & \textbf{Ayuda} \\
+\midrule\endhead
+\bottomrule\endfoot
+Coeficiente sísmico kh & número & - & 0 a 1 & - & obligatorio; criterio del profesional, para un sismo de 475 años de periodo de retorno \\
+\end{longtable}
+\endgroup
+
+\subsection{Coeficiente sísmico y factores de seguridad mínimos}
+
+La norma no da una fórmula para kh: solo indica que el coeficiente corresponde a un sismo de 475 años de periodo de retorno. El programa exige que el profesional lo ingrese y la memoria lo declara como criterio del ingeniero.
+
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.84cm}>{\centering\arraybackslash}p{2.88cm}>{\centering\arraybackslash}p{4.51cm}>{\raggedright\arraybackslash}p{5.33cm}@{}}
+\toprule
+\textbf{Condición} & \textbf{FS mínimo estático} & \textbf{FS mínimo pseudo-estático} & \textbf{Cita} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Condición} & \textbf{FS mínimo estático} & \textbf{FS mínimo pseudo-estático} & \textbf{Cita} \\
+\midrule\endhead
+\bottomrule\endfoot
+Permanente & 1.50 & 1.25 & CE.020 (DS 017-2012-VIVIENDA), art. 7.1.1 \\
+Temporal & 1.50 & 1.25 & CE.020 (DS 017-2012-VIVIENDA), art. 7.1.1 \\
+\end{longtable}
+\endgroup
+
+\subsection{Ejemplo numérico}
+
+Entrada: kh = 0.15, valor ilustrativo del usuario (el mismo de la validación ACADS 1(d)).
+
+
+\paragraph{Coeficiente sísmico}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{7.35cm}>{\raggedright\arraybackslash}p{2.60cm}>{\centering\arraybackslash}p{1.94cm}>{\raggedright\arraybackslash}p{3.66cm}@{}}
+\toprule
+\textbf{Paso} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Cita} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Paso} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Cita} \\
+\midrule\endhead
+\bottomrule\endfoot
+kh definido por el profesional para un sismo de 475 años de periodo de retorno & kh & 0.15 & dato del usuario \\
+\end{longtable}
+\endgroup
+
+\newpage
+
+\section{Personalizada (valores del usuario)}
+
+\textbf{País:} Cualquiera.
+
+
+\subsection{Datos que pide el programa}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.24cm}>{\raggedright\arraybackslash}p{1.71cm}>{\raggedright\arraybackslash}p{1.71cm}>{\raggedright\arraybackslash}p{2.32cm}>{\raggedright\arraybackslash}p{2.17cm}>{\raggedright\arraybackslash}p{2.97cm}@{}}
+\toprule
+\textbf{Campo} & \textbf{Tipo} & \textbf{Unidad} & \textbf{Valores o rango} & \textbf{Por defecto} & \textbf{Ayuda} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Campo} & \textbf{Tipo} & \textbf{Unidad} & \textbf{Valores o rango} & \textbf{Por defecto} & \textbf{Ayuda} \\
+\midrule\endhead
+\bottomrule\endfoot
+Coeficiente sísmico kh & número & - & 0 a 1 & - & obligatorio \\
+FS mínimo estático & número & - & 1 a 10 & - & obligatorio \\
+FS mínimo pseudo-estático & número & - & 1 a 10 & - & obligatorio \\
+\end{longtable}
+\endgroup
+
+\subsection{Coeficiente sísmico y factores de seguridad mínimos}
+
+Todos los valores los define el usuario y no hay valores por defecto: si falta alguno, el programa no calcula. La memoria cita estos valores como definidos por el usuario.
+
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.84cm}>{\centering\arraybackslash}p{2.88cm}>{\centering\arraybackslash}p{4.51cm}>{\raggedright\arraybackslash}p{5.33cm}@{}}
+\toprule
+\textbf{Condición} & \textbf{FS mínimo estático} & \textbf{FS mínimo pseudo-estático} & \textbf{Cita} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Condición} & \textbf{FS mínimo estático} & \textbf{FS mínimo pseudo-estático} & \textbf{Cita} \\
+\midrule\endhead
+\bottomrule\endfoot
+Permanente & 1.30 & 1.00 & Personalizada, valor definido por el usuario \\
+Temporal & 1.30 & 1.00 & Personalizada, valor definido por el usuario \\
+\end{longtable}
+\endgroup
+
+\subsection{Ejemplo numérico}
+
+Entradas: kh = 0.15, FS mínimo estático 1.3 y pseudo-estático 1, valores ilustrativos (los de la validación ACADS 1(d)).
+
+
+\paragraph{Coeficiente sísmico}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{6.18cm}>{\raggedright\arraybackslash}p{2.91cm}>{\centering\arraybackslash}p{2.17cm}>{\raggedright\arraybackslash}p{4.28cm}@{}}
+\toprule
+\textbf{Paso} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Cita} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Paso} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Cita} \\
+\midrule\endhead
+\bottomrule\endfoot
+kh definido por el usuario & kh & 0.15 & dato del usuario \\
+\end{longtable}
+\endgroup
+
+\newpage
+
+\section{Decisiones de interpretación y pendientes}
+
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item \textbf{NEC, FS estático temporal.} La Tabla 4 de NEC-SE-GC da 1.25 y la Tabla 5 da 1.30. El programa usa 1.30, el valor más exigente, porque así cumple las dos tablas.
+\item \textbf{NSR-10, a$_{\mathrm{max}}$.} H.5.2.5 pide la aceleración del espectro de diseño en periodo cero; en la figura A.2.6-1 ese valor es Aa$\cdot$Fa$\cdot$I. El programa usa a$_{\mathrm{max}}$ = Aa$\cdot$Fa$\cdot$I y K$_{\mathrm{ST}}$ = (K$_{\mathrm{ST}}$/a$_{\mathrm{max}}$)$\cdot$a$_{\mathrm{max}}$ con la relación de la Tabla H.5.2-1.
+\item \textbf{NSR-10, condición temporal.} Se toma la columna "construcción" de la Tabla H.2.4-1 y el 50 \% de los parámetros sísmicos, según su nota.
+\item \textbf{CE.020, kh.} La norma no da una fórmula. El valor lo ingresa el profesional y la memoria lo declara como criterio del ingeniero.
+\item \textbf{Perfil F.} El programa no calcula el perfil F (NEC y NSR-10): exige un estudio especial de respuesta de sitio.
+\item \textbf{Deformación sísmica.} La NEC pide además evaluar la deformación con Bray y Travasarou (2007); queda fuera del alcance del programa.
+\item \textbf{Pendiente.} La ayuda para obtener kh desde el factor Z de la norma peruana E.030 está aplazada hasta verificar esa norma. Mientras tanto, kh se ingresa a mano en CE.020.
+\end{itemize}
+
+\end{document}

@@ -19,7 +19,7 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from taludes import memoria, version  # noqa: E402
-from taludes.memoria import tx  # noqa: E402
+from taludes.memoria import sub, tx  # noqa: E402
 from taludes.proyecto import proyecto_nuevo  # noqa: E402
 
 ANCHO_UTIL_CM = 16.6
@@ -42,8 +42,8 @@ def separadores(texto: str) -> str:
         return texto
     out = partes[0]
     for sig in partes[1:]:
-        izq = out.split()[-1] if out.split() else ""
-        der = sig.split()[0] if sig.split() else ""
+        izq = out.split()[-1].strip("*`") if out.split() else ""
+        der = sig.split()[0].strip("*`.,;:") if sig.split() else ""
         out += (" · " if (_es_operando(izq) or _es_operando(der)) else " - ") + sig
     return out
 
@@ -55,8 +55,14 @@ def _codigo(s: str) -> str:
     return r"{\ttfamily\small " + t + "}"
 
 
+class Crudo(str):
+    """Texto que ya es LaTeX: `inline` lo deja tal cual (por ejemplo, el resultado de `memoria.sub`)."""
+
+
 def inline(texto: str) -> str:
     """Markdown en línea (`código`, **negrita**) -> LaTeX. El resto pasa por `memoria.tx`."""
+    if isinstance(texto, Crudo):
+        return str(texto)
     out = []
     for trozo in _TOKEN.split(separadores(str(texto))):
         if not trozo:
@@ -66,7 +72,7 @@ def inline(texto: str) -> str:
         elif trozo.startswith("**") and trozo.endswith("**") and len(trozo) > 4:
             out.append(r"\textbf{" + inline(trozo[2:-2]) + "}")
         else:
-            out.append(tx(trozo))
+            out.append(sub(trozo))
     return "".join(out)
 
 
@@ -105,12 +111,21 @@ def tabla_markdown(cabecera: list[str], cuerpo: list[list[str]], alin: list[str]
         textos = [cabecera[j]] + [f[j] for f in cuerpo]
         mayor = max(len(t) for t in textos)
         palabra = max((len(w) for t in textos for w in t.split()), default=1)
-        pesos.append(max(min(mayor, 38), palabra + 1, 4))
+        pesos.append(max(min(mayor, 38), palabra + 1, min(mayor, 14) + 1, 4))
     tam = r"\footnotesize" if n <= 6 else r"\scriptsize"
     sep_cm = 2 * 0.106
     disponible = ANCHO_UTIL_CM - n * sep_cm - 0.2
-    escala = disponible / sum(pesos)
-    ancho = [p * escala for p in pesos]
+    car = 0.17 if n > 6 else 0.2          # ancho aproximado de un carácter (cm)
+    minimos = []
+    for j in range(n):
+        palabra = max((len(w) for t in [cabecera[j]] + [f[j] for f in cuerpo] for w in t.split()), default=1)
+        minimos.append(min(palabra, 14) * car + 0.15)
+    suma_min = sum(minimos)
+    if suma_min >= disponible:              # no caben ni los mínimos: se reducen en proporción
+        ancho = [m * disponible / suma_min for m in minimos]
+    else:
+        extra = disponible - suma_min
+        ancho = [m + extra * p / sum(pesos) for m, p in zip(minimos, pesos)]
     letra = {"l": r"\raggedright", "r": r"\raggedleft", "c": r"\centering"}
     spec = "".join(rf">{{{letra[a]}\arraybackslash}}p{{{w:.2f}cm}}" for a, w in zip(alin, ancho))
     cab = " & ".join(rf"\textbf{{{inline(c)}}}" for c in cabecera) + r" \\"
@@ -230,16 +245,20 @@ class DocumentoLatex:
         """Markdown (subconjunto) como contenido; los encabezados bajan `desplazar` niveles."""
         self.cuerpo.append(markdown(md, base, desplazar, self.imagenes))
 
-    def archivo_md(self, ruta: Path | str, desplazar: int = 1) -> None:
+    def archivo_md(self, ruta: Path | str, desplazar: int = 1, sin_titulo: bool = False) -> None:
+        """Un `.md` como contenido. `sin_titulo`: omite su primer encabezado `#` (el documento ya pone el suyo)."""
         ruta = Path(ruta)
-        self.texto(ruta.read_text(encoding="utf-8"), ruta.parent, desplazar)
+        texto = ruta.read_text(encoding="utf-8")
+        if sin_titulo:
+            texto = re.sub(r"\A\s*#[^\n]*\n", "", texto)
+        self.texto(texto, ruta.parent, desplazar)
 
     def latex_crudo(self, tex: str) -> None:
         self.cuerpo.append(tex)
 
     def tabla(self, cabecera: list[str], filas: list[list], alin: list[str] | None = None, titulo: str = "") -> None:
-        cab = [str(c) for c in cabecera]
-        cuerpo = [[str(c) for c in f] for f in filas]
+        cab = [c if isinstance(c, Crudo) else str(c) for c in cabecera]
+        cuerpo = [[c if isinstance(c, Crudo) else str(c) for c in f] for f in filas]
         self.cuerpo.append(tabla_markdown(cab, cuerpo, alin or _alineaciones([""] * len(cab), cuerpo), titulo))
 
     def salto(self) -> None:
@@ -267,6 +286,7 @@ class DocumentoLatex:
 
     def latex(self) -> str:
         pre = memoria.preambulo(proyecto_nuevo(), self.titulo)
+        pre += "\\makeatletter\\g@addto@macro\\UrlBreaks{\\do\\-\\do\\.\\do\\_}\\makeatother\n"
         return "\n\n".join([pre, r"\begin{document}", self.portada(), *self.cuerpo, r"\end{document}"]) + "\n"
 
     def compilar(self, salida_pdf: Path | str) -> Path:
@@ -284,4 +304,4 @@ class DocumentoLatex:
         return salida_pdf
 
 
-__all__ = ["DocumentoLatex", "markdown", "inline", "separadores", "tabla_markdown"]
+__all__ = ["Crudo", "DocumentoLatex", "markdown", "inline", "separadores", "tabla_markdown"]
