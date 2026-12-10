@@ -1,0 +1,388 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.92]
+\usepackage[spanish,es-tabla,es-noshorthands]{babel}
+\usepackage[a4paper,top=2.6cm,bottom=2.3cm,left=2.2cm,right=2.0cm,headheight=1.3cm,headsep=0.6cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[table]{xcolor}
+\usepackage{graphicx,float,array,booktabs,longtable,tabularx,enumitem,caption,lastpage,fancyhdr,titlesec,pifont}
+\usepackage[hidelinks]{hyperref}
+\definecolor{verde}{HTML}{08FE75}
+\definecolor{verdeosc}{HTML}{05B957}
+\definecolor{verdeclaro}{HTML}{E9FFF2}
+\definecolor{rojo}{HTML}{C0392B}
+\definecolor{rojoclaro}{HTML}{FDECEA}
+\definecolor{naranja}{HTML}{B9770E}
+\definecolor{gris}{HTML}{666666}
+\definecolor{grisclaro}{HTML}{F2F2F2}
+\newcommand{\ok}{\textcolor{verdeosc}{\ding{51}}}
+\newcommand{\mal}{\textcolor{rojo}{\ding{55}}}
+\newcommand{\aviso}{\textcolor{naranja}{\textbf{!}}}
+\newcommand{\info}{\textcolor{gris}{\textit{i}}}
+\newcommand{\cumple}{\colorbox{verde}{\textbf{CUMPLE}}}
+\newcommand{\nocumple}{\colorbox{rojo}{\textcolor{white}{\textbf{NO CUMPLE}}}}
+\newcommand{\inestable}{\colorbox{rojo}{\textcolor{white}{\textbf{INESTABLE}}}}
+\newenvironment{calculo}{\par\smallskip\noindent\begin{minipage}{\linewidth}\leftskip=1.2em\small\raggedright}{\end{minipage}\par\smallskip}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.15}
+\titleformat{\section}{\large\bfseries}{\colorbox{verde}{\makebox[1.6em]{\thesection}}}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\paragraph}[block]{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\paragraph}{0pt}{8pt}{3pt}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\includegraphics[height=0.85cm]{logo_cota_cero.png}}
+\fancyhead[R]{\small\textbf{Validación numérica}\\\footnotesize Estabilidad de taludes}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\headrule}{{\color{verde}\hrule height 1.6pt}}
+\fancyfoot[L]{\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
+\fancyfoot[R]{\footnotesize\color{gris} Página \thepage\ de \pageref*{LastPage}}
+\hypersetup{pdftitle={Validación numérica - Estabilidad de taludes},pdfauthor={COTA CERO INGENIERÍA}}
+\makeatletter\g@addto@macro\UrlBreaks{\do\-\do\.\do\_}\makeatother
+
+
+\begin{document}
+
+\begin{titlepage}\thispagestyle{empty}
+\noindent\includegraphics[width=8.5cm]{logo_cota_cero.png}\par\vspace{2cm}
+{\color{verde}\rule{\linewidth}{4pt}}\par\vspace{4mm}
+{\Huge\bfseries VALIDACIÓN NUMÉRICA}\par\vspace{4mm}
+{\Large Resultados del programa frente a casos publicados}\par\vspace{4mm}
+{\color{verde}\rule{\linewidth}{1.5pt}}\par\vspace{1cm}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.4cm}X@{}}
+\textbf{Programa} & ZeroSlope, versión 0.5.0 \\
+\textbf{Contenido} & Motor, geometría, búsqueda y ruta completa del programa \\ \textbf{Referencias} & Rocscience (Slide2), ACADS, Yamagami-Ueta, informe PUCE, Maple Flow \\ \textbf{Fecha} & 01/12/2026 \\
+\end{tabularx}
+\vfill{\color{verde}\rule{\linewidth}{4pt}}\par
+{\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
+\end{titlepage}
+\setcounter{page}{2}
+\tableofcontents
+\newpage
+
+\section{Introducción}
+
+Este documento muestra cómo se validó el cálculo del programa. Cada resultado se compara con un caso publicado y se reporta la diferencia porcentual:
+
+
+\textbf{Diferencia = (programa - referencia) / referencia $\cdot$ 100}
+
+
+Criterios de aprobación:
+
+
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item hasta 0.5 \% cuando el programa usa las mismas dovelas que la referencia (el motor solo);
+\item hasta 3 \% frente a otros programas (Slide2), porque la discretización y la búsqueda del círculo son distintas; cada diferencia se explica en su sección.
+\end{itemize}
+
+Alcance: superficies de falla circulares, métodos de Fellenius y Bishop simplificado, sin grieta de tracción ni refuerzo. Las cifras de las tablas se generan con los mismos scripts del repositorio; no se transcribieron a mano.
+
+
+\section{Motor con dovelas dadas}
+
+Se alimenta el motor con las dovelas publicadas (ejemplo Maple y fallas A, B y C del informe de la PUCE) para aislar el cálculo de los métodos de la geometría.
+
+
+Generado por {\ttfamily\small docs/\allowbreak{}fuentes/\allowbreak{}validacion\_\allowbreak{}fase1.\allowbreak{}py}. Diferencia = (programa - referencia) / referencia $\cdot$ 100. Criterio de aprobación: |diferencia| $\leq$ 0.5 \% (mismas dovelas).
+
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.25cm}>{\raggedright\arraybackslash}p{2.84cm}>{\raggedright\arraybackslash}p{2.58cm}>{\centering\arraybackslash}p{2.12cm}>{\raggedright\arraybackslash}p{2.25cm}>{\centering\arraybackslash}p{1.74cm}>{\centering\arraybackslash}p{2.14cm}@{}}
+\toprule
+\textbf{Caso} & \textbf{Condición} & \textbf{Método} & \textbf{FS referencia} & \textbf{Fuente} & \textbf{FS programa} & \textbf{Diferencia (\%)} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Caso} & \textbf{Condición} & \textbf{Método} & \textbf{FS referencia} & \textbf{Fuente} & \textbf{FS programa} & \textbf{Diferencia (\%)} \\
+\midrule\endhead
+\bottomrule\endfoot
+Maple & Estático & Bishop simplificado & 1.776 & Maple Flow (ejemplo de 5 dovelas) & 1.7755 & +0.00 \\
+Maple & Estático & Fellenius (clásica) & 1.676 & Cálculo propio con las fórmulas de las bases de cálculo & 1.6758 & +0.00 \\
+Maple & Estático & Fellenius (Hvorslev) & 1.746 & Cálculo propio con las fórmulas de las bases de cálculo & 1.7463 & -0.00 \\
+PUCE falla A & Estático & Fellenius (Hvorslev) & 2.03 & Informe PUCE, tablas 10 a 21 & 2.0275 & -0.12 \\
+PUCE falla A & Estático & Bishop simplificado & 2.03 & Informe PUCE, tablas 10 a 21 & 2.0275 & -0.12 \\
+PUCE falla A & Pseudo-estático & Fellenius (Hvorslev) & 0.91 & Informe PUCE, tablas 10 a 21 & 0.9097 & -0.04 \\
+PUCE falla A & Pseudo-estático & Bishop simplificado & 0.91 & Informe PUCE, tablas 10 a 21 & 0.9097 & -0.04 \\
+PUCE falla B & Estático & Fellenius (Hvorslev) & 1.99 & Informe PUCE, tablas 10 a 21 & 1.9947 & +0.23 \\
+PUCE falla B & Estático & Bishop simplificado & 1.99 & Informe PUCE, tablas 10 a 21 & 1.9947 & +0.23 \\
+PUCE falla B & Pseudo-estático & Fellenius (Hvorslev) & 0.93 & Informe PUCE, tablas 10 a 21 & 0.9312 & +0.13 \\
+PUCE falla B & Pseudo-estático & Bishop simplificado & 0.93 & Informe PUCE, tablas 10 a 21 & 0.9312 & +0.13 \\
+PUCE falla C & Estático & Fellenius (Hvorslev) & 2.9 & Informe PUCE, tablas 10 a 21 & 2.9004 & +0.01 \\
+PUCE falla C & Estático & Bishop simplificado & 2.93 & Informe PUCE, tablas 10 a 21 & 2.9304 & +0.01 \\
+PUCE falla C & Pseudo-estático & Fellenius (Hvorslev) & 1.16 & Informe PUCE, tablas 10 a 21 & 1.1633 & +0.28 \\
+PUCE falla C & Pseudo-estático & Bishop simplificado & 1.17 & Informe PUCE, tablas 10 a 21 & 1.1677 & -0.20 \\
+\end{longtable}
+\endgroup
+
+Diferencia máxima: 0.28 \%. Todas dentro del criterio.
+
+
+\subsection{Notas}
+
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item Los datos de las dovelas (b, $\alpha$, $\Delta$L, W, c', $\phi$', u, d) se tomaron de las tablas del informe de la PUCE.
+\item kh = 0.336 = 0.6 $\cdot$ Z 0.5 $\cdot$ Fa 1.12 (el informe lo muestra redondeado a 0.34; las fuerzas Fx de sus tablas corresponden a 0.336).
+\item La carga de la torre entra como M$_{\mathrm{n}}$/R solo en el denominador, como en el informe (modo de dovelas dadas).
+\item El informe usa la variante de Fellenius con u$\cdot\Delta$l$\cdot$cos$^{2}\alpha$ (Hvorslev). El programa usa por defecto la clásica u$\cdot\Delta$l, más conservadora (falla C estática: 2.84 frente a 2.90).
+\item Las diferencias vienen del redondeo a 2 decimales de los FS y de los datos del informe.
+\end{itemize}
+
+\subsection{Referencia: GEO5 (tabla 22 del informe, no es criterio de aprobación)}
+
+El informe comparó su cálculo manual con GEO5, que usa otra discretización y otra búsqueda. Según el diseño, esa comparación no se usa como criterio en esta fase.
+
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.15cm}>{\raggedright\arraybackslash}p{5.61cm}>{\centering\arraybackslash}p{4.45cm}>{\centering\arraybackslash}p{3.35cm}@{}}
+\toprule
+\textbf{Falla} & \textbf{Condición} & \textbf{Fellenius GEO5} & \textbf{Bishop GEO5} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Falla} & \textbf{Condición} & \textbf{Fellenius GEO5} & \textbf{Bishop GEO5} \\
+\midrule\endhead
+\bottomrule\endfoot
+A & Estático & 2.06 & 2.06 \\
+A & Pseudo-estático & 0.92 & 0.92 \\
+B & Estático & 2.33 & 2.33 \\
+B & Pseudo-estático & 0.99 & 0.99 \\
+C & Estático & 2.90 & 2.92 \\
+C & Pseudo-estático & 1.09 & 1.11 \\
+\end{longtable}
+\endgroup
+
+\section{Geometría y discretización}
+
+El programa genera las dovelas a partir del perfil, los estratos y el círculo, y se compara con Slide2 en cuatro problemas de la literatura.
+
+
+Generado por {\ttfamily\small docs/\allowbreak{}fuentes/\allowbreak{}validacion\_\allowbreak{}fase2.\allowbreak{}py}. Diferencia = (programa - referencia) / referencia $\cdot$ 100. Criterio de aprobación: |diferencia| $\leq$ 3 \% frente a Slide2 (la discretización y la búsqueda son distintas). Fuente de los casos y de Slide2: Rocscience, RS2 Slope Stability Verification Manual, Part 1, problemas \#1, \#3, \#4 y \#17.
+
+
+Barrido grueso (no es la búsqueda de la fase 3): centros en grilla de 1 m en x desde x$_{\mathrm{pie}}$ - 10 hasta x$_{\mathrm{cresta}}$ + 10 y en y desde y$_{\mathrm{cresta}}$ + 1 hasta y$_{\mathrm{cresta}}$ + 30; radios tangentes a niveles cada 0.5 m entre y$_{\mathrm{fondo}}$ + 0.5 y y$_{\mathrm{cresta}}$ - 0.5; 30 dovelas.
+
+
+\subsection{Comparación con Slide2}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.19cm}>{\raggedright\arraybackslash}p{3.47cm}>{\centering\arraybackslash}p{1.67cm}>{\centering\arraybackslash}p{2.13cm}>{\centering\arraybackslash}p{2.62cm}>{\raggedright\arraybackslash}p{2.05cm}@{}}
+\toprule
+\textbf{Caso} & \textbf{Método} & \textbf{FS Slide2} & \textbf{FS programa} & \textbf{Diferencia (\%)} & \textbf{Centro y radio} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Caso} & \textbf{Método} & \textbf{FS Slide2} & \textbf{FS programa} & \textbf{Diferencia (\%)} & \textbf{Centro y radio} \\
+\midrule\endhead
+\bottomrule\endfoot
+ACADS 1(a) & Bishop simplificado & 0.987 & 0.986 & -0.12 & (30.0; 53.0), R = 28.0 \\
+ACADS 1(c) & Bishop simplificado & 1.405 & 1.405 & +0.04 & (34.0; 43.0), R = 18.5 \\
+ACADS 1(d) & Bishop simplificado & 1.015 & 1.015 & -0.04 & (34.0; 44.0), R = 19.5 \\
+Yamagami-Ueta & Bishop simplificado & 1.344 & 1.350 & +0.46 & (9.0; 14.0), R = 10.0 \\
+Yamagami-Ueta & Ordinario (Fellenius clásica) & 1.278 & 1.279 & +0.09 & (9.0; 13.0), R = 9.5 \\
+\end{longtable}
+\endgroup
+
+\subsection{Fellenius sin referencia de Slide2 y otras referencias (no son criterio de aprobación)}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.91cm}>{\raggedright\arraybackslash}p{2.77cm}>{\raggedright\arraybackslash}p{2.92cm}>{\centering\arraybackslash}p{2.31cm}>{\centering\arraybackslash}p{1.89cm}>{\centering\arraybackslash}p{2.32cm}@{}}
+\toprule
+\textbf{Caso} & \textbf{Método} & \textbf{Referencia} & \textbf{FS referencia} & \textbf{FS programa} & \textbf{Diferencia (\%)} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Caso} & \textbf{Método} & \textbf{Referencia} & \textbf{FS referencia} & \textbf{FS programa} & \textbf{Diferencia (\%)} \\
+\midrule\endhead
+\bottomrule\endfoot
+ACADS 1(a) & Fellenius (clásica) & sin referencia & - & 0.944 & - \\
+ACADS 1(a) & Bishop simplificado & Referee ACADS & 1.000 & 0.986 & -1.42 \\
+ACADS 1(c) & Fellenius (clásica) & sin referencia & - & 1.231 & - \\
+ACADS 1(c) & Bishop simplificado & Referee ACADS & 1.390 & 1.405 & +1.11 \\
+ACADS 1(d) & Fellenius (clásica) & sin referencia & - & 0.945 & - \\
+ACADS 1(d) & Bishop simplificado & Referee ACADS & 1.000 & 1.015 & +1.46 \\
+Yamagami-Ueta & Bishop simplificado & Yamagami-Ueta & 1.348 & 1.350 & +0.16 \\
+Yamagami-Ueta & Ordinario & Yamagami-Ueta & 1.282 & 1.279 & -0.23 \\
+\end{longtable}
+\endgroup
+
+Diferencia máxima frente a Slide2: 0.46 \%.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_1_fase2_acads_1a.png}\caption{ACADS 1(a): modelo, círculo de menor FS de Bishop del barrido y sus dovelas}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_2_fase2_acads_1c.png}\caption{ACADS 1(c): modelo, círculo de menor FS de Bishop del barrido y sus dovelas}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_3_fase2_acads_1d.png}\caption{ACADS 1(d): modelo, círculo de menor FS de Bishop del barrido y sus dovelas}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_4_fase2_yamagami.png}\caption{Yamagami-Ueta: modelo, círculo de menor FS de Bishop del barrido y sus dovelas}\end{figure}
+
+\section{Búsqueda del círculo crítico}
+
+El programa busca solo el círculo de menor FS (grilla de centros, niveles de tangencia y refinamiento).
+
+
+Generado por {\ttfamily\small docs/\allowbreak{}fuentes/\allowbreak{}validacion\_\allowbreak{}fase3.\allowbreak{}py}. Diferencia = (programa - referencia) / referencia $\cdot$ 100. Criterio de aprobación: |diferencia| $\leq$ 3 \% frente a Slide2 y prueba de rendimiento en $\leq$ 15 s. Fuente de los casos y de Slide2: Rocscience, RS2 Slope Stability Verification Manual, Part 1, problemas \#1, \#3, \#4 y \#17.
+
+
+Búsqueda: {\ttfamily\small grilla\_\allowbreak{}propuesta} (15 x 15 centros, 15 niveles de tangencia) más refinamiento, 30 dovelas, profundidad mínima 0.5 m.
+
+
+\subsection{Comparación con Slide2}
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.57cm}>{\raggedright\arraybackslash}p{2.62cm}>{\centering\arraybackslash}p{1.32cm}>{\centering\arraybackslash}p{1.69cm}>{\centering\arraybackslash}p{2.07cm}>{\centering\arraybackslash}p{1.59cm}>{\raggedright\arraybackslash}p{1.50cm}>{\centering\arraybackslash}p{1.33cm}@{}}
+\toprule
+\textbf{Caso} & \textbf{Método} & \textbf{FS Slide2} & \textbf{FS programa} & \textbf{Diferencia (\%)} & \textbf{FS barrido fase 2} & \textbf{Centro y radio} & \textbf{Tiempo (s)} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Caso} & \textbf{Método} & \textbf{FS Slide2} & \textbf{FS programa} & \textbf{Diferencia (\%)} & \textbf{FS barrido fase 2} & \textbf{Centro y radio} & \textbf{Tiempo (s)} \\
+\midrule\endhead
+\bottomrule\endfoot
+ACADS 1(a) & Bishop simplificado & 0.987 & 0.994 & +0.70 & 0.986 & (31.5; 48.6), R = 23.5 & 1.1 \\
+ACADS 1(c) & Bishop simplificado & 1.405 & 1.403 & -0.12 & 1.405 & (34.5; 42.6), R = 18.3 & 2.0 \\
+ACADS 1(d) & Bishop simplificado & 1.015 & 1.016 & +0.13 & 1.015 & (35.5; 50.5), R = 26.4 & 2.1 \\
+Yamagami-Ueta & Bishop simplificado & 1.344 & 1.345 & +0.08 & 1.350 & (8.5; 14.0), R = 9.7 & 0.9 \\
+Yamagami-Ueta & Ordinario (Fellenius clásica) & 1.278 & 1.277 & -0.07 & 1.279 & (8.7; 13.0), R = 9.4 & 0.9 \\
+\end{longtable}
+\endgroup
+
+\subsection{Fellenius sin referencia de Slide2}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.76cm}>{\raggedright\arraybackslash}p{4.73cm}>{\centering\arraybackslash}p{3.50cm}>{\raggedright\arraybackslash}p{4.56cm}@{}}
+\toprule
+\textbf{Caso} & \textbf{Método} & \textbf{FS programa} & \textbf{Centro y radio} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Caso} & \textbf{Método} & \textbf{FS programa} & \textbf{Centro y radio} \\
+\midrule\endhead
+\bottomrule\endfoot
+ACADS 1(a) & Fellenius (clásica) & 0.945 & (32.0; 48.1), R = 23.1 \\
+ACADS 1(c) & Fellenius (clásica) & 1.229 & (35.5; 39.3), R = 15.7 \\
+ACADS 1(d) & Fellenius (clásica) & 0.943 & (35.5; 39.3), R = 15.7 \\
+\end{longtable}
+\endgroup
+
+\subsection{Rendimiento}
+
+ACADS 1(c) (30 dovelas, Fellenius y Bishop en cada círculo): centros 20 x 20 en x de 28 a 48 y en y de 36 a 56; 20 niveles de tangencia de 21 a 33; sin refinamiento.
+
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\centering\arraybackslash}p{5.01cm}>{\centering\arraybackslash}p{3.22cm}>{\centering\arraybackslash}p{3.22cm}>{\centering\arraybackslash}p{4.10cm}@{}}
+\toprule
+\textbf{Círculos evaluados} & \textbf{Tiempo (s)} & \textbf{Límite (s)} & \textbf{ms por círculo} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Círculos evaluados} & \textbf{Tiempo (s)} & \textbf{Límite (s)} & \textbf{ms por círculo} \\
+\midrule\endhead
+\bottomrule\endfoot
+8000 & 4.8 & 15 & 0.60 \\
+\end{longtable}
+\endgroup
+
+Diferencia máxima frente a Slide2: 0.70 \%.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_5_fase3_acads_1a.png}\caption{ACADS 1(a): mapa de FS de Bishop de la grilla de centros y círculo crítico}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_6_fase3_acads_1c.png}\caption{ACADS 1(c): mapa de FS de Bishop de la grilla de centros y círculo crítico}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_7_fase3_acads_1d.png}\caption{ACADS 1(d): mapa de FS de Bishop de la grilla de centros y círculo crítico}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_8_fase3_yamagami.png}\caption{Yamagami-Ueta: mapa de FS de Bishop de la grilla de centros y círculo crítico}\end{figure}
+
+\section{Ruta completa del programa}
+
+Los mismos cuatro casos, ejecutados por el camino real del usuario.
+
+
+Generado por {\ttfamily\small docs/\allowbreak{}fuentes/\allowbreak{}validacion\_\allowbreak{}fase8.\allowbreak{}py}. Diferencia = (programa - referencia) / referencia $\cdot$ 100. Criterio de aprobación: |diferencia| $\leq$ 3 \% frente a Slide2 y $\leq$ 1 \% frente a la búsqueda directa del motor (fase 3). Fuente de los casos y de Slide2: Rocscience, RS2 Slope Stability Verification Manual, Part 1, problemas \#1, \#3, \#4 y \#17.
+
+
+Camino: {\ttfamily\small Proyecto} y {\ttfamily\small calculo.\allowbreak{}ejecutar}, el mismo de la ventana y de la memoria. Norma Personalizada con kh y FS mínimos escritos a mano (kh = 0 para ACADS 1(a), ACADS 1(c) y Yamagami-Ueta; kh = 0.15 para ACADS 1(d)); los FS mínimos solo rotulan la verificación y no cambian el FS. Búsqueda con la grilla propuesta, refinamiento y 30 dovelas. Se toma la condición que corresponde a kh: estática si kh = 0 y pseudo-estática en ACADS 1(d).
+
+
+\subsection{Comparación con Slide2}
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.91cm}>{\raggedright\arraybackslash}p{2.05cm}>{\raggedright\arraybackslash}p{1.77cm}>{\centering\arraybackslash}p{0.95cm}>{\centering\arraybackslash}p{1.22cm}>{\centering\arraybackslash}p{1.50cm}>{\centering\arraybackslash}p{1.22cm}>{\centering\arraybackslash}p{1.50cm}>{\raggedright\arraybackslash}p{0.95cm}>{\centering\arraybackslash}p{1.22cm}@{}}
+\toprule
+\textbf{Caso} & \textbf{Condición} & \textbf{Método} & \textbf{FS Slide2} & \textbf{FS programa} & \textbf{Diferencia (\%)} & \textbf{FS búsqueda directa (fase 3)} & \textbf{Diferencia (\%)} & \textbf{Centro y radio} & \textbf{Cálculo completo (s)} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Caso} & \textbf{Condición} & \textbf{Método} & \textbf{FS Slide2} & \textbf{FS programa} & \textbf{Diferencia (\%)} & \textbf{FS búsqueda directa (fase 3)} & \textbf{Diferencia (\%)} & \textbf{Centro y radio} & \textbf{Cálculo completo (s)} \\
+\midrule\endhead
+\bottomrule\endfoot
+ACADS 1(a) & Estático & Bishop simplificado & 0.987 & 0.994 & +0.70 & 0.994 & +0.00 & (31.5; 48.6), R = 23.5 & 2.1 \\
+ACADS 1(c) & Estático & Bishop simplificado & 1.405 & 1.403 & -0.12 & 1.403 & +0.00 & (34.5; 42.6), R = 18.3 & 4.2 \\
+ACADS 1(d) & Pseudo-estático (kh = 0.15) & Bishop simplificado & 1.015 & 1.016 & +0.13 & 1.016 & +0.00 & (35.5; 50.5), R = 26.4 & 4.1 \\
+Yamagami-Ueta & Estático & Bishop simplificado & 1.344 & 1.345 & +0.08 & 1.345 & +0.00 & (8.5; 14.0), R = 9.7 & 1.9 \\
+Yamagami-Ueta & Estático & Ordinario (Fellenius clásica) & 1.278 & 1.277 & -0.07 & 1.277 & +0.00 & (8.7; 13.0), R = 9.4 & 1.9 \\
+\end{longtable}
+\endgroup
+
+El tiempo es el de {\ttfamily\small calculo.\allowbreak{}ejecutar} completo: las dos pasadas (estática y pseudo-estática), con Fellenius y Bishop en cada círculo.
+
+
+Diferencia máxima frente a Slide2: 0.70 \%. Diferencia máxima frente a la búsqueda directa: 0.00 \%.
+
+
+\section{Pruebas automáticas}
+
+La suite del programa tiene \textbf{533 pruebas} y todas pasan ({\ttfamily\small python -m pytest -q}). Distribución por área:
+
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{12.43cm}>{\centering\arraybackslash}p{3.55cm}@{}}
+\toprule
+\textbf{Área} & \textbf{Pruebas} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Área} & \textbf{Pruebas} \\
+\midrule\endhead
+\bottomrule\endfoot
+Motor de cálculo (Fellenius, Bishop, modelo, cargas) & 80 \\
+Geometría y discretización & 26 \\
+Búsqueda del círculo crítico & 21 \\
+Normas & 55 \\
+Capa de cálculo y formato & 22 \\
+Memoria PDF y figuras & 83 \\
+Validación, ayuda y autoprueba & 34 \\
+Interfaz y proyecto & 212 \\
+Total & 533 \\
+\end{longtable}
+\endgroup
+
+\newpage
+
+\section{Conclusiones}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.19cm}>{\raggedright\arraybackslash}p{3.75cm}>{\centering\arraybackslash}p{3.83cm}>{\centering\arraybackslash}p{2.79cm}@{}}
+\toprule
+\textbf{Bloque} & \textbf{Referencia} & \textbf{Diferencia máxima (\%)} & \textbf{Criterio (\%)} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Bloque} & \textbf{Referencia} & \textbf{Diferencia máxima (\%)} & \textbf{Criterio (\%)} \\
+\midrule\endhead
+\bottomrule\endfoot
+Motor con dovelas dadas & informe PUCE y Maple & 0.28 & 0.5 \\
+Geometría y discretización & Slide2 & 0.46 & 3 \\
+Búsqueda del círculo crítico & Slide2 & 0.70 & 3 \\
+Ruta completa del programa & Slide2 & 0.70 & 3 \\
+\end{longtable}
+\endgroup
+
+\textbf{Limitaciones conocidas}
+
+
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item Solo superficies circulares; sin grieta de tracción ni refuerzo.
+\item Con muchos vértices salen más de n dovelas, porque se corta en cada vértice para que las áreas sean exactas.
+\item Los círculos con "Bishop sin solución" se cuentan como válidos y como descartados a la vez.
+\item Si la base cae justo sobre un contacto, toma el material de arriba; falta documentarlo.
+\end{itemize}
+
+\end{document}

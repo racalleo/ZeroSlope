@@ -60,13 +60,16 @@ marca y forma de trabajo.
 ## Ejecutar
 ```
 python main.py                            # abre el programa (pestañas Geometría, Materiales, Sismo, Análisis, Resultados; Datos del proyecto es un diálogo)
-python -m pytest -q                       # 499 pruebas (~50 s a 2.5 min según la máquina)
+python -m pytest -q                       # 533 pruebas (~1 a 2.5 min según la máquina)
 python docs/fuentes/validacion_fase1.py   # Maple y PUCE con dovelas dadas -> docs/validacion/fase1.md
 python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Slide2 -> fase2.md (~2 min)
 python docs/fuentes/dibujo_fase2.py       # PNG del modelo, el círculo y las dovelas (~2 min)
 python docs/fuentes/validacion_fase3.py   # búsqueda frente a Slide2 y rendimiento -> fase3.md (~30 s)
 python docs/fuentes/dibujo_fase3.py       # mapas de FS y círculo crítico -> fase3_*.png
 python docs/fuentes/memoria_ejemplo.py    # docs/Memoria_ejemplo.pdf (necesita Tectonic, ~10 s)
+python main.py --autoprueba <carpeta>     # prueba sin ventanas (cálculo, ACADS 1(c), archivo, figuras, memoria); reporte en <carpeta>/autoprueba.txt, código de salida 0 si todo OK
+python docs/fuentes/validacion_fase8.py   # ruta completa (Proyecto -> calculo.ejecutar) frente a Slide2 -> fase8_ruta_completa.md (~20 s)
+python docs/fuentes/generar_ayuda.py      # regenera los 3 PDF de taludes/ayuda/ (corre validaciones, suite y memoria; ~2.5 min; --rapido las omite)
 python docs/fuentes/captura_fase7.py      # captura de la pestaña Memoria -> docs/validacion/fase7_pestana_memoria.png
 python docs/fuentes/captura_fase5.py      # capturas de la interfaz -> docs/validacion/fase5_*.png
 python docs/fuentes/captura_fase6.py      # capturas con el ejemplo calculado -> docs/validacion/fase6_*.png (~10 s)
@@ -83,8 +86,8 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | 5 | Interfaz: ventana, Proyecto, Geometría (dibujo + tabla), Materiales | **Aprobada (30/11/2026)**, unida a `main` |
 | 6 | Interfaz: Sismo, Análisis, Resultados | **Aprobada (30/11/2026)**, unida a `main` |
 | 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | **Aprobada (01/12/2026)**, unida a `main` |
-| 8 | PDFs de validación + autoprueba | Pendiente: **siguiente** |
-| 9 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente |
+| 8 | PDFs de validación + menú Ayuda + autoprueba | **Aprobada (10/12/2026)**, unida a `main` |
+| 9 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente: **siguiente** (incluir `taludes/ayuda/*.pdf` y la caché de Tectonic) |
 | 10 | Licencias, activación, protección, firma | Aplazable |
 
 **Fase 5, puntos de partida.** La interfaz usa PySide6 y **copia y adapta** de ZeroBeam:
@@ -138,6 +141,19 @@ oculta (`LienzoPerezoso`).
 
 `proyecto.poner_dato(clave, valor)` edita los textos del proyecto. Editar solo `datos` ya no invalida el resultado.
 `tests/casos_memoria.py` da proyectos y resultados de ejemplo (un solo cálculo por sesión).
+
+## Mapa de la fase 8 (validación, ayuda y autoprueba)
+| Archivo | Qt | Contenido |
+|---|---|---|
+| `taludes/ayuda.py` | no | `carpeta()` (`taludes/ayuda/`; empaquetado: `sys._MEIPASS/ayuda` o junto al .exe, el empaquetado real es de la fase 9), `documentos()` (los PDF que existen), `DOCUMENTOS` |
+| `taludes/ayuda/` | - | `Validacion_ZeroSlope.pdf`, `Revision_normativa_ZeroSlope.pdf`, `Memoria_ejemplo.pdf` (se regeneran con `generar_ayuda.py`; de las carpetas `_archivos` solo se versiona el `.tex`) |
+| `gui/app.py` | sí | menú Ayuda: las 3 acciones (`acciones_ayuda`, `abrir_ayuda(nombre)`, `_abrir_archivo` sustituible en pruebas) antes de "Acerca de" |
+| `taludes/autoprueba.py` | casi no | `ejecutar(carpeta, extra)` devuelve `ResultadoPaso(nombre, ok, detalle, segundos)`; pasos aislados; `proyecto_acads_1c()` repite los datos de `tests/casos_geometria.py` (una prueba los compara) |
+| `main.py` | - | `--autoprueba [carpeta]` y registro de errores de arranque en `%LOCALAPPDATA%\ZeroSlope\error.txt` |
+| `Proyecto.desde_modelo(modelo, **campos)` | no | convierte un `Modelo` del motor en `Proyecto` (el helper de las pruebas delega en él) |
+| `docs/fuentes/latex_doc.py` | no | `DocumentoLatex` (portada, índice, preámbulo de la memoria, `compilar`), `markdown()` (subconjunto a LaTeX), `Crudo` (texto ya en LaTeX); `" · "` como separador pasa a `" - "` y como multiplicación se conserva |
+| `docs/fuentes/revision_normativa.py` | no | contenido del PDF de normas, generado desde `NORMAS[...]`; de `bases_de_calculo.md` solo lee fechas y URL |
+| `docs/fuentes/generar_ayuda.py`, `validacion_fase8.py` | no | ver "Ejecutar" |
 
 ## Mapa del motor (`taludes/motor/`)
 | Archivo | Contenido |

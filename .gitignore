@@ -6,3 +6,5 @@ build/
 .venv/
 .superpowers/
 Marco_Teorico/
+taludes/ayuda/*_archivos/*
+!taludes/ayuda/*_archivos/*.tex
