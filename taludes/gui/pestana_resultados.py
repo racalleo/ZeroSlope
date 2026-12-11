@@ -7,9 +7,9 @@ from PySide6.QtGui import QBrush, QColor, QFont
 from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QPushButton, QScrollArea,
                                QSplitter, QStackedWidget, QTabWidget, QTableWidget, QVBoxLayout, QWidget)
 
-from .. import avisos as _avisos, memoria
+from .. import avisos as _avisos, memoria, unidades
 from ..calculo import CONDICIONES, METODOS
-from ..formato import estado_color, estado_global, estado_texto, fs_texto, kh_texto, margen_texto, num
+from ..formato import estado_color, estado_global, estado_texto, fs_texto, kh_texto, margen_texto, num, num_u
 from . import estilo, tema
 from .lienzo_resultados import LienzoCirculoCritico, LienzoMapaFS
 from .qtk import mensajes
@@ -21,8 +21,17 @@ SUGERENCIA_BORDE = "Conviene ampliar la grilla de centros o el rango de tangenci
 VEREDICTO = {"cumple": "CUMPLE", "no cumple": "NO CUMPLE", "inestable": "INESTABLE", "sin resultado": "SIN RESULTADO"}
 CAJA_ESTADO = {"cumple": "cumple", "no cumple": "nocumple", "inestable": "nocumple", "sin resultado": "info"}
 COLUMNAS_RESUMEN = ("Condición", "Método", "FS", "Mínimo", "Margen", "Estado", "k<sub>h</sub>", "Círculo crítico")
-COLUMNAS_DOVELAS = ("n", "b (m)", "α (°)", "Δl (m)", "W (tonf/m)", "Q (tonf/m)", "c' (tonf/m²)", "φ' (°)",
-                    "u (tonf/m²)", "Actuante", "Sismo", "Resistente", "m_α")
+# encabezados con {fuerza} y {presion} según el sistema de unidades, y la magnitud de cada columna (None = sin unidad
+# que convertir)
+COLUMNAS_DOVELAS = ("n", "b (m)", "α (°)", "Δl (m)", "W ({fuerza})", "Q ({fuerza})", "c' ({presion})", "φ' (°)",
+                    "u ({presion})", "Actuante", "Sismo", "Resistente", "m_α")
+MAGNITUD_DOVELAS = (None, None, None, None, "fuerza", "fuerza", "presion", None, "presion", "fuerza", "fuerza",
+                    "fuerza", None)
+
+
+def encabezados_dovelas(sistema: str) -> list[str]:
+    et = unidades.etiquetas(sistema)
+    return [t.format_map(et) for t in COLUMNAS_DOVELAS]
 NOMBRE_CONDICION = dict(CONDICIONES)
 NOMBRE_METODO = dict(METODOS)
 
@@ -84,6 +93,7 @@ class PestanaResultados(QWidget):
         self.mensaje = mensaje
         self._pedir_guardar = mensajes.guardar                 # se puede sustituir en las pruebas
         self._ultimo = None                                    # resultado que muestran las vistas
+        self._unidades = "tonf"                                # sistema de unidades con que se llenaron las vistas
         self.al_ampliar = None                                 # () tras ampliar la grilla: lanza el cálculo
 
         raiz = QVBoxLayout(self)
@@ -228,7 +238,7 @@ class PestanaResultados(QWidget):
         self.etiqueta_dovelas.setTextFormat(Qt.TextFormat.RichText)
         self.etiqueta_dovelas.setWordWrap(True)
         lay.addWidget(self.etiqueta_dovelas)
-        self.tabla_dovelas = crear_tabla(COLUMNAS_DOVELAS, 200)
+        self.tabla_dovelas = crear_tabla(tuple(encabezados_dovelas("tonf")), 200)
         self.tabla_dovelas.setMaximumHeight(16777215)
         self.tabla_dovelas.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
         self.tabla_dovelas.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
@@ -237,7 +247,7 @@ class PestanaResultados(QWidget):
         lay.addWidget(self.tabla_dovelas, 1)
         # los totales van en una fila fija bajo la tabla (siempre visible); la barra vertical está siempre para que
         # las columnas de las dos tablas coincidan
-        self.tabla_totales = crear_tabla(COLUMNAS_DOVELAS, 34)
+        self.tabla_totales = crear_tabla(tuple(encabezados_dovelas("tonf")), 34)
         self.tabla_totales.setMaximumHeight(34)
         self.tabla_totales.setMinimumHeight(34)
         self.tabla_totales.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
@@ -290,8 +300,10 @@ class PestanaResultados(QWidget):
             self.pila.setCurrentWidget(self.cartel)
             self.etiqueta_info.setText("")
             return
-        nuevo = r is not self._ultimo
+        sistema = self.documento.proyecto.unidades
+        nuevo = r is not self._ultimo or sistema != self._unidades        # otro resultado u otro sistema de unidades
         self._ultimo = r
+        self._unidades = sistema
         self.pila.setCurrentWidget(self.subpestanas)
         self.subpestanas.setTabVisible(self.indice_mapa, r.modo == "busqueda")
         if nuevo:
@@ -446,6 +458,8 @@ class PestanaResultados(QWidget):
         crit = cond.critico(self.metodo)
         res = None if crit is None else (crit.bishop if self.metodo == "bishop" else crit.fellenius)
         t = self.tabla_dovelas
+        for tabla in (t, self.tabla_totales):
+            tabla.setHorizontalHeaderLabels(encabezados_dovelas(self.documento.proyecto.unidades))
         if crit is None or res is None or not crit.discretizacion.valida:
             t.setRowCount(0)
             for col in range(self.tabla_totales.columnCount()):
@@ -456,18 +470,21 @@ class PestanaResultados(QWidget):
             return
         dovelas = crit.discretizacion.dovelas
         t.setRowCount(len(dovelas))
+        sis = self.documento.proyecto.unidades
+        f = lambda v, mag: num_u(v, mag, sis)  # noqa: E731
         for i, (dv, fila) in enumerate(zip(dovelas, res.filas)):
-            valores = (str(fila.numero), num(dv.b, 3), num(dv.alfa, 2), num(dv.largo_base, 3), num(dv.W, 3),
-                       num(dv.Q, 3), num(dv.c, 3), num(dv.phi, 2), num(dv.u, 3), num(fila.actuante, 3),
-                       num(fila.sismo, 3), num(fila.resistente, 3),
+            valores = (str(fila.numero), num(dv.b, 3), num(dv.alfa, 2), num(dv.largo_base, 3), f(dv.W, "fuerza"),
+                       f(dv.Q, "fuerza"), f(dv.c, "presion"), num(dv.phi, 2), f(dv.u, "presion"),
+                       f(fila.actuante, "fuerza"), f(fila.sismo, "fuerza"), f(fila.resistente, "fuerza"),
                        num(fila.m_alfa, 3) if fila.m_alfa is not None else "-")
             for col, texto in enumerate(valores):
                 poner_celda(t, i, col, texto, False)
                 t.item(i, col).setBackground(QBrush())
         suma = lambda vals: num(sum(vals), 3)  # noqa: E731
-        totales = ("Σ", suma(d.b for d in dovelas), "", suma(d.largo_base for d in dovelas), suma(d.W for d in dovelas),
-                   suma(d.Q for d in dovelas), "", "", "", suma(f.actuante for f in res.filas),
-                   suma(f.sismo for f in res.filas), suma(f.resistente for f in res.filas), "")
+        sumau = lambda vals: f(sum(vals), "fuerza")  # noqa: E731
+        totales = ("Σ", suma(d.b for d in dovelas), "", suma(d.largo_base for d in dovelas), sumau(d.W for d in dovelas),
+                   sumau(d.Q for d in dovelas), "", "", "", sumau(x.actuante for x in res.filas),
+                   sumau(x.sismo for x in res.filas), sumau(x.resistente for x in res.filas), "")
         fg, bg = tema.actual().info[:2]
         tt = self.tabla_totales
         for col, texto in enumerate(totales):
@@ -475,15 +492,16 @@ class PestanaResultados(QWidget):
             it = tt.item(0, col)
             it.setBackground(QBrush(QColor(bg)))
             it.setForeground(QBrush(QColor(fg)))
-            f = it.font()
-            f.setBold(True)
-            it.setFont(f)
+            fuente = it.font()
+            fuente.setBold(True)
+            it.setFont(fuente)
             it.setTextAlignment(Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter)
         v = cond.verificacion(self.metodo)
         self.etiqueta_dovelas.setText(
             f"<b>{NOMBRE_METODO[self.metodo]} - {NOMBRE_CONDICION[self.condicion].lower()}</b>: "
-            f"Σ resistente = {num(res.suma_resistente, 3)} tonf/m, Σ actuante (con sismo) = "
-            f"{num(res.suma_actuante, 3)} tonf/m, FS = <b>{fs_texto(v.fs)}</b>. "
+            f"Σ resistente = {f(res.suma_resistente, 'fuerza')} {unidades.etiqueta('fuerza', sis)}, "
+            f"Σ actuante (con sismo) = {f(res.suma_actuante, 'fuerza')} {unidades.etiqueta('fuerza', sis)}, "
+            f"FS = <b>{fs_texto(v.fs)}</b>. "
             "Los términos son momentos divididos por el radio.")
 
     # ------------------------------------------------------------------ mapa de FS

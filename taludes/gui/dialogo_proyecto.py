@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
                                QVBoxLayout)
 
+from .. import unidades
 from ..motor.normas import NORMAS
 from ..proyecto import NORMAS_POR_PAIS
 from . import estilo
@@ -14,7 +15,7 @@ PAISES = NORMAS_POR_PAIS
 CONDICIONES = {"Permanente": "permanente", "Temporal": "temporal"}
 ETIQUETAS = (("proyecto", "Proyecto"), ("ubicacion", "Ubicación"), ("cliente", "Cliente"),
              ("calculista", "Calculista"), ("fecha", "Fecha"))
-UNIDADES = "Sistema MKS"
+UNIDADES = "Sistema: {sistema}. Se cambia con el botón de la esquina inferior derecha de la ventana."
 
 
 class DialogoProyecto(QDialog):
@@ -64,7 +65,8 @@ class DialogoProyecto(QDialog):
         lay.addWidget(g)
 
         g, gl = estilo.grupo("Unidades")
-        gl.addWidget(estilo.nota(UNIDADES), 0, 0)
+        self.nota_unidades = estilo.nota(UNIDADES.format(sistema=unidades.texto_sistema(documento.proyecto.unidades)))
+        gl.addWidget(self.nota_unidades, 0, 0)
         lay.addWidget(g)
 
         fila = QHBoxLayout()
@@ -115,6 +117,7 @@ class DialogoProyecto(QDialog):
         p = self._proyecto
         self._refrescando = True
         try:
+            self.nota_unidades.setText(UNIDADES.format(sistema=unidades.texto_sistema(p.unidades)))
             for clave, e in self.campos.items():
                 if e.text() != p.datos.get(clave, ""):
                     e.setText(p.datos.get(clave, ""))

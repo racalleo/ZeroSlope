@@ -7,6 +7,7 @@ from PySide6.QtGui import QBrush, QColor, QFont, QTextDocument
 from PySide6.QtWidgets import (QAbstractItemView, QHeaderView, QStyle, QStyleOptionHeader, QTableWidget,
                                QTableWidgetItem)
 
+from .. import unidades
 from . import tema
 
 
@@ -90,3 +91,26 @@ def poner_celda(t: QTableWidget, i: int, j: int, texto: str, editable: bool) -> 
 def fmt(v: float) -> str:
     t = f"{v:.3f}".rstrip("0").rstrip(".")
     return "0" if t in ("-0", "") else t
+
+
+def fmt_u(v: float, magnitud: str, sistema: str) -> str:
+    """Valor interno (tonf, m) convertido al sistema elegido, para una celda o un campo de edición."""
+    return fmt_dec(unidades.convertir(v, magnitud, sistema), unidades.decimales(magnitud, sistema))
+
+
+def fmt_dec(v: float, dec: int) -> str:
+    t = f"{v:.{dec}f}"
+    if "." in t:
+        t = t.rstrip("0").rstrip(".")
+    return "0" if t in ("-0", "") else t
+
+
+def leer_u(texto: str, actual_interno: float, magnitud: str, sistema: str) -> float:
+    """Valor interno de lo escrito en un campo que muestra `sistema`.
+
+    Si el texto es el mismo que se mostraba para `actual_interno`, devuelve ese valor sin tocarlo (así pasar por un
+    campo no deriva el dato por el redondeo de la conversión)."""
+    v = leer_numero(texto)
+    if texto.strip().replace(",", ".") == fmt_u(actual_interno, magnitud, sistema):
+        return actual_interno
+    return unidades.convertir(v, magnitud, sistema, "a_interna")

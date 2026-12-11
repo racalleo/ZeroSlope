@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from . import rutas, version
+from . import rutas, unidades, version
 from .calculo import CONDICIONES, METODOS, ResultadoCalculo
 from .formato import estado_texto, fs_texto, kh_texto, margen_texto, num, num_corto
 from .proyecto import Proyecto
@@ -361,6 +361,21 @@ def _y(valor: float) -> str:
     return num(valor, 3)
 
 
+def _e(magnitud: str, sis: str) -> str:
+    """Etiqueta LaTeX de la unidad de una magnitud en el sistema del proyecto."""
+    return unidades.etiqueta(magnitud, sis, latex=True)
+
+
+def _nu(valor: float, magnitud: str, sis: str) -> str:
+    """Resultado (valor interno) convertido al sistema y con sus decimales."""
+    return num(unidades.convertir(valor, magnitud, sis), unidades.decimales(magnitud, sis))
+
+
+def _du(valor: float, magnitud: str, sis: str) -> str:
+    """Dato de entrada (valor interno) convertido al sistema."""
+    return dato(unidades.convertir(valor, magnitud, sis))
+
+
 # --------------------------------------------------------------------------------------------- 1 información general
 _HIPOTESIS = r"""\begin{itemize}[itemsep=1pt]
 \item Equilibrio límite con superficie de falla circular de centro $(x_c, y_c)$ y radio $R$, en dos dimensiones y por
@@ -438,6 +453,7 @@ def _criterios(proyecto: Proyecto, resultado: ResultadoCalculo) -> list[str]:
 
 def sec_general(proyecto: Proyecto, resultado: ResultadoCalculo, opciones: OpcionesMemoria | None = None) -> str:
     opciones = opciones or OpcionesMemoria()
+    sis = proyecto.unidades
     d = proyecto.datos
     nombre = d.get("proyecto", "").strip()
     ubic = d.get("ubicacion", "").strip()
@@ -456,9 +472,11 @@ def sec_general(proyecto: Proyecto, resultado: ResultadoCalculo, opciones: Opcio
            rf"\item Condición de diseño: {tx(texto_condicion(resultado.condicion))}.",
            r"\end{itemize}",
            r"\subsection{Unidades y convenciones}",
-           r"Sistema MKS: longitudes en m, fuerzas en tonf por metro de profundidad (análisis plano), pesos unitarios "
-           rf"en tonf/m$^3$, esfuerzos y presiones en tonf/m$^2$ y ángulos en grados. El peso unitario del agua es "
-           rf"$\gamma_w = {dato(resultado.modelo.gamma_w)}$ tonf/m$^3$. Los ángulos $\alpha$ son positivos cuando la "
+           rf"Sistema {unidades.texto_sistema(sis)}: longitudes en m, fuerzas en {sis} por metro de profundidad "
+           rf"(análisis plano), pesos unitarios en {_e('peso_unitario', sis)}, esfuerzos y presiones en "
+           rf"{_e('presion', sis)} y ángulos en grados. El peso unitario del agua es "
+           rf"$\gamma_w = {_du(resultado.modelo.gamma_w, 'peso_unitario', sis)}$ {_e('peso_unitario', sis)}. "
+           r"Los ángulos $\alpha$ son positivos cuando la "
            r"base de la dovela sube hacia la cresta.",
            r"\subsection{Metodología}"]
     if opciones.completo:
@@ -507,11 +525,13 @@ def _tabla_puntos(puntos, titulo: str) -> str:
 
 def sec_datos(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict | None = None) -> str:
     figs = figs or {}
+    sis = proyecto.unidades
     out = [r"\section{Datos de diseño}", r"\subsection{Geometría}",
            figura(figs.get("modelo"), "Modelo del talud: estratos, nivel freático y cargas.", r"0.97\linewidth"),
            tabla([("Dato", "l"), ("Valor", "r"), ("Unidad", "l")],
                  [["Cota del fondo del modelo", _y(proyecto.y_fondo), "m"],
-                  [r"Peso unitario del agua $\gamma_w$", dato(proyecto.gamma_w), r"tonf/m$^3$"],
+                  [r"Peso unitario del agua $\gamma_w$", _du(proyecto.gamma_w, "peso_unitario", sis),
+                   _e("peso_unitario", sis)],
                   ["Número de estratos", str(len(proyecto.contactos) + 1), "-"]], "Datos generales del modelo"),
            _tabla_puntos(proyecto.superficie, "Superficie del terreno")]
     for k, c in enumerate(proyecto.contactos, start=1):
@@ -530,9 +550,11 @@ def sec_datos(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict | None
     usados = sorted(set(proyecto.asignacion))
     for i in usados:
         m = proyecto.materiales[i]
-        filas_m.append([tx(m.nombre), dato(m.gamma_nat), dato(m.gamma_sat), dato(m.c), dato(m.phi)])
-    out.append(tabla([("Material", "l"), (r"$\gamma_{\mathrm{nat}}$ [tonf/m$^3$]", "r"),
-                      (r"$\gamma_{\mathrm{sat}}$ [tonf/m$^3$]", "r"), ("$c'$ [tonf/m$^2$]", "r"),
+        filas_m.append([tx(m.nombre), _du(m.gamma_nat, "peso_unitario", sis), _du(m.gamma_sat, "peso_unitario", sis),
+                        _du(m.c, "presion", sis), dato(m.phi)])
+    out.append(tabla([("Material", "l"), (rf"$\gamma_{{\mathrm{{nat}}}}$ [{_e('peso_unitario', sis)}]", "r"),
+                      (rf"$\gamma_{{\mathrm{{sat}}}}$ [{_e('peso_unitario', sis)}]", "r"),
+                      (rf"$c'$ [{_e('presion', sis)}]", "r"),
                       (r"$\phi'$ [$^{\circ}$]", "r")], filas_m, "Parámetros de los materiales",
                      r"$\gamma_{\mathrm{nat}}$ sobre el nivel freático y $\gamma_{\mathrm{sat}}$ bajo él; "
                      "$c'$ y $\\phi'$ efectivos."))
@@ -543,15 +565,18 @@ def sec_datos(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict | None
         out.append("Cargas de servicio, verticales hacia abajo. La carga aplicada es el producto de la carga por su "
                    "factor.")
     if proyecto.cargas_puntuales:
-        filas = [[str(i), _y(c["x"]), _y(c["P"]), dato(c.get("factor", 1.0)), _y(c["P"] * c.get("factor", 1.0))]
+        filas = [[str(i), _y(c["x"]), _nu(c["P"], "fuerza", sis), dato(c.get("factor", 1.0)),
+                  _nu(c["P"] * c.get("factor", 1.0), "fuerza", sis)]
                  for i, c in enumerate(proyecto.cargas_puntuales, start=1)]
-        out.append(tabla([("N°", "c"), (r"$x$ [m]", "r"), (r"$P$ [tonf/m]", "r"), ("Factor", "r"),
-                          (r"$P$ aplicada [tonf/m]", "r")], filas, "Cargas puntuales"))
+        out.append(tabla([("N°", "c"), (r"$x$ [m]", "r"), (rf"$P$ [{_e('fuerza', sis)}]", "r"), ("Factor", "r"),
+                          (rf"$P$ aplicada [{_e('fuerza', sis)}]", "r")], filas, "Cargas puntuales"))
     if proyecto.cargas_distribuidas:
-        filas = [[str(i), _y(c["x_ini"]), _y(c["x_fin"]), _y(c["q"]), dato(c.get("factor", 1.0)),
-                  _y(c["q"] * c.get("factor", 1.0))] for i, c in enumerate(proyecto.cargas_distribuidas, start=1)]
+        filas = [[str(i), _y(c["x_ini"]), _y(c["x_fin"]), _nu(c["q"], "presion", sis), dato(c.get("factor", 1.0)),
+                  _nu(c["q"] * c.get("factor", 1.0), "presion", sis)]
+                 for i, c in enumerate(proyecto.cargas_distribuidas, start=1)]
         out.append(tabla([("N°", "c"), (r"$x_{\mathrm{ini}}$ [m]", "r"), (r"$x_{\mathrm{fin}}$ [m]", "r"),
-                          (r"$q$ [tonf/m$^2$]", "r"), ("Factor", "r"), (r"$q$ aplicada [tonf/m$^2$]", "r")], filas,
+                          (rf"$q$ [{_e('presion', sis)}]", "r"), ("Factor", "r"),
+                          (rf"$q$ aplicada [{_e('presion', sis)}]", "r")], filas,
                          "Cargas distribuidas"))
     return "\n\n".join(x for x in out if x)
 
@@ -621,7 +646,8 @@ def sec_analisis(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
           ["Variante de Fellenius", "clásica" if resultado.variante == "clasica" else "Hvorslev", "-"]]
     if resultado.modo == "busqueda":
         op += [["Profundidad mínima del círculo", dato(a["profundidad_min"]), "m"],
-               ["Peso mínimo de la masa deslizante", dato(a["peso_min"]), "tonf/m"],
+               ["Peso mínimo de la masa deslizante", _du(a["peso_min"], "fuerza", proyecto.unidades),
+                _e("fuerza", proyecto.unidades)],
                ["Refinamiento alrededor del crítico", _si_no(a["refinar"]), "-"]]
     out.append(tabla([("Opción", "l"), ("Valor", "r"), ("Unidad", "l")], op, "Opciones del análisis"))
     if resultado.modo == "circulo":
@@ -684,7 +710,7 @@ def _resultado_fs(crit, metodo: str):
     return crit.bishop if metodo == "bishop" else crit.fellenius
 
 
-def _tabla_critico(cond) -> str:
+def _tabla_critico(cond, sis: str = "tonf") -> str:
     """Círculo crítico, sumas y verificación de los dos métodos de una condición."""
     cols = [("Concepto", "l")] + [(NOMBRE_METODO[m], "r") for m, _ in METODOS]
     celdas: dict[str, list[str]] = {k: [] for k in ("xc", "yc", "R", "xe", "xs", "n", "res", "act", "fs", "min",
@@ -702,70 +728,75 @@ def _tabla_critico(cond) -> str:
         celdas["xe"].append(_y(d.x_entrada) if valido else "-")
         celdas["xs"].append(_y(d.x_salida) if valido else "-")
         celdas["n"].append(str(len(d.dovelas)) if valido else "-")
-        celdas["res"].append(_y(res.suma_resistente) if res is not None else "-")
-        celdas["act"].append(_y(res.suma_actuante) if res is not None else "-")
+        celdas["res"].append(_nu(res.suma_resistente, "fuerza", sis) if res is not None else "-")
+        celdas["act"].append(_nu(res.suma_actuante, "fuerza", sis) if res is not None else "-")
         celdas["fs"].append(rf"\textbf{{{tx(fs_texto(v.fs))}}}")
         celdas["min"].append(num(v.minimo, 2))
         celdas["margen"].append(tx(margen_texto(v.margen)))
         celdas["estado"].append(estado_tex(v))
     etiquetas = [("xc", r"Centro $x_c$ [m]"), ("yc", r"Centro $y_c$ [m]"), ("R", r"Radio $R$ [m]"),
                  ("xe", r"Entrada en el terreno, $x$ [m]"), ("xs", r"Salida en el terreno, $x$ [m]"),
-                 ("n", "Número de dovelas"), ("res", r"$\Sigma$ resistente [tonf/m]"),
-                 ("act", r"$\Sigma$ actuante, con sismo [tonf/m]"), ("fs", "Factor de seguridad FS"),
+                 ("n", "Número de dovelas"), ("res", rf"$\Sigma$ resistente [{_e('fuerza', sis)}]"),
+                 ("act", rf"$\Sigma$ actuante, con sismo [{_e('fuerza', sis)}]"), ("fs", "Factor de seguridad FS"),
                  ("min", "FS mínimo de la norma"), ("margen", r"Margen $FS/FS_{\min} - 1$"), ("estado", "Estado")]
     filas = [[et, *celdas[k]] for k, et in etiquetas]
     return tabla(cols, filas, "Círculo crítico y verificación")
 
 
-def _sustitucion(cond, metodo: str) -> str:
+def _sustitucion(cond, metodo: str, sis: str = "tonf") -> str:
     """FS = Σ resistente / Σ actuante con los valores del resultado (no recalcula: usa lo que ya hay)."""
     crit = cond.critico(metodo)
     res = _resultado_fs(crit, metodo)
     if res is None or res.fs is None:
         return ""
     act = sum(f.actuante for f in res.filas)
-    sis = sum(f.sismo for f in res.filas)
-    lineas = [rf"$\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = {num(act, 3)} + {num(sis, 3)} "
-              rf"= {num(res.suma_actuante, 3)}$ tonf/m",
+    sismo = sum(f.sismo for f in res.filas)
+    lineas = [rf"$\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = {_nu(act, 'fuerza', sis)} + "
+              rf"{_nu(sismo, 'fuerza', sis)} = {_nu(res.suma_actuante, 'fuerza', sis)}$ {_e('fuerza', sis)}",
               rf"$FS = \dfrac{{\Sigma\ \mathrm{{resistente}}}}{{\Sigma\ \mathrm{{actuante}}}} = "
-              rf"\dfrac{{{num(res.suma_resistente, 3)}}}{{{num(res.suma_actuante, 3)}}} = {tx(fs_texto(res.fs))}$"]
+              rf"\dfrac{{{_nu(res.suma_resistente, 'fuerza', sis)}}}{{{_nu(res.suma_actuante, 'fuerza', sis)}}} = "
+              rf"{tx(fs_texto(res.fs))}$"]
     if metodo == "bishop":
         lineas.insert(0, rf"Bishop simplificado: {res.iteraciones} iteración(es) hasta la convergencia.")
     return r"\begin{calculo}" + r" \\ ".join(lineas) + r"\end{calculo}"
 
 
-def _cabecera_dovelas() -> list[tuple[str, str]]:
+def _cabecera_dovelas(sis: str = "tonf") -> list[tuple[str, str]]:
+    F, P = f"[{_e('fuerza', sis)}]", f"[{_e('presion', sis)}]"
     def h(a: str, u: str) -> str:
         return rf"\shortstack{{{a}\\{{}}{u}}}"
     return [("$n$", "c"), (h("$b$", "[m]"), "r"), (h(r"$\alpha$", r"[$^{\circ}$]"), "r"),
-            (h(r"$\Delta l$", "[m]"), "r"), (h("$W$", "[tonf/m]"), "r"), (h("$Q$", "[tonf/m]"), "r"),
-            (h("$c'$", "[tonf/m$^2$]"), "r"), (h(r"$\phi'$", r"[$^{\circ}$]"), "r"),
-            (h("$u$", "[tonf/m$^2$]"), "r"), (h("Actuante", "[tonf/m]"), "r"), (h("Sismo", "[tonf/m]"), "r"),
-            (h("Resistente", "[tonf/m]"), "r"), (r"$m_\alpha$", "r")]
+            (h(r"$\Delta l$", "[m]"), "r"), (h("$W$", F), "r"), (h("$Q$", F), "r"),
+            (h("$c'$", P), "r"), (h(r"$\phi'$", r"[$^{\circ}$]"), "r"),
+            (h("$u$", P), "r"), (h("Actuante", F), "r"), (h("Sismo", F), "r"),
+            (h("Resistente", F), "r"), (r"$m_\alpha$", "r")]
 
 
-def _tabla_dovelas(cond, cond_nombre: str, completo: bool) -> str:
+def _tabla_dovelas(cond, cond_nombre: str, completo: bool, sis: str = "tonf") -> str:
     crit = cond.critico("bishop")
     res = _resultado_fs(crit, "bishop")
     if crit is None or res is None or not crit.discretizacion.valida:
         return "El método de Bishop no dio solución para esta condición: no hay tabla de dovelas."
     dov = crit.discretizacion.dovelas
     suma = lambda vals: num(sum(vals), 3)  # noqa: E731
-    totales = [r"$\Sigma$", suma(d.b for d in dov), "", suma(d.largo_base for d in dov), suma(d.W for d in dov),
-               suma(d.Q for d in dov), "", "", "", suma(f.actuante for f in res.filas),
-               suma(f.sismo for f in res.filas), suma(f.resistente for f in res.filas), ""]
+    sumaf = lambda vals: _nu(sum(vals), "fuerza", sis)  # noqa: E731
+    totales = [r"$\Sigma$", suma(d.b for d in dov), "", suma(d.largo_base for d in dov), sumaf(d.W for d in dov),
+               sumaf(d.Q for d in dov), "", "", "", sumaf(f.actuante for f in res.filas),
+               sumaf(f.sismo for f in res.filas), sumaf(f.resistente for f in res.filas), ""]
     titulo = f"Dovelas del círculo crítico de Bishop - condición {cond_nombre.lower()}"
     pie = (r"Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= [c'\,b + (W' - u\,b)\tan\phi']/m_\alpha$. "
            r"Los términos son momentos divididos por el radio.")
     if completo:
         filas = []
         for dv, f in zip(dov, res.filas):
-            filas.append([str(f.numero), num(dv.b, 3), num(dv.alfa, 2), num(dv.largo_base, 3), num(dv.W, 3),
-                          num(dv.Q, 3), num(dv.c, 3), num(dv.phi, 2), num(dv.u, 3), num(f.actuante, 3),
-                          num(f.sismo, 3), num(f.resistente, 3), num(f.m_alfa, 3) if f.m_alfa is not None else "-"])
-        return tabla_larga(_cabecera_dovelas(), filas, titulo, totales, pie)
-    cols = [(r"$\Sigma b$ [m]", "r"), (r"$\Sigma\,\Delta l$ [m]", "r"), (r"$\Sigma W$ [tonf/m]", "r"),
-            (r"$\Sigma Q$ [tonf/m]", "r"), ("Actuante", "r"), ("Sismo", "r"), ("Resistente", "r")]
+            filas.append([str(f.numero), num(dv.b, 3), num(dv.alfa, 2), num(dv.largo_base, 3),
+                          _nu(dv.W, "fuerza", sis), _nu(dv.Q, "fuerza", sis), _nu(dv.c, "presion", sis),
+                          num(dv.phi, 2), _nu(dv.u, "presion", sis), _nu(f.actuante, "fuerza", sis),
+                          _nu(f.sismo, "fuerza", sis), _nu(f.resistente, "fuerza", sis),
+                          num(f.m_alfa, 3) if f.m_alfa is not None else "-"])
+        return tabla_larga(_cabecera_dovelas(sis), filas, titulo, totales, pie)
+    cols = [(r"$\Sigma b$ [m]", "r"), (r"$\Sigma\,\Delta l$ [m]", "r"), (rf"$\Sigma W$ [{_e('fuerza', sis)}]", "r"),
+            (rf"$\Sigma Q$ [{_e('fuerza', sis)}]", "r"), ("Actuante", "r"), ("Sismo", "r"), ("Resistente", "r")]
     fila = [totales[1], totales[3], totales[4], totales[5], totales[9], totales[10], totales[11]]
     return tabla(cols, [fila], f"Totales de las {len(dov)} dovelas del círculo crítico de Bishop - condición "
                                f"{cond_nombre.lower()}", pie)
@@ -783,7 +814,7 @@ def sec_resultados(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict |
         out.append(rf"\subsection{{Condición {cond_nombre.lower()}}}")
         out.append(f"{'Círculo crítico de cada método' if resultado.modo == 'busqueda' else 'Círculo definido'}; "
                    f"{sismo}; FS mínimo de la norma: {num(cond.minimo, 2)}.")
-        out.append(_tabla_critico(cond))
+        out.append(_tabla_critico(cond, proyecto.unidades))
         for met_clave, met_nombre in METODOS:
             crit = cond.critico(met_clave)
             out.append(rf"\paragraph{{{met_nombre}}}")
@@ -794,7 +825,7 @@ def sec_resultados(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict |
                 out.append(f"El círculo no es válido: {tx(crit.discretizacion.motivo)}.")
                 continue
             if opciones.completo:
-                out.append(_sustitucion(cond, met_clave))
+                out.append(_sustitucion(cond, met_clave, proyecto.unidades))
             out.append(figura(figs.get(f"critico_{cond_clave}_{met_clave}"),
                               f"Círculo crítico de {met_nombre} - condición {cond_nombre.lower()}.", r"0.97\linewidth"))
             if resultado.modo == "busqueda" and opciones.incluir_mapa:
@@ -802,7 +833,7 @@ def sec_resultados(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict |
                                   f"Mapa de FS por centro de la grilla ({met_nombre}) - condición "
                                   f"{cond_nombre.lower()}.", r"0.97\linewidth"))
         if opciones.incluir_dovelas:
-            out.append(_tabla_dovelas(cond, cond_nombre, opciones.completo))
+            out.append(_tabla_dovelas(cond, cond_nombre, opciones.completo, proyecto.unidades))
     out.append(r"\subsection{Avisos del cálculo}")
     if resultado.avisos:
         out.append(lista_avisos(resultado.avisos))
@@ -872,17 +903,18 @@ def _citas_de_la_norma(resultado: ResultadoCalculo) -> list[str]:
 
 
 def anexos(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
+    sis = proyecto.unidades
+    F, P, G = _e("fuerza", sis), _e("presion", sis), _e("peso_unitario", sis)
     notacion = [
         (r"$FS$", "factor de seguridad (momento resistente / momento actuante)"),
         (r"$(x_c, y_c)$, $R$", "centro y radio del círculo de falla [m]"),
         (r"$b$, $\Delta l$", "ancho horizontal y longitud de la base de la dovela [m]"),
         (r"$\alpha$", r"inclinación de la base de la dovela [$^{\circ}$]"),
-        (r"$W$, $Q$", "peso de la dovela y carga externa sobre ella [tonf/m]"),
-        (r"$W'$", r"peso afectado por $k_v$ más la carga externa, $W(1 - k_v) + Q$ [tonf/m]"),
-        (r"$c'$, $\phi'$", "cohesión [tonf/m$^2$] y ángulo de fricción efectivos [$^{\\circ}$]"),
-        (r"$u$", "presión de poros en la base de la dovela [tonf/m$^2$]"),
-        (r"$\gamma_{\mathrm{nat}}$, $\gamma_{\mathrm{sat}}$, $\gamma_w$", "pesos unitarios natural, saturado y del agua "
-                                                                           "[tonf/m$^3$]"),
+        (r"$W$, $Q$", f"peso de la dovela y carga externa sobre ella [{F}]"),
+        (r"$W'$", rf"peso afectado por $k_v$ más la carga externa, $W(1 - k_v) + Q$ [{F}]"),
+        (r"$c'$, $\phi'$", f"cohesión [{P}] y ángulo de fricción efectivos [$^{{\\circ}}$]"),
+        (r"$u$", f"presión de poros en la base de la dovela [{P}]"),
+        (r"$\gamma_{\mathrm{nat}}$, $\gamma_{\mathrm{sat}}$, $\gamma_w$", f"pesos unitarios natural, saturado y del agua [{G}]"),
         (r"$m_\alpha$", r"factor $\cos\alpha + \sin\alpha\tan\phi'/FS$ de Bishop"),
         (r"$k_h$, $k_v$", "coeficientes sísmicos horizontal y vertical"),
         (r"$d$", "brazo vertical entre el centro del círculo y el centroide de la dovela [m]"),

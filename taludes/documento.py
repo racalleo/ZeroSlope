@@ -62,8 +62,9 @@ class Documento:
         self._fusionable = fusionar
         self._rehacer.clear()
         self.modificado = True
-        if not dataclasses.replace(antes, datos=self.proyecto.datos) == self.proyecto:
-            self._invalidar_resultado()           # cambiar solo textos (datos del proyecto o del documento) no invalida
+        solo_presentacion = dataclasses.replace(antes, datos=self.proyecto.datos, unidades=self.proyecto.unidades)
+        if not solo_presentacion == self.proyecto:
+            self._invalidar_resultado()           # cambiar solo textos o el sistema de unidades no invalida
         self._notificar()
 
     def poner_resultado(self, resultado) -> None:
@@ -133,8 +134,8 @@ class Documento:
         self.resultado_desactualizado = False
         self._notificar()
 
-    def nuevo(self) -> None:
-        self._reiniciar(proyecto_nuevo(), None)
+    def nuevo(self, unidades: str = "tonf") -> None:
+        self._reiniciar(proyecto_nuevo(unidades), None)
 
     def abrir(self, ruta: str) -> None:
         self._reiniciar(Proyecto.abrir(ruta), ruta)

@@ -7,9 +7,9 @@ import sys
 
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtGui import QAction, QActionGroup, QFont, QKeySequence
-from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget, QWidget
+from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QPushButton, QTabWidget, QWidget
 
-from .. import ayuda as _ayuda, configuracion, version
+from .. import ayuda as _ayuda, configuracion, unidades, version
 from ..documento import Documento
 from ..proyecto import proyecto_ejemplo
 from . import estilo, marca, tema
@@ -26,7 +26,11 @@ class Pestanas(QTabWidget):
 class App(QMainWindow):
     def __init__(self, documento: Documento | None = None):
         super().__init__()
-        self.documento = documento or Documento(proyecto_ejemplo())
+        if documento is None:
+            ejemplo = proyecto_ejemplo()
+            ejemplo.unidades = configuracion.cargar()["unidades"]          # la última elegida por el usuario
+            documento = Documento(ejemplo)
+        self.documento = documento
         self._calculando = False
         self.setWindowIcon(marca.icono())
         self.resize(1400, 850)
@@ -40,6 +44,7 @@ class App(QMainWindow):
         self._crear_menu()
         self._crear_pestanas()
         self.statusBar().addPermanentWidget(marca.PieDerechos())
+        self._crear_boton_unidades()
         self.documento.suscribir(self._al_cambiar)
         self._al_cambiar()
 
@@ -77,6 +82,36 @@ class App(QMainWindow):
         self.pestanas.setCurrentWidget(self.pestana_analisis)
         self.pestana_analisis.calcular()
 
+    # ------------------------------------------------------------------ unidades (botón de la barra de estado)
+    def _crear_boton_unidades(self):
+        """Botón en el extremo derecho de la barra de estado: muestra el sistema de unidades y abre el menú."""
+        self.boton_unidades = QPushButton()
+        self.boton_unidades.setObjectName("estado_unidades")
+        self.boton_unidades.setFlat(True)
+        self.boton_unidades.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.boton_unidades.setToolTip("Sistema de unidades: pulse para cambiarlo")
+        self.menu_unidades = QMenu(self)
+        self.acciones_unidades = {}
+        for clave in unidades.SISTEMAS:
+            a = QAction(unidades.texto_sistema(clave), self)
+            a.setCheckable(True)
+            a.triggered.connect(lambda _c=False, k=clave: self.poner_unidades(k))
+            self.menu_unidades.addAction(a)
+            self.acciones_unidades[clave] = a
+        self.boton_unidades.clicked.connect(self._menu_unidades)
+        self.statusBar().addPermanentWidget(self.boton_unidades)
+
+    def _menu_unidades(self):
+        if not self._calculando:
+            self.menu_unidades.exec(self.boton_unidades.mapToGlobal(self.boton_unidades.rect().topLeft()))
+
+    def poner_unidades(self, clave: str):
+        """Cambia el sistema de unidades de presentación (se puede deshacer) y lo recuerda para proyectos nuevos."""
+        if self._calculando:
+            return
+        self.documento.editar("Cambiar unidades", lambda p: p.poner_unidades(clave))
+        configuracion.actualizar(unidades=clave)
+
     def _calculo_cambia(self, activo: bool, activa=None):
         """Mientras corre el cálculo (o la generación de la memoria) solo se puede estar en la pestaña que lo lanzó
         y no se edita el proyecto."""
@@ -86,6 +121,7 @@ class App(QMainWindow):
                 self.pestanas.setTabEnabled(i, not activo)
         self._calculando = activo
         self.accion_datos.setEnabled(not activo)
+        self.boton_unidades.setEnabled(not activo)
         self._al_cambiar()
 
     def mensaje(self, texto: str, ms: int = 6000):
@@ -169,6 +205,10 @@ class App(QMainWindow):
         self.accion_deshacer.setText(f"Deshacer {d.nombre_deshacer}" if d.puede_deshacer else "Deshacer")
         self.accion_rehacer.setEnabled(d.puede_rehacer and not self._calculando)
         self.accion_rehacer.setText(f"Rehacer {d.nombre_rehacer}" if d.puede_rehacer else "Rehacer")
+        sistema = d.proyecto.unidades
+        self.boton_unidades.setText(unidades.texto_sistema(sistema))
+        for clave, a in self.acciones_unidades.items():
+            a.setChecked(clave == sistema)
 
     # ------------------------------------------------------------------ acciones
     def deshacer(self):
@@ -196,7 +236,7 @@ class App(QMainWindow):
         if self._calculando:
             return
         if self._continuar_sin_perder():
-            self.documento.nuevo()
+            self.documento.nuevo(configuracion.cargar()["unidades"])
             self.mensaje("Proyecto nuevo.")
             self.datos_proyecto()
 

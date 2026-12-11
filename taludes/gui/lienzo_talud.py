@@ -9,6 +9,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout,
                                QWidget)
 
+from .. import unidades
 from . import estilo, herramientas as h, tema as _tema
 from .etiquetas import Colocador, candidatos, rect_centrado
 from .qtk import Evento, Lienzo, mensajes
@@ -19,6 +20,13 @@ TOL_LINEA = 6.0
 PASOS_BONITOS = (0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 5000)
 FUENTE = ("Segoe UI", 8)
 FUENTE_NEGRITA = ("Segoe UI", 8, "bold")
+
+
+def _num_u(v: float, sistema: str) -> str:
+    """Valor ya convertido, con los decimales del sistema y sin ceros sobrantes."""
+    d = unidades.decimales("fuerza", sistema)
+    t = f"{v:.{min(d, 2)}f}".rstrip("0").rstrip(".") if d else f"{v:.0f}"
+    return "0" if t in ("-0", "") else t
 
 
 def _num(v: float) -> str:
@@ -299,12 +307,15 @@ class LienzoModelo(Lienzo):
                               stipple="gray75")
         self.create_text(x0, y0, text=texto, anchor="nw", fill=color, font=fuente)
 
-    @staticmethod
-    def _texto_carga(tipo: str, c: dict) -> str:
+    def _texto_carga(self, tipo: str, c: dict) -> str:
+        """Rótulo de una carga con su valor en el sistema de unidades del proyecto."""
+        sis = self.documento.proyecto.unidades
         extra = f" x {_num(c.get('factor', 1.0))}" if c.get("factor", 1.0) != 1.0 else ""
         if tipo == "puntual":
-            return f"P = {_num(c['P'])} tonf/m{extra}"
-        return f"q = {_num(c['q'])} tonf/m²{extra}"
+            v = unidades.convertir(c["P"], "fuerza", sis)
+            return f"P = {_num_u(v, sis)} {unidades.etiqueta('fuerza', sis)}{extra}"
+        v = unidades.convertir(c["q"], "presion", sis)
+        return f"q = {_num_u(v, sis)} {unidades.etiqueta('presion', sis)}{extra}"
 
     def _reservar(self, p):
         """Zonas que ninguna etiqueta debe tapar: la leyenda de materiales (las subclases añaden las suyas)."""

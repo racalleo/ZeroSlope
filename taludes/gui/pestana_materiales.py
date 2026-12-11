@@ -7,13 +7,16 @@ from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtWidgets import (QColorDialog, QComboBox, QHBoxLayout, QHeaderView, QLabel, QPushButton,
                                QTableWidgetItem, QWidget)
 
+from .. import unidades
 from ..proyecto import MaterialDatos
 from . import estilo, herramientas as h, tema, tramas
 from .lienzo_talud import LienzoModelo
-from .tablas import crear_tabla, fmt, leer_numero, poner_celda
+from .tablas import crear_tabla, fmt, fmt_u, leer_numero, leer_u, poner_celda
 
-CAMPOS = (("nombre", "Nombre"), ("gamma_nat", "γ<sub>nat</sub>"), ("gamma_sat", "γ<sub>sat</sub>"), ("c", "c' (tonf/m²)"),
-          ("phi", "φ' (°)"), ("color", "Color"), ("trama", "Trama"))
+# (campo, encabezado con {presion} según el sistema de unidades, magnitud o None)
+CAMPOS = (("nombre", "Nombre", None), ("gamma_nat", "γ<sub>nat</sub>", "peso_unitario"),
+          ("gamma_sat", "γ<sub>sat</sub>", "peso_unitario"), ("c", "c' ({presion})", "presion"),
+          ("phi", "φ' (°)", None), ("color", "Color", None), ("trama", "Trama", None))
 COL_COLOR = 5
 COL_TRAMA = 6
 PALETA = ("#d9c27a", "#b08a6a", "#a8b58f", "#c9b79c", "#cf9c6e", "#9a9a8e")
@@ -78,7 +81,7 @@ class PestanaMateriales(QWidget):
         raiz.addWidget(izq)
 
         g, gl = estilo.grupo("Biblioteca de materiales")
-        self.tabla = crear_tabla(tuple(t for _, t in CAMPOS), 170)
+        self.tabla = crear_tabla(tuple(t.format_map(unidades.etiquetas("tonf")) for _, t, _m in CAMPOS), 170)
         self.tabla.setMaximumHeight(260)
         self.tabla.itemChanged.connect(self._celda)
         gl.addWidget(self.tabla, 0, 0, 1, 2)
@@ -87,7 +90,8 @@ class PestanaMateriales(QWidget):
         b2.clicked.connect(self.borrar)
         gl.addWidget(b1, 1, 0)
         gl.addWidget(b2, 1, 1)
-        gl.addWidget(estilo.nota("γ en tonf/m³. c' y φ' son parámetros efectivos."), 2, 0, 1, 2)
+        self.nota_unidades = estilo.nota("")
+        gl.addWidget(self.nota_unidades, 2, 0, 1, 2)
         lay.addWidget(g)
 
         self.grupo_estratos, self.lay_estratos = estilo.grupo("Estratos (de arriba hacia abajo)")
@@ -119,9 +123,15 @@ class PestanaMateriales(QWidget):
     def _celda(self, item: QTableWidgetItem):
         if self._refrescando:
             return
-        i, (campo, _) = item.row(), CAMPOS[item.column()]
+        i, (campo, _t, magnitud) = item.row(), CAMPOS[item.column()]
         try:
-            valor = item.text() if campo == "nombre" else leer_numero(item.text())
+            if campo == "nombre":
+                valor = item.text()
+            elif magnitud is None or i >= len(self._proyecto.materiales):
+                valor = leer_numero(item.text())
+            else:
+                valor = leer_u(item.text(), getattr(self._proyecto.materiales[i], campo), magnitud,
+                               self._proyecto.unidades)
         except ValueError as e:
             self.mensaje(str(e))
             self._refrescar()
@@ -178,6 +188,9 @@ class PestanaMateriales(QWidget):
         t = self.tabla
         sel = t.selectionModel().selectedRows()
         fila_sel = sel[0].row() if sel else None
+        t.setHorizontalHeaderLabels([tt.format_map(unidades.etiquetas(p.unidades)) for _, tt, _m in CAMPOS])
+        self.nota_unidades.setText(f"γ en {unidades.etiqueta('peso_unitario', p.unidades)}. "
+                                   "c' y φ' son parámetros efectivos.")
         t.setRowCount(len(p.materiales))
         while len(self.botones_color) > len(p.materiales):
             self.botones_color.pop()
@@ -186,7 +199,9 @@ class PestanaMateriales(QWidget):
             poner_celda(t, i, 0, m.nombre, True)
             t.item(i, 0).setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
             for j, clave in ((1, "gamma_nat"), (2, "gamma_sat"), (3, "c"), (4, "phi")):
-                poner_celda(t, i, j, fmt(getattr(m, clave)), True)
+                magnitud = CAMPOS[j][2]
+                valor = getattr(m, clave)
+                poner_celda(t, i, j, fmt(valor) if magnitud is None else fmt_u(valor, magnitud, p.unidades), True)
             if i >= len(self.botones_color):
                 b = QPushButton()
                 b.setFocusPolicy(Qt.FocusPolicy.NoFocus)

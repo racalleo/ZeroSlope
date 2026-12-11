@@ -11,6 +11,7 @@ import json
 import math
 from dataclasses import asdict, dataclass, field
 
+from . import unidades as _unidades
 from .motor.busqueda import GrillaCentros, Tangencias
 from .motor.geometria import Polilinea, cruces
 from .motor.metodos import VARIANTES_FELLENIUS
@@ -141,6 +142,12 @@ def _validar_analisis(a: dict) -> dict:
     return r
 
 
+def _validar_unidades(u) -> str:
+    if u not in _unidades.SISTEMAS:
+        raise ValueError(f"el sistema de unidades debe ser uno de {', '.join(_unidades.SISTEMAS)} (se recibió {u!r})")
+    return u
+
+
 def _validar_sismo(s: dict) -> dict:
     if not isinstance(s, dict) or set(s) - {"datos", "kv"}:
         raise ValueError("el sismo debe tener solo los campos datos y kv")
@@ -172,6 +179,7 @@ class Proyecto:
     gamma_w: float = 1.0
     sismo: dict = field(default_factory=_sismo_defecto)
     analisis: dict = field(default_factory=_analisis_defecto)
+    unidades: str = "tonf"       # sistema de presentación ("tonf", "kN" o "kgf"); los valores guardados son siempre tonf, m
 
     # ------------------------------------------------------------------ serialización
     def a_dict(self) -> dict:
@@ -202,7 +210,8 @@ class Proyecto:
             cargas_distribuidas=copy.deepcopy(d.get("cargas_distribuidas", [])),
             gamma_w=d.get("gamma_w", base.gamma_w),
             sismo=_validar_sismo(copy.deepcopy(d.get("sismo", {}))),
-            analisis=_validar_analisis(copy.deepcopy(d.get("analisis", {}))))
+            analisis=_validar_analisis(copy.deepcopy(d.get("analisis", {}))),
+            unidades=_validar_unidades(d.get("unidades", base.unidades)))
 
     def guardar(self, ruta: str) -> None:
         with open(ruta, "w", encoding="utf-8") as f:
@@ -570,6 +579,11 @@ class Proyecto:
         self.sismo["datos"][clave] = valor
 
     @_atomica
+    def poner_unidades(self, u: str) -> None:
+        """Sistema de unidades con que se muestran los datos y resultados (los valores guardados no cambian)."""
+        self.unidades = _validar_unidades(u)
+
+    @_atomica
     def poner_kv(self, kv: float) -> None:
         self.sismo = _validar_sismo({**self.sismo, "kv": kv})
 
@@ -608,9 +622,9 @@ def proyecto_ejemplo() -> Proyecto:
     return p
 
 
-def proyecto_nuevo() -> Proyecto:
+def proyecto_nuevo(unidades: str = "tonf") -> Proyecto:
     """Proyecto limpio: terreno plano de 30 m, un material y sin cargas ni nivel freático."""
     return Proyecto(
         superficie=[[0.0, 5.0], [30.0, 5.0]], y_fondo=0.0,
         materiales=[MaterialDatos("Suelo 1", 1.80, 1.90, 0.0, 30.0, "#c9b79c")],
-        asignacion=[0])
+        asignacion=[0], unidades=_validar_unidades(unidades))

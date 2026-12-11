@@ -105,7 +105,7 @@ def test_dialogo_proyecto_grupos_y_unidades(ventana):
     assert d.windowTitle() == "Datos del proyecto"
     assert [g.title() for g in d.findChildren(QGroupBox)] == ["Datos del proyecto", "Norma y condición", "Unidades"]
     grupo = d.findChildren(QGroupBox)[2]
-    assert [e.text() for e in grupo.findChildren(QLabel)] == ["Sistema MKS"]
+    assert [e.text() for e in grupo.findChildren(QLabel)] == ["Sistema: tonf, m. Se cambia con el botón de la esquina inferior derecha de la ventana."]
     d.boton_aceptar.click()
     assert not d.isVisible()
 

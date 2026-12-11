@@ -82,6 +82,14 @@ def estado_texto(estado: str) -> str:
     return _ESTADOS[estado][0]
 
 
+def num_u(v: float | None, magnitud: str, sistema: str, dec: int | None = None) -> str:
+    """Valor interno (tonf, m) convertido al sistema y con sus decimales (o `dec`)."""
+    from . import unidades
+    if v is None:
+        return "-"
+    return num(unidades.convertir(v, magnitud, sistema), unidades.decimales(magnitud, sistema) if dec is None else dec)
+
+
 def a_numero(texto, nombre: str = "el valor") -> float:
     """Convierte el texto de un campo en número finito (acepta coma decimal); ValueError en español."""
     if isinstance(texto, bool):

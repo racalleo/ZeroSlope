@@ -11,7 +11,9 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineE
 from .. import calculo
 from ..formato import a_numero, num_corto
 from ..motor.busqueda import grilla_propuesta
+from .. import unidades
 from . import estilo
+from .tablas import fmt_u, leer_u
 from .lienzo_analisis import LienzoAnalisis
 from .trabajo import Trabajo
 
@@ -107,7 +109,8 @@ class PestanaAnalisis(QWidget):
         gl.addWidget(self.combo_variante, 1, 1)
         gl.addWidget(QLabel("Profundidad mínima (m)"), 2, 0)
         self.campos["profundidad_min"] = self._linea("profundidad_min", gl, 2)
-        gl.addWidget(QLabel("Peso mínimo (tonf/m)"), 3, 0)
+        self.etiqueta_peso_min = QLabel("Peso mínimo (tonf/m)")
+        gl.addWidget(self.etiqueta_peso_min, 3, 0)
         self.campos["peso_min"] = self._linea("peso_min", gl, 3)
         self.casilla_refinar = QCheckBox("Refinar alrededor del crítico")
         self.casilla_refinar.clicked.connect(self._refinar_cambiado)
@@ -257,8 +260,10 @@ class PestanaAnalisis(QWidget):
                 return
             if clave == "n_dovelas":
                 v = _entero(w.text(), "Dovelas")
+            elif clave == "peso_min":
+                v = leer_u(w.text(), self._proyecto.analisis["peso_min"], "fuerza", self._proyecto.unidades)
             else:
-                v = a_numero(w.text(), "Profundidad mínima" if clave == "profundidad_min" else "Peso mínimo")
+                v = a_numero(w.text(), "Profundidad mínima")
         except ValueError as e:
             self.mensaje(str(e))
             self._refrescar(forzar=True)
@@ -347,7 +352,8 @@ class PestanaAnalisis(QWidget):
                     valores[clave] = num_corto(c[campo], 3) if c else ""
             valores["n_dovelas"] = str(a["n_dovelas"])
             valores["profundidad_min"] = num_corto(a["profundidad_min"], 3)
-            valores["peso_min"] = num_corto(a["peso_min"], 3)
+            valores["peso_min"] = fmt_u(a["peso_min"], "fuerza", p.unidades)
+            self.etiqueta_peso_min.setText(f"Peso mínimo ({unidades.etiqueta('fuerza', p.unidades)})")
             for clave, texto in valores.items():
                 self.campos[clave].setText(texto)
                 self._texto_puesto[clave] = texto

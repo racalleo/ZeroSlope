@@ -5,12 +5,20 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QTableWidgetItem, QWidget
 
+from .. import unidades
 from . import estilo
 from .lienzo_talud import EditorTalud
-from .tablas import crear_tabla, fmt, leer_numero, poner_celda
+from .tablas import crear_tabla, fmt, fmt_u, leer_numero, leer_u, poner_celda
 
-CAMPOS_PUNTUAL = (("x", "x (m)"), ("P", "P (tonf/m)"), ("factor", "Factor"))
-CAMPOS_DISTRIBUIDA = (("x_ini", "x ini (m)"), ("x_fin", "x fin (m)"), ("q", "q (tonf/m²)"), ("factor", "Factor"))
+# (campo, encabezado con {fuerza}/{presion}/{peso_unitario} según el sistema de unidades, magnitud o None)
+CAMPOS_PUNTUAL = (("x", "x (m)", None), ("P", "P ({fuerza})", "fuerza"), ("factor", "Factor", None))
+CAMPOS_DISTRIBUIDA = (("x_ini", "x ini (m)", None), ("x_fin", "x fin (m)", None), ("q", "q ({presion})", "presion"),
+                      ("factor", "Factor", None))
+
+
+def encabezados(campos, sistema: str) -> list[str]:
+    et = unidades.etiquetas(sistema)
+    return [t.format_map(et) for _, t, _m in campos]
 
 
 class PestanaGeometria(QWidget):
@@ -60,7 +68,8 @@ class PestanaGeometria(QWidget):
         self.campo_y_fondo.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.campo_y_fondo.editingFinished.connect(self._y_fondo)
         gl.addWidget(self.campo_y_fondo, 0, 1)
-        gl.addWidget(estilo.etiqueta("γ<sub>w</sub> (tonf/m³)"), 1, 0)
+        self.etiqueta_gamma_w = estilo.etiqueta("γ<sub>w</sub> (tonf/m³)")
+        gl.addWidget(self.etiqueta_gamma_w, 1, 0)
         self.campo_gamma_w = QLineEdit()
         self.campo_gamma_w.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.campo_gamma_w.editingFinished.connect(self._gamma_w)
@@ -71,7 +80,7 @@ class PestanaGeometria(QWidget):
         # ---- Cargas
         g, gl = estilo.grupo("Cargas")
         gl.addWidget(QLabel("Puntuales"), 0, 0, 1, 2)
-        self.tabla_puntuales = crear_tabla(tuple(t for _, t in CAMPOS_PUNTUAL), 80)
+        self.tabla_puntuales = crear_tabla(tuple(encabezados(CAMPOS_PUNTUAL, "tonf")), 80)
         self.tabla_puntuales.itemChanged.connect(lambda it: self._celda_carga("puntual", it))
         gl.addWidget(self.tabla_puntuales, 1, 0, 1, 2)
         b1, b2 = QPushButton("Agregar"), QPushButton("Borrar")
@@ -80,7 +89,7 @@ class PestanaGeometria(QWidget):
         gl.addWidget(b1, 2, 0)
         gl.addWidget(b2, 2, 1)
         gl.addWidget(QLabel("Distribuidas"), 3, 0, 1, 2)
-        self.tabla_distribuidas = crear_tabla(tuple(t for _, t in CAMPOS_DISTRIBUIDA), 80)
+        self.tabla_distribuidas = crear_tabla(tuple(encabezados(CAMPOS_DISTRIBUIDA, "tonf")), 80)
         self.tabla_distribuidas.itemChanged.connect(lambda it: self._celda_carga("distribuida", it))
         gl.addWidget(self.tabla_distribuidas, 4, 0, 1, 2)
         b3, b4 = QPushButton("Agregar"), QPushButton("Borrar")
@@ -274,7 +283,7 @@ class PestanaGeometria(QWidget):
         if self._refrescando:
             return
         try:
-            v = leer_numero(self.campo_gamma_w.text())
+            v = leer_u(self.campo_gamma_w.text(), self._proyecto.gamma_w, "peso_unitario", self._proyecto.unidades)
         except ValueError as e:
             self.mensaje(str(e))
             self._refrescar()
@@ -289,9 +298,13 @@ class PestanaGeometria(QWidget):
         if self._refrescando:
             return
         campos = CAMPOS_PUNTUAL if tipo == "puntual" else CAMPOS_DISTRIBUIDA
-        i, campo = item.row(), campos[item.column()][0]
+        i, (campo, _t, magnitud) = item.row(), campos[item.column()]
+        lista = self._proyecto.cargas_puntuales if tipo == "puntual" else self._proyecto.cargas_distribuidas
         try:
-            v = leer_numero(item.text())
+            if magnitud is None or i >= len(lista):
+                v = leer_numero(item.text())
+            else:
+                v = leer_u(item.text(), lista[i][campo], magnitud, self._proyecto.unidades)
         except ValueError as e:
             self.mensaje(str(e))
             self._refrescar()
@@ -337,7 +350,8 @@ class PestanaGeometria(QWidget):
             self._llenar_tabla_puntos()
             self._llenar_cargas()
             self.campo_y_fondo.setText(fmt(p.y_fondo))
-            self.campo_gamma_w.setText(fmt(p.gamma_w))
+            self.campo_gamma_w.setText(fmt_u(p.gamma_w, "peso_unitario", p.unidades))
+            self.etiqueta_gamma_w.setText(f"γ<sub>w</sub> ({unidades.etiqueta('peso_unitario', p.unidades)})")
             lineas = self.ref_actual != ("freatico",) or p.nivel_freatico is not None
             self.btn_borrar_linea.setEnabled(self.ref_actual[0] != "superficie" and lineas)
             self.btn_borrar_punto.setEnabled(lineas)
@@ -371,9 +385,11 @@ class PestanaGeometria(QWidget):
                                       CAMPOS_DISTRIBUIDA)):
             sel = tabla.selectionModel().selectedRows()
             fila = sel[0].row() if sel else None
+            tabla.setHorizontalHeaderLabels(encabezados(campos, self._proyecto.unidades))
             tabla.setRowCount(len(datos))
             for i, c in enumerate(datos):
-                for j, (clave, _) in enumerate(campos):
-                    poner_celda(tabla, i, j, fmt(c[clave]), True)
+                for j, (clave, _, magnitud) in enumerate(campos):
+                    texto = fmt(c[clave]) if magnitud is None else fmt_u(c[clave], magnitud, self._proyecto.unidades)
+                    poner_celda(tabla, i, j, texto, True)
             if fila is not None and fila < len(datos):
                 tabla.selectRow(fila)

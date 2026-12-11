@@ -132,7 +132,7 @@ class AcercaDe(QDialog):
             "<p style='margin:8px 0 2px 0;'>Análisis de estabilidad de taludes por equilibrio límite: Fellenius y "
             "Bishop simplificado, búsqueda del círculo crítico, nivel freático, cargas y sismo pseudo-estático, con "
             "verificación según NEC, NSR-10 y CE.020.</p>"
-            "<p style='margin:2px 0;'>Unidades MKS (m, tonf, tonf/m³, tonf/m², grados).</p>"
+            "<p style='margin:2px 0;'>Unidades a elegir: tonf, kN o kgf con longitudes en m (botón de la barra de estado).</p>"
             f"<p style='margin:12px 0 0 0; color:{gris};'>{derechos()}</p>"
             f"<p style='margin:2px 0; color:{gris}; font-size:8pt;'>Los resultados deben ser revisados por un "
             "ingeniero responsable.</p>"
