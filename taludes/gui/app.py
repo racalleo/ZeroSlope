@@ -64,12 +64,18 @@ class App(QMainWindow):
         self.pestana_memoria = PestanaMemoria(self.documento, self.mensaje)
         self.pestana_memoria.al_trabajo_cambia = lambda activo: self._calculo_cambia(activo, self.pestana_memoria)
         self.pestana_analisis.al_resultado = lambda: self.pestanas.setCurrentWidget(self.pestana_resultados)
+        self.pestana_resultados.al_ampliar = self._calcular_de_nuevo
         self.pestanas.addTab(self.pestana_geometria, "Geometría")
         self.pestanas.addTab(self.pestana_materiales, "Materiales")
         self.pestanas.addTab(self.pestana_sismo, "Sismo")
         self.pestanas.addTab(self.pestana_analisis, "Análisis")
         self.pestanas.addTab(self.pestana_resultados, "Resultados")
         self.pestanas.addTab(self.pestana_memoria, "Memoria")
+
+    def _calcular_de_nuevo(self):
+        """Tras ampliar la grilla desde Resultados: pasa a Análisis y calcula (al terminar vuelve a Resultados)."""
+        self.pestanas.setCurrentWidget(self.pestana_analisis)
+        self.pestana_analisis.calcular()
 
     def _calculo_cambia(self, activo: bool, activa=None):
         """Mientras corre el cálculo (o la generación de la memoria) solo se puede estar en la pestaña que lo lanzó

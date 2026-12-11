@@ -107,6 +107,7 @@ QLabel[caja="cumple"] {{ color: {t.cumple[0]}; background: {t.cumple[1]}; border
 QLabel[caja="nocumple"] {{ color: {t.nocumple[0]}; background: {t.nocumple[1]}; border-color: {t.nocumple[2]}; }}
 QLabel[caja="aviso"] {{ color: {t.aviso[0]}; background: {t.aviso[1]}; border-color: {t.aviso[2]}; }}
 QLabel[caja="info"] {{ color: {t.info[0]}; background: {t.info[1]}; border-color: {t.info[2]}; }}
+QLabel[insignia="true"] {{ background: {t.atenuado}; color: {t.tarjeta}; border-radius: 10px; font-weight: 700; }}
 QLabel[titulo="true"] {{ font-weight: 600; font-size: 12pt; color: {t.texto}; }}
 """
 

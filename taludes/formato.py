@@ -68,6 +68,16 @@ def estado_color(estado: str, tema=None) -> tuple[str, str]:
     return fg, bg
 
 
+def estado_global(estados) -> str:
+    """Estado de una condición a partir de los de sus métodos: "inestable" si alguno lo es; si no, "no cumple" si
+    alguno no cumple; "sin resultado" si alguno no lo tiene (no se puede afirmar que cumple); si no, "cumple"."""
+    estados = list(estados)
+    for malo in ("inestable", "no cumple", "sin resultado"):
+        if malo in estados:
+            return malo
+    return "cumple" if estados else "sin resultado"
+
+
 def estado_texto(estado: str) -> str:
     return _ESTADOS[estado][0]
 

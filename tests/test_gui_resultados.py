@@ -4,6 +4,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 from PySide6.QtCore import QEvent, Qt  # noqa: E402
+from PySide6.QtWidgets import QLabel  # noqa: E402
 
 from taludes import calculo  # noqa: E402
 from taludes.documento import Documento  # noqa: E402
@@ -88,22 +89,24 @@ def test_aviso_de_borde_de_la_grilla_es_claro(ventana, resultado):
     r = ventana.pestana_resultados
     hay_borde = any("borde de la grilla" in a for a in resultado.avisos)
     assert hay_borde, "la grilla chica de la prueba debe dejar el crítico en el borde"
-    assert not r.caja_borde.isHidden()
-    assert "borde de la grilla" in r.caja_borde.text() and "Amplíe la grilla" in r.caja_borde.text()
+    textos = [r.zona_avisos.itemAt(k).widget().findChildren(QLabel)[-1].text() for k in range(r.zona_avisos.count())]
+    assert any("borde de la grilla" in t for t in textos)
+    assert not r.nota_borde.isHidden() and "ampliar la grilla" in r.nota_borde.text()
+    assert not any("conviene ampliar" in t for t in textos)           # la sugerencia se dice una sola vez
 
 
 def test_cambiar_condicion_y_metodo_actualiza_dibujo_y_dovelas(ventana, resultado):
     ventana.documento.poner_resultado(resultado)
     r = ventana.pestana_resultados
     n_est = len(resultado.estatico.critico_bishop.discretizacion.dovelas)
-    assert r.tabla_dovelas.rowCount() == n_est + 1
-    assert r.tabla_dovelas.item(n_est, 0).text() == "Σ"
+    assert r.tabla_dovelas.rowCount() == n_est
+    assert r.tabla_totales.rowCount() == 1 and r.tabla_totales.item(0, 0).text() == "Σ"
     assert r.tabla_dovelas.columnCount() == 13
     leyenda0 = r.lienzo_circulo.leyenda_texto
     assert "Bishop" in leyenda0 and "Estática" in leyenda0
     _elegir(r.combo_condicion, "pseudoestatico")
     n_ps = len(resultado.pseudoestatico.critico_bishop.discretizacion.dovelas)
-    assert r.tabla_dovelas.rowCount() == n_ps + 1
+    assert r.tabla_dovelas.rowCount() == n_ps
     assert "Pseudo-estática" in r.lienzo_circulo.leyenda_texto != leyenda0
     assert r.lienzo_circulo.analisis is resultado.pseudoestatico.critico_bishop
     _elegir(r.combo_metodo, "fellenius")
@@ -122,7 +125,7 @@ def test_tabla_de_dovelas_coincide_con_el_motor(ventana, resultado):
     assert t.item(0, 1).text() == f"{dv.b:.3f}" and t.item(0, 2).text() == f"{dv.alfa:.2f}"
     assert t.item(0, 9).text() == f"{fila.actuante:.3f}" and t.item(0, 12).text() == f"{fila.m_alfa:.3f}"
     n = len(crit.discretizacion.dovelas)
-    assert t.item(n, 11).text() == f"{sum(f.resistente for f in crit.bishop.filas):.3f}"
+    assert r.tabla_totales.item(0, 11).text() == f"{sum(f.resistente for f in crit.bishop.filas):.3f}"
     assert "e+" not in "".join(t.item(i, j).text() for i in range(t.rowCount()) for j in range(t.columnCount()))
 
 
