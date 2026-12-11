@@ -255,3 +255,12 @@ def test_seleccion_se_limpia_si_el_vertice_desaparece(lienzo):
     clic(lienzo, 27, 0)
     d.deshacer()
     assert lienzo.sel_punto is None or lienzo.sel_punto < len(d.proyecto.superficie)
+
+
+def test_ningun_lienzo_pinta_marca_de_agua():
+    """La marca de agua se quitó (fase 9): el método, el atributo y el recurso ya no existen."""
+    from pathlib import Path
+    from taludes.gui import marca
+    from taludes.gui.qtk import Lienzo
+    assert not hasattr(Lienzo, "_pintar_marca_agua") and not hasattr(Lienzo, "_marca_agua")
+    assert not Path(marca.ruta("marca_agua.png")).exists()

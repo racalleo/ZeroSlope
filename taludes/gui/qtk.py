@@ -88,7 +88,6 @@ class Lienzo(QWidget):
         self._fondo = QColor(fondo) if fondo else None     # None: el fondo lo da el tema
         self.tema_fijo = None                              # Tema que se usa siempre (figuras en papel); None: el activo
         self._eventos: dict[str, list[Callable]] = {}
-        self.marca_agua = True
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)     # recibe teclas (<Key>) tras un clic
         self.setMinimumSize(80, 60)
@@ -218,19 +217,17 @@ class Lienzo(QWidget):
         self._pintar_todo(p)
         p.end()
 
-    def _pintar_todo(self, p: QPainter, marca_agua: bool = True):
+    def _pintar_todo(self, p: QPainter):
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
         p.fillRect(QRectF(0, 0, self.width(), self.height()), self._fondo or QColor(self.tema.lienzo))
-        if marca_agua:
-            self._pintar_marca_agua(p)
         for it in self._items:
             try:
                 getattr(self, "_pintar_" + it["tipo"])(p, it)
             except (ValueError, IndexError, ZeroDivisionError, OverflowError):
                 continue
 
-    def exportar_png(self, ruta: str, escala: float = 2.5, marca_agua: bool = False) -> str:
+    def exportar_png(self, ruta: str, escala: float = 2.5) -> str:
         """Guarda el dibujo actual en PNG a mayor resolución (para la memoria de cálculo)."""
         from PySide6.QtGui import QImage
         img = QImage(int(self.width() * escala), int(self.height() * escala), QImage.Format.Format_ARGB32)
@@ -240,28 +237,10 @@ class Lienzo(QWidget):
         img.setDotsPerMeterY(int(self.logicalDpiY() / 0.0254))
         p = QPainter(img)
         p.scale(escala, escala)
-        self._pintar_todo(p, marca_agua)
+        self._pintar_todo(p)
         p.end()
         img.save(ruta)
         return ruta
-
-    _marca_agua = None  # QPixmap compartido (isotipo de COTA CERO muy tenue)
-
-    def _pintar_marca_agua(self, p: QPainter):
-        if not self.marca_agua:
-            return
-        if Lienzo._marca_agua is None:
-            from pathlib import Path
-            from PySide6.QtGui import QPixmap
-            Lienzo._marca_agua = QPixmap(str(Path(__file__).parent / "recursos" / "marca_agua.png"))
-        pm = Lienzo._marca_agua
-        if pm.isNull():
-            return
-        lado = int(min(self.width(), self.height()) * 0.55)
-        if lado < 60:
-            return
-        x, y = (self.width() - lado) // 2, (self.height() - lado) // 2
-        p.drawPixmap(QRectF(x, y, lado, lado), pm, QRectF(pm.rect()))
 
     @staticmethod
     def _pluma(color, ancho=1.0, dash=None) -> QPen:

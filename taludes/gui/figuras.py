@@ -1,7 +1,7 @@
 """Figuras de la memoria de cálculo: PNG generados con los mismos lienzos de la interfaz, fuera de pantalla.
 
-Cada lienzo se crea con tamaño fijo (1100 x 600), se dibuja y se exporta con `Lienzo.exportar_png` sin la marca de
-agua del lienzo (la memoria ya lleva el logo en cada página). Debe llamarse desde el hilo de la interfaz.
+Cada lienzo se crea con tamaño fijo (1100 x 600), se dibuja y se exporta con `Lienzo.exportar_png` con el tema
+claro (la memoria ya lleva el logo en cada página). Debe llamarse desde el hilo de la interfaz.
 """
 
 from __future__ import annotations
@@ -68,7 +68,7 @@ def generar_figuras(proyecto: Proyecto, resultado: ResultadoCalculo, carpeta: st
 
     def exportar(lienzo, clave: str) -> None:
         ruta = os.path.join(carpeta, clave + ".png")
-        lienzo.exportar_png(ruta, ESCALA, marca_agua=False)
+        lienzo.exportar_png(ruta, ESCALA)
         figs[clave] = ruta
 
     try:

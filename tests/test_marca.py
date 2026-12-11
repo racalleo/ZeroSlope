@@ -14,7 +14,7 @@ def test_derechos_sin_separador_punto_medio():
 def test_recursos_existen():
     from pathlib import Path
     from taludes.gui import marca
-    for n in ("logo_cota_cero.png", "icono.ico", "icono.png", "isotipo.png", "marca_agua.png"):
+    for n in ("logo_cota_cero.png", "icono.ico", "icono.png", "isotipo.png", "zeroslope.png", "zeroslope.ico"):
         assert Path(marca.ruta(n)).exists(), n
 
 

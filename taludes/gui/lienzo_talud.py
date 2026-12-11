@@ -137,13 +137,13 @@ class LienzoModelo(Lienzo):
     def _a_px(self, x: float, y: float) -> tuple[float, float]:
         return self.vista.a_pantalla(x, y)
 
-    def exportar_png(self, ruta: str, escala: float = 2.5, marca_agua: bool = False) -> str:
+    def exportar_png(self, ruta: str, escala: float = 2.5) -> str:
         """PNG del dibujo siempre con el tema claro (papel), sea cual sea el de la pantalla."""
         previo = self.tema_fijo
         self.tema_fijo = _tema.CLARO
         try:
             self.redibujar(forzar=True)
-            return super().exportar_png(ruta, escala, marca_agua)
+            return super().exportar_png(ruta, escala)
         finally:
             self.tema_fijo = previo
             self.redibujar(forzar=True)

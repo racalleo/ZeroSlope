@@ -36,7 +36,6 @@ class LienzoCirculoCritico(LienzoPerezoso):
         self.analisis = None             # AnalisisCirculo
         self.leyenda_texto = ""
         self.estado = "sin resultado"
-        self.marca_agua = True
 
     def mostrar(self, analisis, leyenda_texto: str, estado: str):
         self.analisis, self.leyenda_texto, self.estado = analisis, leyenda_texto, estado
@@ -96,7 +95,6 @@ class LienzoMapaFS(LienzoPerezoso):
         self.mapa: tuple = ()
         self.metodo = "bishop"
         self.titulo = ""
-        self.marca_agua = True
 
     def mostrar(self, mapa, metodo: str, titulo: str):
         self.mapa, self.metodo, self.titulo = tuple(mapa), metodo, titulo
