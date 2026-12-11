@@ -66,6 +66,9 @@ class LienzoCirculoCritico(LienzoPerezoso):
             y0, y1 = min(y0, *ys), max(y1, *ys)
         return x0, y0, x1, y1
 
+    def _texto_leyenda(self) -> str:
+        return self.leyenda_texto
+
     def _reservar(self, p):
         super()._reservar(p)
         if self.leyenda_texto:
@@ -128,12 +131,16 @@ class LienzoMapaFS(LienzoPerezoso):
             self.ajustar_vista(redibujar=False)
         self.redibujar()
 
+    def _texto_leyenda(self) -> str:
+        return self.titulo
+
     def _reservar(self, p):
         super()._reservar(p)
         if self.titulo:
             self._colocador.ocupar(self.rect_leyenda(self.titulo))
         if self.mapa:                                           # la escala de colores, arriba a la derecha
-            self._colocador.ocupar((self.vista.ancho - 106.0, 26.0, self.vista.ancho - 4.0, 202.0))
+            e = self.escala_texto
+            self._colocador.ocupar((self.vista.ancho - 106.0 * e, 26.0, self.vista.ancho - 4.0, 40.0 + 162.0 * e))
 
     def _fs(self, m):
         return m.fs_bishop if self.metodo == "bishop" else m.fs_fellenius
@@ -187,8 +194,9 @@ class LienzoMapaFS(LienzoPerezoso):
         self._leyenda_escala(lo, hi)
 
     def _leyenda_escala(self, lo: float, hi: float):
+        e = self.escala_texto
         ancho, alto = 18, 150
-        x = self.vista.ancho - 100
+        x = self.vista.ancho - 100 * e
         y0 = 40
         n = 30
         for i in range(n):

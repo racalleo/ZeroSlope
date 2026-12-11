@@ -17,6 +17,28 @@ class LienzoPerezoso(LienzoModelo):
     """Lienzo del modelo que no se dibuja mientras su pestaña está oculta: se dibuja al mostrarla (las ediciones de
     otras pestañas son muchas y estos dibujos son los más costosos)."""
 
+    reservar_leyenda = False         # True en las figuras de la memoria: el encuadre deja sitio a la leyenda (arriba)
+
+    def _texto_leyenda(self) -> str:
+        return ""
+
+    def ajustar_vista(self, redibujar: bool = True):
+        texto = self._texto_leyenda()
+        if not (self.reservar_leyenda and texto):
+            return super().ajustar_vista(redibujar)
+        x_min, y_min, x_max, y_max = self._caja_vista()
+        if self.width() > 0:
+            self.vista.redimensionar(self.width(), self.height())
+        margen = 46 + 20 * (self.escala_texto - 1.0)
+        self.vista.ajustar(x_min, y_min, x_max, y_max, margen=margen)
+        alto_leyenda = self.rect_leyenda(texto)[3] + 8
+        extra = max(alto_leyenda - margen, 0.0) / self.vista.escala
+        self.vista.ajustar(x_min, y_min, x_max, y_max + extra, margen=margen)
+        self._ajustado = True
+        self._manual = False
+        if redibujar:
+            self.redibujar()
+
     def redibujar(self, forzar: bool = False):
         if not forzar and not self.isVisibleTo(self.window()):
             self._sucio = True

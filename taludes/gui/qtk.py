@@ -38,8 +38,8 @@ def qcolor(c: str | None, alfa: float = 1.0) -> QColor | None:
     return q
 
 
-def qfont(f) -> QFont:
-    """('Segoe UI', 9, 'bold') → QFont. El tamaño de Tk está en puntos."""
+def qfont(f, escala: float = 1.0) -> QFont:
+    """('Segoe UI', 9, 'bold') → QFont. El tamaño de Tk está en puntos; `escala` lo agranda (figuras de la memoria)."""
     if f is None:
         f = ("Segoe UI", 9)
     if isinstance(f, QFont):
@@ -47,7 +47,7 @@ def qfont(f) -> QFont:
     familia, tam = f[0], f[1] if len(f) > 1 else 9
     estilo = " ".join(f[2:]) if len(f) > 2 else ""
     q = QFont(familia)
-    q.setPointSizeF(abs(float(tam)))
+    q.setPointSizeF(abs(float(tam)) * escala)
     q.setBold("bold" in estilo)
     q.setItalic("italic" in estilo)
     return q
@@ -87,6 +87,7 @@ class Lienzo(QWidget):
         self._sig = 0
         self._fondo = QColor(fondo) if fondo else None     # None: el fondo lo da el tema
         self.tema_fijo = None                              # Tema que se usa siempre (figuras en papel); None: el activo
+        self.escala_texto = 1.0                            # factor del tamaño de todo el texto (1.7 en las figuras de la memoria)
         self._eventos: dict[str, list[Callable]] = {}
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)     # recibe teclas (<Key>) tras un clic
@@ -323,7 +324,7 @@ class Lienzo(QWidget):
               "sw": (0, 1), "s": (0.5, 1), "se": (1, 1)}
 
     def _medir(self, it) -> tuple[QFont, float, float, Qt.AlignmentFlag]:
-        f = qfont(it.get("font"))
+        f = qfont(it.get("font"), self.escala_texto)
         fm = QFontMetricsF(f)
         texto = str(it.get("text", ""))
         lineas = texto.split("\n")
