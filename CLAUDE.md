@@ -60,7 +60,7 @@ marca y forma de trabajo.
 ## Ejecutar
 ```
 python main.py                            # abre el programa (pestañas Geometría, Materiales, Sismo, Análisis, Resultados; Datos del proyecto es un diálogo)
-python -m pytest -q                       # 533 pruebas (~1 a 2.5 min según la máquina)
+python -m pytest -q                       # 634 pruebas (~3 a 4 min según la máquina)
 python docs/fuentes/validacion_fase1.py   # Maple y PUCE con dovelas dadas -> docs/validacion/fase1.md
 python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Slide2 -> fase2.md (~2 min)
 python docs/fuentes/dibujo_fase2.py       # PNG del modelo, el círculo y las dovelas (~2 min)
@@ -73,6 +73,8 @@ python docs/fuentes/generar_ayuda.py      # regenera los 3 PDF de taludes/ayuda/
 python docs/fuentes/captura_fase7.py      # captura de la pestaña Memoria -> docs/validacion/fase7_pestana_memoria.png
 python docs/fuentes/captura_fase5.py      # capturas de la interfaz -> docs/validacion/fase5_*.png
 python docs/fuentes/captura_fase6.py      # capturas con el ejemplo calculado -> docs/validacion/fase6_*.png (~10 s)
+python docs/fuentes/captura_fase9.py      # 5 pestañas en claro y 2 en oscuro -> docs/validacion/fase9_*.png (~15 s)
+python docs/fuentes/manual.py             # Manual de inicio rápido -> taludes/ayuda/Manual_inicio_rapido_ZeroSlope.pdf (capturas docs/validacion/manual_*.png; necesita Tectonic)
 ```
 Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fuentes/`.
 
@@ -87,8 +89,11 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | 6 | Interfaz: Sismo, Análisis, Resultados | **Aprobada (30/11/2026)**, unida a `main` |
 | 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | **Aprobada (01/12/2026)**, unida a `main` |
 | 8 | PDFs de validación + menú Ayuda + autoprueba | **Aprobada (10/12/2026)**, unida a `main` |
-| 9 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente: **siguiente** (incluir `taludes/ayuda/*.pdf` y la caché de Tectonic) |
-| 10 | Licencias, activación, protección, firma | Aplazable |
+| 9 | Pulido para la venta, tanda 1: tema claro/oscuro, tramas y leyenda, etiquetas sin superponer, Resultados rediseñado, unidades tonf/kN/kgf, PDF sobrios con logo monocromático, manual de inicio rápido | **Lista para revisión del autor**, en la rama `fase9-pulido` (plan: `docs/superpowers/plans/2026-12-10-fase9-pulido.md`) |
+| 10 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente: **siguiente** (incluir `taludes/ayuda/*.pdf` y la caché de Tectonic) |
+| 11 | Licencias, activación, protección, firma | Aplazable |
+| - | Memoria adaptable por usuario (perfil de empresa: logo y pie propios; hoy quedan `TODO(perfil de empresa)` en `memoria.py`) | Pendiente, sin número |
+| - | Janbu y Morgenstern-Price | Pendiente, sin número |
 
 **Fase 5, puntos de partida.** La interfaz usa PySide6 y **copia y adapta** de ZeroBeam:
 - `beam_design/gui/qtk.py` (Lienzo con QPainter, Texto, Arbol, Var);
@@ -147,13 +152,29 @@ oculta (`LienzoPerezoso`).
 |---|---|---|
 | `taludes/ayuda.py` | no | `carpeta()` (`taludes/ayuda/`; empaquetado: `sys._MEIPASS/ayuda` o junto al .exe, el empaquetado real es de la fase 9), `documentos()` (los PDF que existen), `DOCUMENTOS` |
 | `taludes/ayuda/` | - | `Validacion_ZeroSlope.pdf`, `Revision_normativa_ZeroSlope.pdf`, `Memoria_ejemplo.pdf` (se regeneran con `generar_ayuda.py`; de las carpetas `_archivos` solo se versiona el `.tex`) |
-| `gui/app.py` | sí | menú Ayuda: las 3 acciones (`acciones_ayuda`, `abrir_ayuda(nombre)`, `_abrir_archivo` sustituible en pruebas) antes de "Acerca de" |
+| `gui/app.py` | sí | menú Ayuda: las 4 acciones (el Manual de inicio rápido primero) (`acciones_ayuda`, `abrir_ayuda(nombre)`, `_abrir_archivo` sustituible en pruebas) antes de "Acerca de" |
 | `taludes/autoprueba.py` | casi no | `ejecutar(carpeta, extra)` devuelve `ResultadoPaso(nombre, ok, detalle, segundos)`; pasos aislados; `proyecto_acads_1c()` repite los datos de `tests/casos_geometria.py` (una prueba los compara) |
 | `main.py` | - | `--autoprueba [carpeta]` y registro de errores de arranque en `%LOCALAPPDATA%\ZeroSlope\error.txt` |
 | `Proyecto.desde_modelo(modelo, **campos)` | no | convierte un `Modelo` del motor en `Proyecto` (el helper de las pruebas delega en él) |
 | `docs/fuentes/latex_doc.py` | no | `DocumentoLatex` (portada, índice, preámbulo de la memoria, `compilar`), `markdown()` (subconjunto a LaTeX), `Crudo` (texto ya en LaTeX); `" · "` como separador pasa a `" - "` y como multiplicación se conserva |
 | `docs/fuentes/revision_normativa.py` | no | contenido del PDF de normas, generado desde `NORMAS[...]`; de `bases_de_calculo.md` solo lee fechas y URL |
 | `docs/fuentes/generar_ayuda.py`, `validacion_fase8.py` | no | ver "Ejecutar" |
+
+## Mapa de la fase 9 (pulido)
+| Archivo | Qt | Contenido |
+|---|---|---|
+| `taludes/configuracion.py` | no | `cargar()`, `guardar()`, `actualizar(**)`: tema y unidades en `%LOCALAPPDATA%\ZeroSlope\configuracion.json` |
+| `taludes/unidades.py` | no | sistemas "tonf" (interno), "kN" y "kgf": `convertir(valor, magnitud, sistema, sentido)`, `etiqueta`, `decimales`. Solo presentación: el cálculo y el archivo `.talud` siempre en tonf y m (`Proyecto.unidades` guarda el sistema elegido; cambiarlo no invalida el resultado) |
+| `taludes/avisos.py` | no | `avisos_mostrados`, `ampliar`, `ampliacion`: avisos del Resumen sin duplicados y la ampliación de la grilla |
+| `gui/tema.py` | sí | `Tema` (`CLARO`, `OSCURO`), `poner`, `actual`, `suscribir` (referencias débiles: solo métodos enlazados); los lienzos leen `self.tema`; las figuras y "Guardar imagen" fuerzan `CLARO` (`tema_fijo`) |
+| `gui/tramas.py`, `gui/etiquetas.py` | sí | tramas de materiales (arena, arcilla, limo, grava, relleno, roca, turba) y colocador de etiquetas sin superposición |
+| `gui/estilo.py` | sí | `hoja_estilo(tema)`, `aplicar_tema`, `poner_caja` (propiedades QSS dinámicas, sin estilos en línea) |
+| `gui/app.py` | sí | menú Ver > Tema y botón de unidades (`estado_unidades`) en la barra de estado |
+| `docs/fuentes/app_captura.py`, `captura_fase9.py`, `manual.py` | no | ventana de captura sin tocar la configuración; capturas de la fase 9; manual de inicio rápido |
+
+Los PDF (memoria, validación, revisión normativa, manual) son sobrios: gris, negro y blanco, logo `zeroslope_mono_negro.png`,
+sin verde; `\cumple` (recuadro negro con texto blanco), `\nocumple` e `\inestable` (recuadro de borde grueso) se distinguen
+también en blanco y negro; el único color es un rojo apagado (#8B2E2E) en "NO CUMPLE" y el banner de la portada.
 
 ## Mapa del motor (`taludes/motor/`)
 | Archivo | Contenido |
