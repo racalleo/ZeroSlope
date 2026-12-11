@@ -17,6 +17,8 @@ NEGRO, BLANCO = "#111111", "#FFFFFF"
 S = 4          # sobremuestreo del PNG
 LADO = 512
 HUECO = 9.0    # ancho del corte entre piezas (px de 512)
+CONTORNO = 6.5  # contorno negro exterior del ícono a color (más el medio hueco: ~11 px visibles)
+NEGRO_ICONO = "#0B0B0B"
 
 SUP = [(0, 70), (38, 70), (78, 28), (100, 28)]  # superficie del terreno (perfil frontal)
 ESPESOR, BASE = 16, -20                         # espesor de los estratos y fondo
@@ -68,11 +70,22 @@ def raster(mono=None):
     pol, col = a_pixeles(), colores(mono)
     im = Image.new("RGBA", (LADO * S, LADO * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
+    if mono is None:  # ícono a color: base negra (contorno exterior y espacios interiores) bajo las piezas verdes
+        for _, q in pol:
+            pts = [(x * S, y * S) for x, y in q]
+            d.polygon(pts, fill=NEGRO_ICONO)
+            d.line(pts + [pts[0], pts[1]], fill=NEGRO_ICONO, width=int(2 * CONTORNO * S), joint="curve")
+        base = im
+        im = Image.new("RGBA", base.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
     for t, q in pol:
         d.polygon([(x * S, y * S) for x, y in q], fill=col[t])
     for _, q in pol:  # los cortes se "borran" con trazo transparente: huecos iguales en toda la figura
         pts = [(x * S, y * S) for x, y in q]
         d.line(pts + [pts[0], pts[1]], fill=(0, 0, 0, 0), width=int(HUECO * S), joint="curve")
+    if mono is None:
+        base.alpha_composite(im)
+        im = base
     return im.resize((LADO, LADO), Image.LANCZOS)
 
 
@@ -81,6 +94,11 @@ def svg(mono=None):
     pts = lambda q: " ".join(f"{x:.2f},{y:.2f}" for x, y in q)
     relleno = "\n".join(f'    <polygon points="{pts(q)}" fill="{col[t]}"/>' for t, q in pol)
     cortes = "\n".join(f'    <polygon points="{pts(q)}"/>' for _, q in pol)
+    base = ""
+    if mono is None:  # base negra: contorno exterior y espacios interiores
+        formas = "\n".join(f'    <polygon points="{pts(q)}"/>' for _, q in pol)
+        base = (f'  <g fill="{NEGRO_ICONO}" stroke="{NEGRO_ICONO}" stroke-width="{2 * CONTORNO}" '
+                f'stroke-linejoin="round">\n{formas}\n  </g>\n')
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {LADO} {LADO}" width="{LADO}" height="{LADO}">
   <defs>
@@ -91,7 +109,7 @@ def svg(mono=None):
       </g>
     </mask>
   </defs>
-  <g mask="url(#cortes)">
+{base}  <g mask="url(#cortes)">
 {relleno}
   </g>
 </svg>
