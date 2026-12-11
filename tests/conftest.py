@@ -2,7 +2,7 @@
 
 import pytest
 
-from taludes import configuracion
+from taludes import configuracion, perfil
 from taludes.gui import tema
 
 
@@ -23,3 +23,13 @@ def _tema_claro(_configuracion_temporal):
         _configuracion_temporal.unlink()
     yield
     tema.poner("claro")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _perfil_temporal(tmp_path_factory):
+    """Ninguna prueba lee ni escribe el perfil de empresa real del usuario."""
+    mp = pytest.MonkeyPatch()
+    carpeta = tmp_path_factory.mktemp("perfil_defecto")
+    mp.setattr(perfil, "carpeta_defecto", lambda: carpeta)
+    yield carpeta
+    mp.undo()
