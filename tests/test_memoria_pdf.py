@@ -27,7 +27,7 @@ def test_generar_produce_un_pdf_con_el_texto_esperado(tmp_path):
     for c in ("estatico", "pseudoestatico"):
         for m in ("bishop", "fellenius"):
             assert fs_texto(r.condicion_de(c).verificacion(m).fs) in texto
-    assert "Todos los derechos reservados" in texto and " · " not in texto
+    assert "COTA CERO" not in texto and " · " not in texto
     assert f"de {paginas}" in texto                                  # "Página x de y"
 
 
