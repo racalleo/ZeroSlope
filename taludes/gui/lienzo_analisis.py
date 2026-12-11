@@ -29,11 +29,16 @@ class LienzoPerezoso(LienzoModelo):
         if getattr(self, "_sucio", False):
             self.redibujar()
 
-    def leyenda(self, texto: str, color: str, fondo: str, x: float = 10.0, y: float = 10.0):
-        """Recuadro de texto en la esquina superior izquierda del lienzo."""
+    def rect_leyenda(self, texto: str, x: float = 10.0, y: float = 10.0):
+        """Rectángulo (x0, y0, x1, y1) que ocupa `leyenda(texto)`."""
         item = {"c": [x + 7, y + 4], "text": texto, "font": ("Segoe UI", 9, "bold"), "anchor": "nw"}
         caja = self._caja_texto(item)
-        self.create_rectangle(x, y, x + caja.width() + 14, y + caja.height() + 8, fill=fondo, outline=color)
+        return x, y, x + caja.width() + 14, y + caja.height() + 8
+
+    def leyenda(self, texto: str, color: str, fondo: str, x: float = 10.0, y: float = 10.0):
+        """Recuadro de texto en la esquina superior izquierda del lienzo."""
+        x0, y0, x1, y1 = self.rect_leyenda(texto, x, y)
+        self.create_rectangle(x0, y0, x1, y1, fill=fondo, outline=color)
         self.create_text(x + 7, y + 4, text=texto, anchor="nw", fill=color, font=("Segoe UI", 9, "bold"))
 
 

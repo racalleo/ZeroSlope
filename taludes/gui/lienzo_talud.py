@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QHBoxLayout, QLabel, QLi
                                QWidget)
 
 from . import estilo, herramientas as h, tema as _tema
+from .etiquetas import Colocador, candidatos, rect_centrado
 from .qtk import Evento, Lienzo, mensajes
 from .vista import Vista, ajustar_a_grilla
 
@@ -17,6 +18,7 @@ TOL_VERTICE = 8.0
 TOL_LINEA = 6.0
 PASOS_BONITOS = (0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 5000)
 FUENTE = ("Segoe UI", 8)
+FUENTE_NEGRITA = ("Segoe UI", 8, "bold")
 
 
 def _num(v: float) -> str:
@@ -151,6 +153,13 @@ class LienzoModelo(Lienzo):
     def redibujar(self, forzar: bool = False):
         self.delete("all")
         p = self.documento.proyecto
+        self._colocador = Colocador((2.0, 2.0, self.vista.ancho - 2.0, self.vista.alto - 2.0))
+        self._rotulos_carga: dict = {}
+        for previo in (self._reservar, self._planear_cargas):
+            try:
+                previo(p)
+            except (ValueError, KeyError, TypeError, IndexError, ZeroDivisionError, OverflowError):
+                continue
         for parte in (self._dibujar_grilla, self._dibujar_estratos, self._dibujar_lineas, self._dibujar_agua,
                       self._dibujar_cargas, self._dibujar_vertices, self._dibujar_extra, self._dibujar_problemas,
                       self._dibujar_leyenda):
@@ -203,23 +212,39 @@ class LienzoModelo(Lienzo):
         if trama != "ninguna" and len(pts) >= 6:
             self.create_trama(*pts, trama=trama, tinta=self.tema.tinta_trama, alfa=self.tema.alfa_trama)
 
+    def _rotulo_estrato(self, p, e: int, poly):
+        """Etiqueta "Estrato n - Material" en el lugar más ancho del estrato que esté libre; si no cabe, se omite
+        (la leyenda ya identifica el material)."""
+        m = len(poly) // 2
+        techo, base = poly[:m], list(reversed(poly[m:]))
+        nombre = p.materiales[p.asignacion[e]].nombre
+        texto = f"Estrato {e + 1} - {nombre}"
+        w, h = self._medida_texto(texto, FUENTE_NEGRITA)
+        # centros posibles: en cada vértice y a media distancia entre vértices, con el espesor en píxeles
+        centros = []
+        for k in range(m):
+            centros.append((techo[k][0], (techo[k][1] + base[k][1]) / 2, techo[k][1] - base[k][1]))
+            if k + 1 < m:
+                centros.append(((techo[k][0] + techo[k + 1][0]) / 2,
+                                (techo[k][1] + base[k][1] + techo[k + 1][1] + base[k + 1][1]) / 4,
+                                (techo[k][1] - base[k][1] + techo[k + 1][1] - base[k + 1][1]) / 2))
+        centros = [c for c in centros if c[2] * self.vista.escala >= h + 8]
+        centros.sort(key=lambda c: -c[2])
+        lista = []
+        for x, y, _esp in centros:
+            px, py = self._a_px(x, y)
+            px = min(max(px, w / 2 + 6), self.vista.ancho - w / 2 - 6)
+            lista.append(rect_centrado(px, py, w, h))
+        r = self._colocador.colocar(lista)
+        if r is not None:
+            self._etiqueta(r, texto, self.tema.texto_dibujo, FUENTE_NEGRITA)
+
     def _dibujar_estratos(self, p):
         for e, poly in h.franjas(p):
             pts = [c for x, y in poly for c in self._a_px(x, y)]
             self.create_polygon(*pts, fill=self._color_estrato(p, e), outline="")
             self._trama_estrato(p, e, pts)
-            # rótulo en el sitio de mayor espesor
-            m = len(poly) // 2
-            techo, base = poly[:m], list(reversed(poly[m:]))
-            k = max(range(m), key=lambda i: techo[i][1] - base[i][1])
-            esp = (techo[k][1] - base[k][1]) * self.vista.escala
-            if esp >= 22:
-                x = techo[k][0]
-                px, py = self._a_px(x, (techo[k][1] + base[k][1]) / 2)
-                nombre = p.materiales[p.asignacion[e]].nombre
-                self.create_text(px, py, text=f"Estrato {e + 1} - {nombre}", fill=self.tema.texto_dibujo, font=("Segoe UI", 8, "bold"),
-                                 anchor="center" if 120 < px < self.vista.ancho - 120 else
-                                 ("w" if px <= 120 else "e"))
+            self._rotulo_estrato(p, e, poly)
         if self.estrato_sel is not None:
             for e, poly in h.franjas(p):
                 if e == self.estrato_sel:
@@ -257,6 +282,55 @@ class LienzoModelo(Lienzo):
         for dy, ancho in ((-2, 12), (2, 7)):
             self.create_line(px - ancho / 2, py + dy, px + ancho / 2, py + dy, fill=self.tema.agua, width=1.6)
 
+    # ------------------------------------------------------------------ etiquetas sin superponer
+    def _medida_texto(self, texto: str, fuente) -> tuple[float, float]:
+        caja = self._caja_texto({"c": [0, 0], "text": texto, "font": fuente, "anchor": "nw"})
+        return caja.width(), caja.height()
+
+    def _rect_ideal(self, texto: str, cx: float, y_base: float):
+        """Rectángulo del rótulo centrado en cx con su borde inferior en y_base (la posición sin colisiones)."""
+        w, h = self._medida_texto(texto, FUENTE_NEGRITA)
+        return rect_centrado(cx, y_base - h / 2, w, h)
+
+    def _etiqueta(self, rect, texto: str, color: str, fuente):
+        """Texto sobre un fondo semitransparente del color de la tarjeta (se lee sobre cualquier estrato)."""
+        x0, y0, x1, y1 = rect
+        self.create_rectangle(x0 - 2, y0 - 1, x1 + 3, y1 + 1, fill=self.tema.tarjeta_dibujo, outline="",
+                              stipple="gray75")
+        self.create_text(x0, y0, text=texto, anchor="nw", fill=color, font=fuente)
+
+    @staticmethod
+    def _texto_carga(tipo: str, c: dict) -> str:
+        extra = f" x {_num(c.get('factor', 1.0))}" if c.get("factor", 1.0) != 1.0 else ""
+        if tipo == "puntual":
+            return f"P = {_num(c['P'])} tonf/m{extra}"
+        return f"q = {_num(c['q'])} tonf/m²{extra}"
+
+    def _reservar(self, p):
+        """Zonas que ninguna etiqueta debe tapar: la leyenda de materiales (las subclases añaden las suyas)."""
+        g = self._geometria_leyenda(p)
+        if g is not None:
+            self._colocador.ocupar(g[0])
+
+    def _planear_cargas(self, p):
+        """Coloca primero los rótulos de las cargas (más importantes que los de los estratos)."""
+        from ..motor.geometria import Polilinea
+        sup = Polilinea(tuple(map(tuple, p.superficie)))
+        for i, c in enumerate(p.cargas_puntuales):
+            px, py = self._a_px(c["x"], sup.y_en(c["x"]))
+            texto = self._texto_carga("puntual", c)
+            w, hh = self._medida_texto(texto, FUENTE_NEGRITA)
+            self._rotulos_carga[("puntual", i)] = self._colocador.colocar(
+                candidatos(px, py - h.ALTO_FLECHA - 3 - hh / 2, w, hh))
+        for i, c in enumerate(p.cargas_distribuidas):
+            xs = [c["x_ini"]] + [x for x, _ in p.superficie if c["x_ini"] < x < c["x_fin"]] + [c["x_fin"]]
+            ys = [self._a_px(x, sup.y_en(x))[1] - h.ALTO_BLOQUE for x in xs]
+            x0, x1 = self._a_px(c["x_ini"], 0)[0], self._a_px(c["x_fin"], 0)[0]
+            texto = self._texto_carga("distribuida", c)
+            w, hh = self._medida_texto(texto, FUENTE_NEGRITA)
+            self._rotulos_carga[("distribuida", i)] = self._colocador.colocar(
+                candidatos((x0 + x1) / 2, min(ys) - 3 - hh / 2, w, hh))
+
     def _dibujar_cargas(self, p):
         from ..motor.geometria import Polilinea
         sup = Polilinea(tuple(map(tuple, p.superficie)))
@@ -266,9 +340,9 @@ class LienzoModelo(Lienzo):
             if sel:
                 self.create_line(px, py - h.ALTO_FLECHA, px, py, fill=self.tema.halo, width=9)
             self.create_line(px, py - h.ALTO_FLECHA, px, py - 1, fill=self.tema.carga, width=2.4, arrow="last")
-            extra = f" x {_num(c.get('factor', 1.0))}" if c.get("factor", 1.0) != 1.0 else ""
-            self.create_text(px, py - h.ALTO_FLECHA - 3, text=f"P = {_num(c['P'])} tonf/m{extra}", anchor="s",
-                             fill=self.tema.carga, font=("Segoe UI", 8, "bold"))
+            texto = self._texto_carga("puntual", c)
+            r = self._rotulos_carga.get(("puntual", i)) or self._rect_ideal(texto, px, py - h.ALTO_FLECHA - 3)
+            self._etiqueta(r, texto, self.tema.carga, FUENTE_NEGRITA)
         for i, c in enumerate(p.cargas_distribuidas):
             xs = [c["x_ini"]] + [x for x, _ in p.superficie if c["x_ini"] < x < c["x_fin"]] + [c["x_fin"]]
             base = [self._a_px(x, sup.y_en(x)) for x in xs]
@@ -284,9 +358,10 @@ class LienzoModelo(Lienzo):
                 xm, _ = self.vista.a_mundo(px, 0)
                 _, py = self._a_px(xm, sup.y_en(min(max(xm, c["x_ini"]), c["x_fin"])))
                 self.create_line(px, py - h.ALTO_BLOQUE, px, py - 1, fill=self.tema.bloque, width=1.4, arrow="last")
-            extra = f" x {_num(c.get('factor', 1.0))}" if c.get("factor", 1.0) != 1.0 else ""
-            self.create_text((x0 + x1) / 2, min(y for _, y in arriba) - 3, text=f"q = {_num(c['q'])} tonf/m²{extra}",
-                             anchor="s", fill=self.tema.bloque, font=("Segoe UI", 8, "bold"))
+            texto = self._texto_carga("distribuida", c)
+            r = self._rotulos_carga.get(("distribuida", i)) or self._rect_ideal(texto, (x0 + x1) / 2,
+                                                                               min(y for _, y in arriba) - 3)
+            self._etiqueta(r, texto, self.tema.bloque, FUENTE_NEGRITA)
 
     def _dibujar_vertices(self, p):
         if not self.vertices_visibles:
@@ -312,18 +387,28 @@ class LienzoModelo(Lienzo):
                 usados.append(p.materiales[i])
         return usados
 
-    def _dibujar_leyenda(self, p):
-        """Tarjeta semitransparente en la esquina inferior izquierda: una muestra y el nombre de cada material usado."""
+    ANCHO_MUESTRA, ALTO_MUESTRA, ALTO_FILA = 28, 16, 22
+
+    def _geometria_leyenda(self, p):
+        """((x0, y0, x1, y1), materiales) de la leyenda, o None si no hay materiales usados."""
         mats = self.materiales_usados(p)
         if not mats:
-            return
-        t = self.tema
-        ancho_m, alto_m, fila = 28, 16, 22
-        textos = [self._caja_texto({"c": [0, 0], "text": m.nombre, "font": FUENTE, "anchor": "nw"}).width()
-                  for m in mats]
-        w = 10 + ancho_m + 8 + max(textos) + 10
-        alto = 6 + fila * len(mats) + 2
+            return None
+        textos = [self._medida_texto(m.nombre, FUENTE)[0] for m in mats]
+        w = 10 + self.ANCHO_MUESTRA + 8 + max(textos) + 10
+        alto = 6 + self.ALTO_FILA * len(mats) + 2
         x0, y0 = 28.0, self.vista.alto - 26 - alto
+        return (x0, y0, x0 + w, y0 + alto), mats
+
+    def _dibujar_leyenda(self, p):
+        """Tarjeta semitransparente en la esquina inferior izquierda: una muestra y el nombre de cada material usado."""
+        g = self._geometria_leyenda(p)
+        if g is None:
+            return
+        (x0, y0, x1, y1), mats = g
+        w, alto = x1 - x0, y1 - y0
+        t = self.tema
+        ancho_m, alto_m, fila = self.ANCHO_MUESTRA, self.ALTO_MUESTRA, self.ALTO_FILA
         self.create_rectangle(x0, y0, x0 + w, y0 + alto, fill=t.tarjeta_dibujo, outline=t.borde, stipple="gray75")
         for k, m in enumerate(mats):
             ym = y0 + 6 + fila * k + (fila - alto_m) / 2

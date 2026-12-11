@@ -29,7 +29,9 @@ def _y_arco(c, x: float) -> float:
 
 
 class LienzoCirculoCritico(LienzoPerezoso):
-    """El talud con el círculo crítico, la masa deslizante sombreada, las dovelas y la leyenda del FS."""
+    """El talud con el arco de falla del círculo crítico, la masa deslizante sombreada, las dovelas y el recuadro del
+    FS. Solo se dibuja el arco (de entrada a salida), no el círculo completo; el centro se marca únicamente si cabe
+    en la vista, que se encuadra a talud + arco."""
 
     def __init__(self, documento, mensaje=None):
         super().__init__(documento, mensaje)
@@ -43,48 +45,72 @@ class LienzoCirculoCritico(LienzoPerezoso):
             self.ajustar_vista(redibujar=False)
         self.redibujar()
 
-    def _caja_vista(self):
-        x0, y0, x1, y1 = super()._caja_vista()
+    def _arco(self):
+        """(x_entrada, x_salida) del arco de falla o None si no hay un círculo válido."""
         a = self.analisis
-        if a is not None:
-            c = a.circulo
-            x0, x1 = min(x0, c.xc), max(x1, c.xc)
-            y1 = max(y1, c.yc + 0.05 * (c.yc - y0))
+        if a is None or not a.discretizacion.valida:
+            return None
+        return a.discretizacion.x_entrada, a.discretizacion.x_salida
+
+    def _caja_vista(self):
+        """Talud + arco de falla; el centro del círculo nunca se incluye (suele quedar lejos y achica el dibujo)."""
+        x0, y0, x1, y1 = super()._caja_vista()
+        arco = self._arco()
+        if arco is not None:
+            c = self.analisis.circulo
+            xe, xs = arco
+            ys = [_y_arco(c, xe), _y_arco(c, xs)]
+            if xe < c.xc < xs:
+                ys.append(c.yc - c.R)                   # punto más bajo del arco
+            x0, x1 = min(x0, xe), max(x1, xs)
+            y0, y1 = min(y0, *ys), max(y1, *ys)
         return x0, y0, x1, y1
+
+    def _reservar(self, p):
+        super()._reservar(p)
+        if self.leyenda_texto:
+            self._colocador.ocupar(self.rect_leyenda(self.leyenda_texto))
+
+    def centro_a_la_vista(self) -> bool:
+        """True si el centro del círculo cae dentro de la vista (con un margen de 12 px)."""
+        a = self.analisis
+        if a is None:
+            return False
+        cx, cy = self._a_px(a.circulo.xc, a.circulo.yc)
+        return 12 <= cx <= self.vista.ancho - 12 and 12 <= cy <= self.vista.alto - 12
 
     def _dibujar_extra(self, p):
         a = self.analisis
         t = self.tema
-        fg, bg = estado_color(self.estado, self.tema)
+        fg, bg = estado_color(self.estado, t)
         if self.leyenda_texto:
             self.leyenda(self.leyenda_texto, fg, bg)
-        if a is None:
+        arco = self._arco()
+        if a is None or arco is None:
             return
         c, d = a.circulo, a.discretizacion
-        cx, cy = self._a_px(c.xc, c.yc)
-        r = c.R * self.vista.escala
-        if not d.valida:
-            self.create_oval(cx - r, cy - r, cx + r, cy + r, outline=t.arco, width=1.2)
-            return
         sup = self.documento.proyecto
         from ..motor.geometria import Polilinea
         s = Polilinea(tuple(map(tuple, sup.superficie)))
-        xe, xs = d.x_entrada, d.x_salida
+        xe, xs = arco
         arriba = [xe] + [x for x in s.vertices_x() if xe < x < xs] + [xs]
         n = 80
         arco_x = [xe + (xs - xe) * i / n for i in range(n + 1)]
         masa = [self._a_px(x, s.y_en(x)) for x in arriba] + [self._a_px(x, _y_arco(c, x)) for x in reversed(arco_x)]
         self.create_polygon(*[v for q in masa for v in q], fill=t.masa, stipple="gray50", outline="")
-        self.create_oval(cx - r, cy - r, cx + r, cy + r, outline=t.circulo_tenue, width=1)
         for xb in d.bordes:
             x_a, y_a = self._a_px(xb, s.y_en(xb))
             x_b, y_b = self._a_px(xb, _y_arco(c, xb))
             self.create_line(x_a, y_a, x_b, y_b, fill=t.trazo, width=0.9, dash=(4, 3))
-        self.create_line(*[v for x in arco_x for v in self._a_px(x, _y_arco(c, x))], fill=t.arco, width=2.6)
-        self.create_line(cx, cy, *self._a_px(xs, _y_arco(c, xs)), fill=t.arco, width=1, dash=(5, 4))
-        self.create_oval(cx - 4, cy - 4, cx + 4, cy + 4, fill=estilo.VERDE, outline=estilo.VERDE_OSC, width=1.4)
-        self.create_text(cx + 8, cy - 4, text=f"({num(c.xc, 2)}; {num(c.yc, 2)})", anchor="sw", fill=t.arco,
-                         font=("Segoe UI", 8))
+        self.create_line(*[v for x in arco_x for v in self._a_px(x, _y_arco(c, x))], fill=t.arco, width=2.6,
+                         tags="arco")
+        if self.centro_a_la_vista():
+            cx, cy = self._a_px(c.xc, c.yc)
+            self.create_line(cx, cy, *self._a_px(xs, _y_arco(c, xs)), fill=t.arco, width=1, dash=(5, 4))
+            self.create_oval(cx - 4, cy - 4, cx + 4, cy + 4, fill=estilo.VERDE, outline=estilo.VERDE_OSC, width=1.4,
+                             tags="centro")
+            self.create_text(cx + 8, cy - 4, text=f"({num(c.xc, 2)}; {num(c.yc, 2)})", anchor="sw", fill=t.arco,
+                             font=("Segoe UI", 8), tags="centro")
 
 
 class LienzoMapaFS(LienzoPerezoso):
@@ -101,6 +127,13 @@ class LienzoMapaFS(LienzoPerezoso):
         if not self._manual:
             self.ajustar_vista(redibujar=False)
         self.redibujar()
+
+    def _reservar(self, p):
+        super()._reservar(p)
+        if self.titulo:
+            self._colocador.ocupar(self.rect_leyenda(self.titulo))
+        if self.mapa:                                           # la escala de colores, arriba a la derecha
+            self._colocador.ocupar((self.vista.ancho - 106.0, 26.0, self.vista.ancho - 4.0, 202.0))
 
     def _fs(self, m):
         return m.fs_bishop if self.metodo == "bishop" else m.fs_fellenius
