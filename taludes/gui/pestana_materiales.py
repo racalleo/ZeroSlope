@@ -3,18 +3,19 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtWidgets import (QColorDialog, QComboBox, QHBoxLayout, QHeaderView, QLabel, QPushButton,
                                QTableWidgetItem, QWidget)
 
 from ..proyecto import MaterialDatos
-from . import estilo, herramientas as h
+from . import estilo, herramientas as h, tema, tramas
 from .lienzo_talud import LienzoModelo
 from .tablas import crear_tabla, fmt, leer_numero, poner_celda
 
 CAMPOS = (("nombre", "Nombre"), ("gamma_nat", "γ<sub>nat</sub>"), ("gamma_sat", "γ<sub>sat</sub>"), ("c", "c' (tonf/m²)"),
-          ("phi", "φ' (°)"), ("color", "Color"))
+          ("phi", "φ' (°)"), ("color", "Color"), ("trama", "Trama"))
 COL_COLOR = 5
+COL_TRAMA = 6
 PALETA = ("#d9c27a", "#b08a6a", "#a8b58f", "#c9b79c", "#cf9c6e", "#9a9a8e")
 
 
@@ -37,6 +38,29 @@ class LienzoEstratos(LienzoModelo):
             self.al_seleccionar_estrato(e)
 
 
+class CeldaTrama(QWidget):
+    """Celda de la tabla: muestra (color y trama) y lista para elegir la trama del material."""
+
+    def __init__(self):
+        super().__init__()
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(3, 1, 3, 1)
+        lay.setSpacing(4)
+        self.muestra = QLabel()
+        self.muestra.setFixedSize(28, 18)
+        lay.addWidget(self.muestra)
+        self.combo = QComboBox()
+        for clave in tramas.TRAMAS:
+            self.combo.addItem(tramas.NOMBRES[clave], clave)
+        lay.addWidget(self.combo, 1)
+
+    def poner(self, color: str, trama: str):
+        self.muestra.setPixmap(tramas.muestra(color, trama, tema.actual()))
+        k = self.combo.findData(trama)
+        if k >= 0 and self.combo.currentIndex() != k:
+            self.combo.setCurrentIndex(k)
+
+
 class PestanaMateriales(QWidget):
     def __init__(self, documento, mensaje):
         super().__init__()
@@ -46,10 +70,11 @@ class PestanaMateriales(QWidget):
         self._elegir_color = self._dialogo_color        # se puede sustituir en las pruebas
         self.combos_estrato: list[QComboBox] = []
         self.botones_color: list[QPushButton] = []
+        self.celdas_trama: list[CeldaTrama] = []
 
         raiz = QHBoxLayout(self)
         raiz.setContentsMargins(6, 6, 6, 6)
-        izq, lay = estilo.columna_izquierda(470)
+        izq, lay = estilo.columna_izquierda(620)
         raiz.addWidget(izq)
 
         g, gl = estilo.grupo("Biblioteca de materiales")
@@ -74,6 +99,7 @@ class PestanaMateriales(QWidget):
         raiz.addWidget(estilo.tarjeta(self.lienzo), 1)
 
         documento.suscribir(self._refrescar)
+        tema.suscribir(self._refrescar)
         self._refrescar()
 
     @property
@@ -110,6 +136,10 @@ class PestanaMateriales(QWidget):
         nuevo = self._elegir_color(self._proyecto.materiales[i].color)
         if nuevo:
             self._editar("Cambiar color", lambda p: p.modificar_material(i, "color", nuevo))
+
+    def _trama_elegida(self, i: int, clave: str):
+        if not self._refrescando:
+            self._editar("Cambiar trama", lambda p: p.modificar_material(i, "trama", clave))
 
     def agregar(self):
         n = len(self._proyecto.materiales)
@@ -151,6 +181,7 @@ class PestanaMateriales(QWidget):
         t.setRowCount(len(p.materiales))
         while len(self.botones_color) > len(p.materiales):
             self.botones_color.pop()
+            self.celdas_trama.pop()
         for i, m in enumerate(p.materiales):
             poner_celda(t, i, 0, m.nombre, True)
             t.item(i, 0).setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
@@ -162,12 +193,18 @@ class PestanaMateriales(QWidget):
                 b.clicked.connect(lambda _c=False, k=i: self._color_pulsado(k))
                 t.setCellWidget(i, COL_COLOR, b)
                 self.botones_color.append(b)
+            if i >= len(self.celdas_trama):
+                celda = CeldaTrama()
+                celda.combo.activated.connect(lambda _k, k=i, c=celda: self._trama_elegida(k, c.combo.currentData()))
+                t.setCellWidget(i, COL_TRAMA, celda)
+                self.celdas_trama.append(celda)
+            self.celdas_trama[i].poner(m.color, m.trama)
             b = self.botones_color[i]
             b.setText(m.color)
             b.setStyleSheet(f"QPushButton {{ background: {m.color}; color: #1d1d1f; border: 1px solid #8c8c8c; "
                             f"border-radius: 3px; padding: 1px 4px; }}")
         cab = t.horizontalHeader()
-        for col, ancho in ((1, 50), (2, 50), (3, 84), (4, 46), (5, 86)):
+        for col, ancho in ((1, 50), (2, 50), (3, 84), (4, 46), (5, 78), (6, 140)):
             cab.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
             t.setColumnWidth(col, ancho)
         if fila_sel is not None and fila_sel < len(p.materiales):

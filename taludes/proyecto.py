@@ -29,6 +29,7 @@ NORMAS_POR_PAIS = {"Ecuador": ["NEC", "Personalizada"],
 MODOS_ANALISIS = ("busqueda", "circulo")
 KV_MAX = 0.5
 N_DOVELAS_MIN, N_DOVELAS_MAX = 5, 200
+TRAMAS = ("ninguna", "arena", "arcilla", "limo", "grava", "relleno", "roca", "turba")    # solo dibujo
 
 
 @dataclass
@@ -41,6 +42,11 @@ class MaterialDatos:
     c: float
     phi: float
     color: str = "#cccccc"
+    trama: str = "ninguna"
+
+    def __post_init__(self):
+        if self.trama not in TRAMAS:
+            raise ValueError(f"la trama debe ser una de {', '.join(TRAMAS)} (se recibió {self.trama!r})")
 
 
 def _atomica(fn):
@@ -405,7 +411,7 @@ class Proyecto:
         """Cambia un campo del material i validando con las reglas del motor (gamma > 0, c >= 0, 0 <= phi < 90)."""
         if not 0 <= i < len(self.materiales):
             raise ValueError(f"el material {i + 1} no existe")
-        if campo not in ("nombre", "gamma_nat", "gamma_sat", "c", "phi", "color"):
+        if campo not in ("nombre", "gamma_nat", "gamma_sat", "c", "phi", "color", "trama"):
             raise ValueError(f"el material no tiene el campo {campo!r}")
         m = self.materiales[i]
         if campo == "nombre":
@@ -416,6 +422,9 @@ class Proyecto:
             valor = str(valor)
             if not (len(valor) == 7 and valor.startswith("#") and all(c in "0123456789abcdefABCDEF" for c in valor[1:])):
                 raise ValueError(f"el color debe ser un código hexadecimal como #d9c27a (se recibió {valor!r})")
+        elif campo == "trama":
+            if valor not in TRAMAS:
+                raise ValueError(f"la trama debe ser una de {', '.join(TRAMAS)} (se recibió {valor!r})")
         else:
             _finito(valor, nombre=campo)
             valor = float(valor)
@@ -593,8 +602,8 @@ def proyecto_ejemplo() -> Proyecto:
         contactos=[[[0.0, 6.0], [45.0, -2.0]]],
         nivel_freatico=[[0.0, 4.0], [45.0, -1.0]],
         y_fondo=-10.0,
-        materiales=[MaterialDatos("Relleno", 1.80, 1.95, 1.0, 25.0, "#d9c27a"),
-                    MaterialDatos("Arcilla", 1.75, 1.90, 2.0, 20.0, "#b08a6a")],
+        materiales=[MaterialDatos("Relleno", 1.80, 1.95, 1.0, 25.0, "#d9c27a", "relleno"),
+                    MaterialDatos("Arcilla", 1.75, 1.90, 2.0, 20.0, "#b08a6a", "arcilla")],
         asignacion=[0, 1])
     return p
 

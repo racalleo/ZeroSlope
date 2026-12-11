@@ -22,7 +22,7 @@ from PySide6.QtGui import QBrush, QColor, QFont, QFontMetricsF, QPainter, QPaint
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QHeaderView, QLabel, QLineEdit, QMessageBox,
                                QPushButton, QTextBrowser, QTreeWidget, QTreeWidgetItem, QWidget)
 
-from . import tema as _tema
+from . import tema as _tema, tramas as _tramas
 
 COLOR_FILA = {"cumple": ("#145a32", "#e9f7ef"), "nocumple": ("#922b21", "#fdecea"), "aviso": ("#7e5109", "#fef5e7"),
               "total": ("#333333", "#eeeeee"), "sel": ("#000000", "#fff3c4")}
@@ -182,6 +182,10 @@ class Lienzo(QWidget):
         o.setdefault("fill", "black")
         return self._nuevo("poligono", coords, o)
 
+    def create_trama(self, *coords, trama: str, tinta: str, alfa: float, **o) -> int:
+        """Trama de un material sobre un polígono (ver `tramas`); `tinta` es un color y `alfa` su opacidad."""
+        return self._nuevo("trama", coords, {"trama": trama, "tinta": tinta, "alfa": alfa, **o})
+
     def create_text(self, x, y, **o) -> int:
         return self._nuevo("texto", (x, y), o)
 
@@ -301,6 +305,11 @@ class Lienzo(QWidget):
         p.setPen(self._pluma(it.get("outline", "black"), it.get("width", 1)))
         p.setBrush(self._brocha(it.get("fill"), it.get("stipple")))
         p.drawEllipse(QRectF(min(x0, x1), min(y0, y1), abs(x1 - x0), abs(y1 - y0)))
+
+    def _pintar_trama(self, p: QPainter, it):
+        c = it["c"]
+        pts = QPolygonF([QPointF(c[i], c[i + 1]) for i in range(0, len(c) - 1, 2)])
+        _tramas.dibujar(p, it["trama"], pts, it["tinta"], it["alfa"], QRectF(0, 0, self.width(), self.height()))
 
     def _pintar_poligono(self, p: QPainter, it):
         c = it["c"]

@@ -152,7 +152,8 @@ class LienzoModelo(Lienzo):
         self.delete("all")
         p = self.documento.proyecto
         for parte in (self._dibujar_grilla, self._dibujar_estratos, self._dibujar_lineas, self._dibujar_agua,
-                      self._dibujar_cargas, self._dibujar_vertices, self._dibujar_extra, self._dibujar_problemas):
+                      self._dibujar_cargas, self._dibujar_vertices, self._dibujar_extra, self._dibujar_problemas,
+                      self._dibujar_leyenda):
             try:
                 parte(p)
             except (ValueError, KeyError, TypeError, IndexError, ZeroDivisionError, OverflowError):
@@ -194,10 +195,19 @@ class LienzoModelo(Lienzo):
         except (IndexError, TypeError):
             return "#dddddd"
 
+    def _trama_estrato(self, p, e: int, pts: list[float]):
+        try:
+            trama = p.materiales[p.asignacion[e]].trama
+        except (IndexError, TypeError):
+            return
+        if trama != "ninguna" and len(pts) >= 6:
+            self.create_trama(*pts, trama=trama, tinta=self.tema.tinta_trama, alfa=self.tema.alfa_trama)
+
     def _dibujar_estratos(self, p):
         for e, poly in h.franjas(p):
             pts = [c for x, y in poly for c in self._a_px(x, y)]
             self.create_polygon(*pts, fill=self._color_estrato(p, e), outline="")
+            self._trama_estrato(p, e, pts)
             # rótulo en el sitio de mayor espesor
             m = len(poly) // 2
             techo, base = poly[:m], list(reversed(poly[m:]))
@@ -291,6 +301,39 @@ class LienzoModelo(Lienzo):
 
     def _dibujar_extra(self, _p):
         """Gancho para lo que dibuja una subclase (línea en trazado, etc.)."""
+
+    # ------------------------------------------------------------------ leyenda de materiales
+    def materiales_usados(self, p) -> list:
+        """Materiales que usa algún estrato, en orden de aparición (de arriba hacia abajo) y sin repetir."""
+        vistos, usados = set(), []
+        for i in p.asignacion:
+            if i not in vistos and isinstance(i, int) and 0 <= i < len(p.materiales):
+                vistos.add(i)
+                usados.append(p.materiales[i])
+        return usados
+
+    def _dibujar_leyenda(self, p):
+        """Tarjeta semitransparente en la esquina inferior izquierda: una muestra y el nombre de cada material usado."""
+        mats = self.materiales_usados(p)
+        if not mats:
+            return
+        t = self.tema
+        ancho_m, alto_m, fila = 28, 16, 22
+        textos = [self._caja_texto({"c": [0, 0], "text": m.nombre, "font": FUENTE, "anchor": "nw"}).width()
+                  for m in mats]
+        w = 10 + ancho_m + 8 + max(textos) + 10
+        alto = 6 + fila * len(mats) + 2
+        x0, y0 = 28.0, self.vista.alto - 26 - alto
+        self.create_rectangle(x0, y0, x0 + w, y0 + alto, fill=t.tarjeta_dibujo, outline=t.borde, stipple="gray75")
+        for k, m in enumerate(mats):
+            ym = y0 + 6 + fila * k + (fila - alto_m) / 2
+            xm = x0 + 10
+            self.create_rectangle(xm, ym, xm + ancho_m, ym + alto_m, fill=m.color, outline=t.linea_contacto, width=1)
+            if m.trama != "ninguna":
+                self.create_trama(xm, ym, xm + ancho_m, ym, xm + ancho_m, ym + alto_m, xm, ym + alto_m,
+                                  trama=m.trama, tinta=t.tinta_trama, alfa=t.alfa_trama)
+            self.create_text(xm + ancho_m + 8, ym + alto_m / 2, text=m.nombre, anchor="w", fill=t.texto_dibujo,
+                             font=FUENTE)
 
     def _dibujar_problemas(self, p):
         msgs = p.problemas()
