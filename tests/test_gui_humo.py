@@ -133,10 +133,10 @@ def test_proyecto_escribir_en_campo(ventana):
 def test_proyecto_edicion_de_texto_fusiona(ventana):
     t = ventana.dialogo_proyecto
     for texto in ("A", "Ab", "Abc"):
-        t.campos["calculista"].textEdited.emit(texto)
-    assert ventana.documento.proyecto.datos["calculista"] == "Abc"
+        t.campos["ubicacion"].textEdited.emit(texto)
+    assert ventana.documento.proyecto.datos["ubicacion"] == "Abc"
     ventana.documento.deshacer()
-    assert ventana.documento.proyecto.datos["calculista"] == ""
+    assert ventana.documento.proyecto.datos["ubicacion"] == ""
     assert not ventana.documento.puede_deshacer
 
 

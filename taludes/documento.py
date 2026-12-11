@@ -62,9 +62,10 @@ class Documento:
         self._fusionable = fusionar
         self._rehacer.clear()
         self.modificado = True
-        solo_presentacion = dataclasses.replace(antes, datos=self.proyecto.datos, unidades=self.proyecto.unidades)
+        solo_presentacion = dataclasses.replace(antes, datos=self.proyecto.datos, unidades=self.proyecto.unidades,
+                                                memoria=self.proyecto.memoria)
         if not solo_presentacion == self.proyecto:
-            self._invalidar_resultado()           # cambiar solo textos o el sistema de unidades no invalida
+            self._invalidar_resultado()           # cambiar solo textos, memoria o el sistema de unidades no invalida
         self._notificar()
 
     def poner_resultado(self, resultado) -> None:

@@ -23,9 +23,12 @@ def test_empaquetado_es_falso_en_desarrollo():
 
 
 def test_claves_extra_en_proyecto_nuevo_y_ejemplo():
-    for p in (proyecto_nuevo(), proyecto_ejemplo(), Proyecto()):
+    for p in (proyecto_nuevo(), Proyecto()):
         for k in EXTRAS:
             assert p.datos[k] == ""
+    ej = proyecto_ejemplo().datos
+    assert ej["titulo_calculista"] == "Ing. Civil" and ej["revisor"] == "Nombre Apellido"
+    assert all(ej[k] == "" for k in EXTRAS if k not in ("titulo_calculista", "revisor"))
     assert set(EXTRAS) <= set(CLAVES_DATOS)
 
 

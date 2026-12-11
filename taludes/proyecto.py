@@ -5,8 +5,11 @@ Sin Qt. Unidades MKS: m, tonf (por metro de profundidad), tonf/m³, tonf/m², gr
 
 from __future__ import annotations
 
+import base64
+import binascii
 import copy
 import functools
+import io
 import json
 import math
 from dataclasses import asdict, dataclass, field
@@ -31,6 +34,113 @@ MODOS_ANALISIS = ("busqueda", "circulo")
 KV_MAX = 0.5
 N_DOVELAS_MIN, N_DOVELAS_MAX = 5, 200
 TRAMAS = ("ninguna", "arena", "arcilla", "limo", "grava", "relleno", "roca", "turba")    # solo dibujo
+
+
+MAX_REVISIONES = 12
+MAX_ANCHO_IMAGEN = 1600
+MAX_BYTES_IMAGENES = 8 * 1024 * 1024         # logo del cliente + adjuntos (bytes ya reducidos)
+CAMPOS_REVISION = ("rev", "fecha", "elaboro", "descripcion")
+TEXTOS_MEMORIA = ("alcance", "observaciones")
+
+
+def _memoria_defecto() -> dict:
+    return {"alcance": None, "observaciones": "", "revisiones": [], "logo_cliente": None, "adjuntos": []}
+
+
+def _preparar_imagen(datos: bytes) -> dict:
+    """Valida la imagen con Pillow, la reduce a 1600 px de ancho como máximo y la devuelve como
+    {"formato": "png"|"jpeg", "datos": base64}. ValueError en español si no es una imagen."""
+    from PIL import Image, UnidentifiedImageError
+    if not isinstance(datos, (bytes, bytearray)) or not datos:
+        raise ValueError("la imagen está vacía")
+    try:
+        with Image.open(io.BytesIO(bytes(datos))) as img:
+            img.load()
+            es_jpeg = img.format == "JPEG"
+            im = img.copy()
+    except (UnidentifiedImageError, OSError):
+        raise ValueError("el archivo no es una imagen válida (use PNG o JPG)") from None
+    if im.width > MAX_ANCHO_IMAGEN:
+        im = im.resize((MAX_ANCHO_IMAGEN, max(1, round(im.height * MAX_ANCHO_IMAGEN / im.width))), Image.LANCZOS)
+    salida = io.BytesIO()
+    if es_jpeg:
+        im.convert("RGB").save(salida, format="JPEG", quality=85)
+        formato = "jpeg"
+    else:
+        im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB").save(salida, format="PNG", optimize=True)
+        formato = "png"
+    return {"formato": formato, "datos": base64.b64encode(salida.getvalue()).decode("ascii")}
+
+
+def _bytes_imagen(entrada: dict | None) -> int:
+    if not entrada:
+        return 0
+    try:
+        return len(base64.b64decode(entrada["datos"], validate=True))
+    except (KeyError, TypeError, ValueError, binascii.Error):
+        return 0
+
+
+def _validar_imagen_guardada(e, nombre: str, con_titulo: bool = False) -> dict:
+    claves = {"formato", "datos"} | ({"titulo"} if con_titulo else set())
+    if not isinstance(e, dict) or set(e) != claves:
+        raise ValueError(f"{nombre} no tiene el formato esperado")
+    if e["formato"] not in ("png", "jpeg") or not isinstance(e["datos"], str):
+        raise ValueError(f"{nombre} no tiene el formato esperado")
+    if con_titulo and not isinstance(e["titulo"], str):
+        raise ValueError(f"{nombre} no tiene el formato esperado")
+    try:
+        base64.b64decode(e["datos"], validate=True)
+    except (ValueError, binascii.Error):
+        raise ValueError(f"{nombre} está dañada") from None
+    return dict(e)
+
+
+def _validar_revisiones(lista) -> list:
+    if not isinstance(lista, (list, tuple)):
+        raise ValueError("las revisiones deben ser una lista")
+    if len(lista) > MAX_REVISIONES:
+        raise ValueError(f"la tabla de revisiones admite como máximo {MAX_REVISIONES} filas")
+    out = []
+    for i, f in enumerate(lista, start=1):
+        if not isinstance(f, dict) or set(f) - set(CAMPOS_REVISION):
+            raise ValueError(f"la revisión {i} debe tener solo los campos {', '.join(CAMPOS_REVISION)}")
+        fila = {}
+        for k in CAMPOS_REVISION:
+            v = f.get(k, "")
+            if not isinstance(v, str):
+                raise ValueError(f"el campo {k} de la revisión {i} debe ser texto")
+            fila[k] = v
+        out.append(fila)
+    return out
+
+
+def _validar_memoria(m) -> dict:
+    """Valida y normaliza el diccionario `memoria` completo (archivos antiguos sin él reciben los valores por omisión)."""
+    if not isinstance(m, dict):
+        raise ValueError("la memoria debe ser un diccionario")
+    sobran = set(m) - set(_memoria_defecto())
+    if sobran:
+        raise ValueError(f"campo(s) de memoria desconocido(s): {', '.join(sorted(sobran))}")
+    r = {**_memoria_defecto(), **copy.deepcopy(m)}
+    if r["alcance"] is not None and not isinstance(r["alcance"], str):
+        raise ValueError("el alcance debe ser texto o None")
+    if not isinstance(r["observaciones"], str):
+        raise ValueError("las observaciones deben ser texto")
+    r["revisiones"] = _validar_revisiones(r["revisiones"])
+    if r["logo_cliente"] is not None:
+        r["logo_cliente"] = _validar_imagen_guardada(r["logo_cliente"], "el logo del cliente")
+    if not isinstance(r["adjuntos"], list):
+        raise ValueError("los adjuntos deben ser una lista")
+    r["adjuntos"] = [_validar_imagen_guardada(a, f"el adjunto {i}", True) for i, a in enumerate(r["adjuntos"], start=1)]
+    _revisar_total_imagenes(r)
+    return r
+
+
+def _revisar_total_imagenes(m: dict) -> None:
+    total = _bytes_imagen(m["logo_cliente"]) + sum(_bytes_imagen(a) for a in m["adjuntos"])
+    if total > MAX_BYTES_IMAGENES:
+        raise ValueError("el logo del cliente y los adjuntos pesan más de 8 MB en total; quite o reduzca imágenes")
 
 
 @dataclass
@@ -180,6 +290,7 @@ class Proyecto:
     sismo: dict = field(default_factory=_sismo_defecto)
     analisis: dict = field(default_factory=_analisis_defecto)
     unidades: str = "tonf"       # sistema de presentación ("tonf", "kN" o "kgf"); los valores guardados son siempre tonf, m
+    memoria: dict = field(default_factory=_memoria_defecto)   # textos, revisiones, logo del cliente y adjuntos de la memoria
 
     # ------------------------------------------------------------------ serialización
     def a_dict(self) -> dict:
@@ -211,7 +322,8 @@ class Proyecto:
             gamma_w=d.get("gamma_w", base.gamma_w),
             sismo=_validar_sismo(copy.deepcopy(d.get("sismo", {}))),
             analisis=_validar_analisis(copy.deepcopy(d.get("analisis", {}))),
-            unidades=_validar_unidades(d.get("unidades", base.unidades)))
+            unidades=_validar_unidades(d.get("unidades", base.unidades)),
+            memoria=_validar_memoria(d.get("memoria", {})))
 
     def guardar(self, ruta: str) -> None:
         with open(ruta, "w", encoding="utf-8") as f:
@@ -578,6 +690,60 @@ class Proyecto:
             valor = float(valor)
         self.sismo["datos"][clave] = valor
 
+    # ------------------------------------------------------------------ memoria
+    @_atomica
+    def poner_memoria_texto(self, clave: str, valor) -> None:
+        """Texto libre de la memoria: "alcance" (None = texto base del programa) u "observaciones"."""
+        if clave not in TEXTOS_MEMORIA:
+            raise ValueError(f"texto de memoria desconocido: {clave!r}")
+        if valor is None and clave == "alcance":
+            self.memoria["alcance"] = None
+            return
+        if not isinstance(valor, str):
+            raise ValueError("el texto debe ser una cadena")
+        self.memoria[clave] = valor
+
+    @_atomica
+    def poner_revisiones(self, lista) -> None:
+        self.memoria["revisiones"] = _validar_revisiones(lista)
+
+    @_atomica
+    def poner_logo_cliente(self, datos: bytes | None) -> None:
+        self.memoria["logo_cliente"] = None if datos is None else _preparar_imagen(datos)
+        _revisar_total_imagenes(self.memoria)
+
+    @_atomica
+    def agregar_adjunto(self, datos: bytes, titulo: str) -> None:
+        if not isinstance(titulo, str):
+            raise ValueError("el título del adjunto debe ser texto")
+        self.memoria["adjuntos"].append({**_preparar_imagen(datos), "titulo": titulo.strip()})
+        _revisar_total_imagenes(self.memoria)
+
+    def _adjunto(self, i: int) -> dict:
+        if not (isinstance(i, int) and not isinstance(i, bool) and 0 <= i < len(self.memoria["adjuntos"])):
+            raise ValueError(f"el adjunto {i} no existe")
+        return self.memoria["adjuntos"][i]
+
+    @_atomica
+    def poner_titulo_adjunto(self, i: int, titulo: str) -> None:
+        if not isinstance(titulo, str):
+            raise ValueError("el título del adjunto debe ser texto")
+        self._adjunto(i)["titulo"] = titulo
+
+    @_atomica
+    def mover_adjunto(self, i: int, paso: int) -> None:
+        """Sube (paso -1) o baja (paso +1) un adjunto; en los extremos no hace nada."""
+        self._adjunto(i)
+        j = i + paso
+        lista = self.memoria["adjuntos"]
+        if 0 <= j < len(lista):
+            lista[i], lista[j] = lista[j], lista[i]
+
+    @_atomica
+    def borrar_adjunto(self, i: int) -> None:
+        self._adjunto(i)
+        del self.memoria["adjuntos"][i]
+
     @_atomica
     def poner_unidades(self, u: str) -> None:
         """Sistema de unidades con que se muestran los datos y resultados (los valores guardados no cambian)."""
@@ -611,7 +777,8 @@ class Proyecto:
 
 def proyecto_ejemplo() -> Proyecto:
     p = Proyecto(
-        datos={**_datos_vacios(), "proyecto": "Talud de ejemplo"},
+        datos={**_datos_vacios(), "proyecto": "Talud de ejemplo", "calculista": "Nombre Apellido",
+               "titulo_calculista": "Ing. Civil", "revisor": "Nombre Apellido"},
         superficie=[[0.0, 10.0], [12.0, 10.0], [27.0, 0.0], [45.0, 0.0]],
         contactos=[[[0.0, 6.0], [45.0, -2.0]]],
         nivel_freatico=[[0.0, 4.0], [45.0, -1.0]],
