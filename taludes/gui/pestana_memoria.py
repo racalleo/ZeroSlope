@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QHBoxLayout, 
                                QVBoxLayout, QWidget)
 
 from .. import memoria
-from . import estilo
+from . import estilo, tema as _tema
 from .qtk import mensajes
 
 CAMPOS = (("codigo", "Código del proyecto"), ("numero_memoria", "Memoria Nº"), ("revision", "Revisión"),
@@ -140,18 +140,18 @@ class PestanaMemoria(QWidget):
         dl = QVBoxLayout(der)
         dl.setContentsMargins(8, 4, 8, 4)
         titulo = QLabel("Memoria de cálculo en PDF")
-        titulo.setStyleSheet("color:#111111; font-weight:600; font-size:12pt;")
+        titulo.setProperty("titulo", "true")
         dl.addWidget(titulo)
         self.etiqueta_estado = QLabel("")
         self.etiqueta_estado.setWordWrap(True)
         dl.addWidget(self.etiqueta_estado)
         g, gl = estilo.grupo("Contenido de la memoria")
-        html = "".join(f"<p style='margin:0 0 6px 0'><b>{t}</b><br><span style='color:#6b6b6b'>{d}</span></p>"
-                       for t, d in INDICE)
-        indice = QLabel(estilo.subindices(html))
-        indice.setTextFormat(Qt.TextFormat.RichText)
-        indice.setWordWrap(True)
-        gl.addWidget(indice, 0, 0)
+        self.indice = QLabel("")
+        self.indice.setTextFormat(Qt.TextFormat.RichText)
+        self.indice.setWordWrap(True)
+        gl.addWidget(self.indice, 0, 0)
+        self._pintar_indice()
+        _tema.suscribir(self._pintar_indice)
         dl.addWidget(g)
         dl.addWidget(estilo.nota("Junto al PDF queda la carpeta <nombre>_archivos con el archivo .tex y las figuras, "
                                  "por si desea editarlo."))
@@ -160,6 +160,12 @@ class PestanaMemoria(QWidget):
 
         documento.suscribir(self._refrescar)
         self._refrescar()
+
+    def _pintar_indice(self):
+        gris = _tema.actual().atenuado
+        html = "".join(f"<p style='margin:0 0 6px 0'><b>{t}</b><br><span style='color:{gris}'>{d}</span></p>"
+                       for t, d in INDICE)
+        self.indice.setText(estilo.subindices(html))
 
     # ------------------------------------------------------------------ datos
     def _editar_dato(self, clave: str, texto: str):
@@ -183,10 +189,7 @@ class PestanaMemoria(QWidget):
             self._estado(("" if hay else TEXTO_SIN_RESULTADO), "info")
 
     def _estado(self, texto: str, tipo: str = "info"):
-        estilos = {"ok": "background:#e9f7ef; color:#145a32; border:1px solid #b6e3c8;",
-                   "error": "background:#fdecea; color:#922b21; border:1px solid #e6a9a1;",
-                   "info": "background:#f4f4f4; color:#444444; border:1px solid #dddddd;"}
-        self.etiqueta_estado.setStyleSheet(estilos[tipo] + " border-radius:6px; padding:6px 8px;")
+        estilo.poner_caja(self.etiqueta_estado, {"ok": "cumple", "error": "nocumple", "info": "info"}[tipo])
         self.etiqueta_estado.setText(texto)
         self.etiqueta_estado.setVisible(bool(texto))
 

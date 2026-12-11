@@ -9,9 +9,9 @@ from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QHeaderView, QLabel, QPus
 
 from ..calculo import CONDICIONES, METODOS
 from ..formato import estado_color, estado_texto, fs_texto, kh_texto, margen_texto, num
-from . import estilo
+from . import estilo, tema
 from .lienzo_resultados import LienzoCirculoCritico, LienzoMapaFS
-from .qtk import COLOR_FILA, mensajes
+from .qtk import mensajes
 from .tablas import crear_tabla, poner_celda
 
 TEXTO_DESACTUALIZADO = "Resultados desactualizados: calcule de nuevo en la pestaña Análisis"
@@ -24,11 +24,11 @@ NOMBRE_CONDICION = dict(CONDICIONES)
 NOMBRE_METODO = dict(METODOS)
 
 
-def _caja(texto: str, fg: str, bg: str, borde: str) -> QLabel:
+def _caja(texto: str, tipo: str) -> QLabel:
     e = QLabel(texto)
     e.setWordWrap(True)
     e.setTextFormat(Qt.TextFormat.RichText)
-    e.setStyleSheet(f"background:{bg}; color:{fg}; border:1px solid {borde}; border-radius:6px; padding:6px 8px;")
+    estilo.poner_caja(e, tipo)
     return e
 
 
@@ -68,7 +68,7 @@ class PestanaResultados(QWidget):
         self.cartel.setAlignment(Qt.AlignmentFlag.AlignCenter)
         f = QFont("Segoe UI", 14)
         self.cartel.setFont(f)
-        self.cartel.setStyleSheet("color:#6b6b6b;")
+        self.cartel.setProperty("nota", "true")
         self.pila.addWidget(self.cartel)
 
         self.subpestanas = QTabWidget()
@@ -79,7 +79,12 @@ class PestanaResultados(QWidget):
         self._crear_mapa()
 
         documento.suscribir(self._refrescar)
+        tema.suscribir(self._al_tema)
         self._refrescar()
+
+    def _al_tema(self):
+        if self._ultimo is not None:
+            self._actualizar_vistas(self._ultimo)
 
     # ------------------------------------------------------------------ construcción de las subpestañas
     def _crear_resumen(self):
@@ -102,8 +107,8 @@ class PestanaResultados(QWidget):
         cab.setSectionResizeMode(7, QHeaderView.ResizeMode.Stretch)
         self.tabla_resumen.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
         lay.addWidget(self.tabla_resumen)
-        self.caja_borde = _caja("", *COLOR_FILA["nocumple"], "#e6a9a1")
-        self.caja_avisos = _caja("", *COLOR_FILA["aviso"], "#ecd9a8")
+        self.caja_borde = _caja("", "nocumple")
+        self.caja_avisos = _caja("", "aviso")
         self.caja_busqueda = estilo.nota("")
         lay.addWidget(self.caja_borde)
         lay.addWidget(self.caja_avisos)
@@ -207,6 +212,7 @@ class PestanaResultados(QWidget):
             f"k<sub>h</sub> (pseudo-estática) = <b>{kh_texto(r.pseudoestatico.kh)}</b>, "
             f"k<sub>v</sub> = {num(r.pseudoestatico.kv, 3)}.")
         t = self.tabla_resumen
+        t_ui = tema.actual()
         t.setRowCount(4)
         fila = 0
         for cond_clave, cond_nombre in CONDICIONES:
@@ -214,14 +220,14 @@ class PestanaResultados(QWidget):
             for met_clave, met_nombre in METODOS:
                 v = cond.verificacion(met_clave)
                 crit = cond.critico(met_clave)
-                fg, bg = estado_color(v.estado)
+                fg, bg = estado_color(v.estado, t_ui)
                 celdas = (cond_nombre, met_nombre, fs_texto(v.fs), num(v.minimo, 2), margen_texto(v.margen),
                           estado_texto(v.estado), kh_texto(cond.kh), self._texto_circulo(crit))
                 for col, texto in enumerate(celdas):
                     poner_celda(t, fila, col, texto, False)
                     it = t.item(fila, col)
                     it.setBackground(QBrush(QColor(bg)) if col == 5 else QBrush())
-                    it.setForeground(QBrush(QColor(fg if col == 5 else "#1d1d1f")))
+                    it.setForeground(QBrush(QColor(fg if col == 5 else t_ui.texto)))
                     al = Qt.AlignmentFlag.AlignLeft if col in (0, 1, 7) else Qt.AlignmentFlag.AlignCenter
                     it.setTextAlignment(al | Qt.AlignmentFlag.AlignVCenter)
                     f = it.font()
@@ -305,7 +311,7 @@ class PestanaResultados(QWidget):
         totales = ("Σ", suma(d.b for d in dovelas), "", suma(d.largo_base for d in dovelas), suma(d.W for d in dovelas),
                    suma(d.Q for d in dovelas), "", "", "", suma(f.actuante for f in res.filas),
                    suma(f.sismo for f in res.filas), suma(f.resistente for f in res.filas), "")
-        fg, bg = COLOR_FILA["total"]
+        fg, bg = tema.actual().info[:2]
         for col, texto in enumerate(totales):
             poner_celda(t, n, col, texto, False)
             it = t.item(n, col)

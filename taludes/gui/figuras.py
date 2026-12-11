@@ -18,6 +18,7 @@ from ..memoria import OpcionesMemoria
 from ..proyecto import Proyecto
 from .lienzo_resultados import LienzoCirculoCritico, LienzoMapaFS
 from .lienzo_talud import LienzoModelo
+from .tema import CLARO
 
 ANCHO, ALTO = 1100, 600          # tamaño lógico del lienzo (px)
 ESCALA = 2.0                     # el PNG sale de ANCHO * ESCALA x ALTO * ESCALA
@@ -26,6 +27,7 @@ NOMBRE_METODO = dict(METODOS)
 
 
 def _preparar(lienzo):
+    lienzo.tema_fijo = CLARO                    # la memoria es papel: siempre tema claro
     lienzo.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
     lienzo.setFixedSize(ANCHO, ALTO)
     lienzo.show()

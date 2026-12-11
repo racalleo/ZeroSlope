@@ -9,14 +9,10 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout,
                                QWidget)
 
-from . import estilo, herramientas as h
+from . import estilo, herramientas as h, tema as _tema
 from .qtk import Evento, Lienzo, mensajes
 from .vista import Vista, ajustar_a_grilla
 
-AZUL_AGUA = "#1f6fb2"          # solo en este dibujo técnico: la interfaz no usa azul
-COLOR_CARGA = "#b03a2e"
-COLOR_BLOQUE = "#b9632a"
-GRIS_LINEA = "#4d4d4d"
 TOL_VERTICE = 8.0
 TOL_LINEA = 6.0
 PASOS_BONITOS = (0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 5000)
@@ -33,7 +29,7 @@ class LienzoModelo(Lienzo):
     central. No edita nada: lo hereda `LienzoTalud`."""
 
     def __init__(self, documento, mensaje=None):
-        super().__init__(fondo="#ffffff")
+        super().__init__()
         self.documento = documento
         self.mensaje = mensaje or (lambda texto: None)
         self.vista = Vista(600, 400)
@@ -53,6 +49,11 @@ class LienzoModelo(Lienzo):
         self.bind("<B2-Motion>", self._pan_mover)
         self.bind("<ButtonRelease-2>", self._pan_fin)
         documento.suscribir(self._al_cambiar)
+        _tema.suscribir(self._al_tema)
+
+    def _al_tema(self):
+        if self.tema_fijo is None:
+            self.redibujar()
 
     # ------------------------------------------------------------------ vista
     def _al_redimensionar(self, _ev=None):
@@ -136,7 +137,18 @@ class LienzoModelo(Lienzo):
     def _a_px(self, x: float, y: float) -> tuple[float, float]:
         return self.vista.a_pantalla(x, y)
 
-    def redibujar(self):
+    def exportar_png(self, ruta: str, escala: float = 2.5, marca_agua: bool = False) -> str:
+        """PNG del dibujo siempre con el tema claro (papel), sea cual sea el de la pantalla."""
+        previo = self.tema_fijo
+        self.tema_fijo = _tema.CLARO
+        try:
+            self.redibujar(forzar=True)
+            return super().exportar_png(ruta, escala, marca_agua)
+        finally:
+            self.tema_fijo = previo
+            self.redibujar(forzar=True)
+
+    def redibujar(self, forzar: bool = False):
         self.delete("all")
         p = self.documento.proyecto
         for parte in (self._dibujar_grilla, self._dibujar_estratos, self._dibujar_lineas, self._dibujar_agua,
@@ -155,6 +167,7 @@ class LienzoModelo(Lienzo):
 
     def _dibujar_grilla(self, _p):
         v = self.vista
+        t = self.tema
         paso = self._paso_visible()
         x_a, y_b = v.a_mundo(0, v.alto)
         x_b, y_a = v.a_mundo(v.ancho, 0)
@@ -163,17 +176,17 @@ class LienzoModelo(Lienzo):
         for n in range(n0, n1 + 1):
             px, _ = self._a_px(n * paso, 0)
             eje = n == 0
-            self.create_line(px, 0, px, v.alto, fill="#b5b5b5" if eje else "#eeeeee", width=1)
+            self.create_line(px, 0, px, v.alto, fill=t.cuadricula_eje if eje else t.cuadricula, width=1)
             if n % cada == 0:
-                self.create_text(px, v.alto - 3, text=_num(n * paso), anchor="s", fill="#777777", font=FUENTE)
+                self.create_text(px, v.alto - 3, text=_num(n * paso), anchor="s", fill=t.rotulo_eje, font=FUENTE)
         n0, n1 = math.ceil(y_b / paso), math.floor(y_a / paso)
         cada_y = max(1, math.ceil(40 / (paso * v.escala)))
         for n in range(n0, n1 + 1):
             _, py = self._a_px(0, n * paso)
             eje = n == 0
-            self.create_line(0, py, v.ancho, py, fill="#b5b5b5" if eje else "#eeeeee", width=1)
+            self.create_line(0, py, v.ancho, py, fill=t.cuadricula_eje if eje else t.cuadricula, width=1)
             if n % cada_y == 0:
-                self.create_text(4, py - 2, text=_num(n * paso), anchor="sw", fill="#777777", font=FUENTE)
+                self.create_text(4, py - 2, text=_num(n * paso), anchor="sw", fill=t.rotulo_eje, font=FUENTE)
 
     def _color_estrato(self, p, e: int) -> str:
         try:
@@ -194,7 +207,7 @@ class LienzoModelo(Lienzo):
                 x = techo[k][0]
                 px, py = self._a_px(x, (techo[k][1] + base[k][1]) / 2)
                 nombre = p.materiales[p.asignacion[e]].nombre
-                self.create_text(px, py, text=f"Estrato {e + 1} - {nombre}", fill="#3a3a3a", font=("Segoe UI", 8, "bold"),
+                self.create_text(px, py, text=f"Estrato {e + 1} - {nombre}", fill=self.tema.texto_dibujo, font=("Segoe UI", 8, "bold"),
                                  anchor="center" if 120 < px < self.vista.ancho - 120 else
                                  ("w" if px <= 120 else "e"))
         if self.estrato_sel is not None:
@@ -212,27 +225,27 @@ class LienzoModelo(Lienzo):
         recortes = [h.contacto_recortado(p, k) for k in range(len(p.contactos))]
         if self.sel_ref is not None and self.sel_ref[0] == "contacto" and self.sel_ref[1] < len(recortes):
             if len(recortes[self.sel_ref[1]]) >= 2:
-                self.create_line(*self._pts(recortes[self.sel_ref[1]]), fill="#b9ffd9", width=9)
+                self.create_line(*self._pts(recortes[self.sel_ref[1]]), fill=self.tema.halo, width=9)
         if self.sel_ref == ("superficie",):
-            self.create_line(*self._pts(p.superficie), fill="#b9ffd9", width=9)
+            self.create_line(*self._pts(p.superficie), fill=self.tema.halo, width=9)
         for pts in recortes:
             if len(pts) >= 2:
-                self.create_line(*self._pts(pts), fill=GRIS_LINEA, width=1.6)
-        self.create_line(*self._pts(p.superficie), fill="black", width=3)
+                self.create_line(*self._pts(pts), fill=self.tema.linea_contacto, width=1.6)
+        self.create_line(*self._pts(p.superficie), fill=self.tema.trazo, width=3)
 
     def _dibujar_agua(self, p):
         if p.nivel_freatico is None:
             return
         if self.sel_ref == ("freatico",):
-            self.create_line(*self._pts(p.nivel_freatico), fill="#b9ffd9", width=9)
-        self.create_line(*self._pts(p.nivel_freatico), fill=AZUL_AGUA, width=2, dash=(7, 4))
+            self.create_line(*self._pts(p.nivel_freatico), fill=self.tema.halo, width=9)
+        self.create_line(*self._pts(p.nivel_freatico), fill=self.tema.agua, width=2, dash=(7, 4))
         from ..motor.geometria import Polilinea
         lin = Polilinea(tuple(map(tuple, p.nivel_freatico)))
         x = lin.x_min + 0.08 * (lin.x_max - lin.x_min)
         px, py = self._a_px(x, lin.y_en(x))
-        self.create_polygon(px - 7, py - 17, px + 7, py - 17, px, py - 5, fill=AZUL_AGUA, outline="")
+        self.create_polygon(px - 7, py - 17, px + 7, py - 17, px, py - 5, fill=self.tema.agua, outline="")
         for dy, ancho in ((-2, 12), (2, 7)):
-            self.create_line(px - ancho / 2, py + dy, px + ancho / 2, py + dy, fill=AZUL_AGUA, width=1.6)
+            self.create_line(px - ancho / 2, py + dy, px + ancho / 2, py + dy, fill=self.tema.agua, width=1.6)
 
     def _dibujar_cargas(self, p):
         from ..motor.geometria import Polilinea
@@ -241,17 +254,17 @@ class LienzoModelo(Lienzo):
             px, py = self._a_px(c["x"], sup.y_en(c["x"]))
             sel = self.sel_carga == ("puntual", i)
             if sel:
-                self.create_line(px, py - h.ALTO_FLECHA, px, py, fill="#b9ffd9", width=9)
-            self.create_line(px, py - h.ALTO_FLECHA, px, py - 1, fill=COLOR_CARGA, width=2.4, arrow="last")
+                self.create_line(px, py - h.ALTO_FLECHA, px, py, fill=self.tema.halo, width=9)
+            self.create_line(px, py - h.ALTO_FLECHA, px, py - 1, fill=self.tema.carga, width=2.4, arrow="last")
             extra = f" x {_num(c.get('factor', 1.0))}" if c.get("factor", 1.0) != 1.0 else ""
             self.create_text(px, py - h.ALTO_FLECHA - 3, text=f"P = {_num(c['P'])} tonf/m{extra}", anchor="s",
-                             fill=COLOR_CARGA, font=("Segoe UI", 8, "bold"))
+                             fill=self.tema.carga, font=("Segoe UI", 8, "bold"))
         for i, c in enumerate(p.cargas_distribuidas):
             xs = [c["x_ini"]] + [x for x, _ in p.superficie if c["x_ini"] < x < c["x_fin"]] + [c["x_fin"]]
             base = [self._a_px(x, sup.y_en(x)) for x in xs]
             arriba = [(x, y - h.ALTO_BLOQUE) for x, y in base]
             poly = [q for pt in base + list(reversed(arriba)) for q in pt]
-            self.create_polygon(*poly, fill="#f6d5c0", outline=COLOR_BLOQUE, width=1.5)
+            self.create_polygon(*poly, fill=self.tema.bloque_relleno, outline=self.tema.bloque, width=1.5)
             if self.sel_carga == ("distribuida", i):
                 self.create_line(*poly, *poly[:2], fill=estilo.VERDE_OSC, width=3)
             x0, x1 = base[0][0], base[-1][0]
@@ -260,10 +273,10 @@ class LienzoModelo(Lienzo):
                 px = x0 + (x1 - x0) * k / n
                 xm, _ = self.vista.a_mundo(px, 0)
                 _, py = self._a_px(xm, sup.y_en(min(max(xm, c["x_ini"]), c["x_fin"])))
-                self.create_line(px, py - h.ALTO_BLOQUE, px, py - 1, fill=COLOR_BLOQUE, width=1.4, arrow="last")
+                self.create_line(px, py - h.ALTO_BLOQUE, px, py - 1, fill=self.tema.bloque, width=1.4, arrow="last")
             extra = f" x {_num(c.get('factor', 1.0))}" if c.get("factor", 1.0) != 1.0 else ""
             self.create_text((x0 + x1) / 2, min(y for _, y in arriba) - 3, text=f"q = {_num(c['q'])} tonf/m²{extra}",
-                             anchor="s", fill=COLOR_BLOQUE, font=("Segoe UI", 8, "bold"))
+                             anchor="s", fill=self.tema.bloque, font=("Segoe UI", 8, "bold"))
 
     def _dibujar_vertices(self, p):
         if not self.vertices_visibles:
@@ -273,8 +286,8 @@ class LienzoModelo(Lienzo):
                 px, py = self._a_px(x, y)
                 sel = ref == self.sel_ref and i == self.sel_punto
                 r = 5.5 if sel else 3.5
-                self.create_rectangle(px - r, py - r, px + r, py + r, fill=estilo.VERDE if sel else "white",
-                                      outline=estilo.VERDE_OSC if sel else "#222222", width=1.6 if sel else 1.2)
+                self.create_rectangle(px - r, py - r, px + r, py + r, fill=estilo.VERDE if sel else self.tema.vertice,
+                                      outline=estilo.VERDE_OSC if sel else self.tema.trazo, width=1.6 if sel else 1.2)
 
     def _dibujar_extra(self, _p):
         """Gancho para lo que dibuja una subclase (línea en trazado, etc.)."""
@@ -286,8 +299,9 @@ class LienzoModelo(Lienzo):
         texto = "\n".join(textwrap.wrap("Modelo no válido: " + msgs[0], 78)[:3])
         item = {"c": [12, 12], "text": texto, "font": FUENTE, "anchor": "nw"}
         caja = self._caja_texto(item)
-        self.create_rectangle(8, 8, 8 + caja.width() + 14, 8 + caja.height() + 8, fill="#fdecea", outline="#e6a9a1")
-        self.create_text(15, 12, text=texto, anchor="nw", fill="#922b21", font=FUENTE)
+        self.create_rectangle(8, 8, 8 + caja.width() + 14, 8 + caja.height() + 8, fill=self.tema.nocumple[1],
+                              outline=self.tema.nocumple[2])
+        self.create_text(15, 12, text=texto, anchor="nw", fill=self.tema.nocumple[0], font=FUENTE)
 
 
 class LienzoTalud(LienzoModelo):
@@ -562,7 +576,8 @@ class LienzoTalud(LienzoModelo):
     def _dibujar_extra(self, _p):
         if self.trazado.puntos:
             pts = list(self.trazado.puntos)
-            color = {"superficie": "black", "contacto": GRIS_LINEA, "freatico": AZUL_AGUA}.get(self.herramienta, "black")
+            t = self.tema
+            color = {"superficie": t.trazo, "contacto": t.linea_contacto, "freatico": t.agua}.get(self.herramienta, t.trazo)
             if self._cursor is not None:
                 pts = pts + [self._cursor]
             if len(pts) >= 2:
@@ -573,10 +588,10 @@ class LienzoTalud(LienzoModelo):
                                       width=1.5)
         elif self._x_ini_carga is not None:
             px, _ = self._a_px(self._x_ini_carga, 0)
-            self.create_line(px, 0, px, self.vista.alto, fill=COLOR_BLOQUE, width=1.5, dash=(5, 4))
+            self.create_line(px, 0, px, self.vista.alto, fill=self.tema.bloque, width=1.5, dash=(5, 4))
             if self._cursor is not None:
                 qx, _ = self._a_px(self._cursor[0], 0)
-                self.create_line(qx, 0, qx, self.vista.alto, fill=COLOR_BLOQUE, width=1.5, dash=(5, 4))
+                self.create_line(qx, 0, qx, self.vista.alto, fill=self.tema.bloque, width=1.5, dash=(5, 4))
 
 
 class EditorTalud(QWidget):

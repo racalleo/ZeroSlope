@@ -6,13 +6,13 @@ import os
 import sys
 
 from PySide6.QtCore import QTimer, Qt
-from PySide6.QtGui import QAction, QFont, QKeySequence
+from PySide6.QtGui import QAction, QActionGroup, QFont, QKeySequence
 from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget, QWidget
 
-from .. import ayuda as _ayuda, version
+from .. import ayuda as _ayuda, configuracion, version
 from ..documento import Documento
 from ..proyecto import proyecto_ejemplo
-from . import estilo, marca
+from . import estilo, marca, tema
 from .qtk import mensajes
 
 FILTRO = f"Talud (*{version.EXTENSION})"
@@ -110,6 +110,20 @@ class App(QMainWindow):
         self.accion_deshacer = self._accion(editar, "Deshacer", self.deshacer, "Ctrl+Z")
         self.accion_rehacer = self._accion(editar, "Rehacer", self.rehacer, "Ctrl+Y")
 
+        ver = mb.addMenu("&Ver")
+        menu_tema = ver.addMenu("Tema")
+        grupo_tema = QActionGroup(self)
+        grupo_tema.setExclusive(True)
+        self.acciones_tema = {}
+        for nombre, texto in (("claro", "Claro"), ("oscuro", "Oscuro")):
+            a = QAction(texto, self)
+            a.setCheckable(True)
+            a.setChecked(tema.actual().nombre == nombre)
+            a.triggered.connect(lambda _c=False, n=nombre: self.poner_tema(n))
+            grupo_tema.addAction(a)
+            menu_tema.addAction(a)
+            self.acciones_tema[nombre] = a
+
         ayuda = mb.addMenu("A&yuda")
         # Se puede sustituir (en las pruebas) para no abrir el visor de PDF
         self._abrir_archivo = lambda ruta: os.startfile(ruta)
@@ -118,6 +132,13 @@ class App(QMainWindow):
             self.acciones_ayuda.append(self._accion(ayuda, titulo, lambda n=nombre: self.abrir_ayuda(n)))
         ayuda.addSeparator()
         self._accion(ayuda, f"Acerca de {marca.PRODUCTO}...", lambda: marca.AcercaDe(self).exec())
+
+    def poner_tema(self, nombre: str):
+        """Cambia el tema de color en vivo (ventana, diálogos y lienzos) y lo recuerda para la próxima vez."""
+        t = tema.poner(nombre)
+        self.acciones_tema[t.nombre].setChecked(True)
+        estilo.aplicar_tema(QApplication.instance(), t)
+        configuracion.actualizar(tema=t.nombre)
 
     def abrir_ayuda(self, nombre: str):
         """Abre un PDF de la carpeta de ayuda; si falta, avisa en español."""
@@ -223,15 +244,10 @@ def crear_aplicacion() -> QApplication:
     app.setApplicationName(marca.PROGRAMA)
     app.setOrganizationName(marca.EMPRESA)
     app.setWindowIcon(marca.icono())
-    # Tema claro siempre, aunque Windows esté en modo oscuro
-    try:
-        app.styleHints().setColorScheme(Qt.ColorScheme.Light)
-    except AttributeError:
-        pass
+    # El tema es el elegido por el usuario (claro por omisión), aunque Windows esté en modo oscuro
     app.setStyle("Fusion")
-    app.setPalette(estilo.paleta_clara())
     app.setFont(QFont("Segoe UI", 9))
-    app.setStyleSheet(estilo.QSS)
+    estilo.aplicar_tema(app, tema.poner(configuracion.cargar()["tema"]))
     return app
 
 

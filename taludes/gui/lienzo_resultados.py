@@ -9,8 +9,6 @@ from . import estilo
 from .lienzo_analisis import LienzoPerezoso
 from .lienzo_talud import FUENTE
 
-COLOR_ARCO = "#b03a2e"
-COLOR_MASA = "#e6a79f"
 # Escala del mapa: del FS más bajo (rojo) al más alto del rango (verde); más oscura que el verde de marca para que
 # se vea sobre fondo blanco
 ESCALA = ((0.0, (192, 57, 43)), (0.5, (230, 176, 0)), (1.0, (39, 150, 80)))
@@ -57,7 +55,8 @@ class LienzoCirculoCritico(LienzoPerezoso):
 
     def _dibujar_extra(self, p):
         a = self.analisis
-        fg, bg = estado_color(self.estado)
+        t = self.tema
+        fg, bg = estado_color(self.estado, self.tema)
         if self.leyenda_texto:
             self.leyenda(self.leyenda_texto, fg, bg)
         if a is None:
@@ -66,7 +65,7 @@ class LienzoCirculoCritico(LienzoPerezoso):
         cx, cy = self._a_px(c.xc, c.yc)
         r = c.R * self.vista.escala
         if not d.valida:
-            self.create_oval(cx - r, cy - r, cx + r, cy + r, outline=COLOR_ARCO, width=1.2)
+            self.create_oval(cx - r, cy - r, cx + r, cy + r, outline=t.arco, width=1.2)
             return
         sup = self.documento.proyecto
         from ..motor.geometria import Polilinea
@@ -76,16 +75,16 @@ class LienzoCirculoCritico(LienzoPerezoso):
         n = 80
         arco_x = [xe + (xs - xe) * i / n for i in range(n + 1)]
         masa = [self._a_px(x, s.y_en(x)) for x in arriba] + [self._a_px(x, _y_arco(c, x)) for x in reversed(arco_x)]
-        self.create_polygon(*[v for q in masa for v in q], fill=COLOR_MASA, stipple="gray50", outline="")
-        self.create_oval(cx - r, cy - r, cx + r, cy + r, outline="#e3c2be", width=1)
+        self.create_polygon(*[v for q in masa for v in q], fill=t.masa, stipple="gray50", outline="")
+        self.create_oval(cx - r, cy - r, cx + r, cy + r, outline=t.circulo_tenue, width=1)
         for xb in d.bordes:
             x_a, y_a = self._a_px(xb, s.y_en(xb))
             x_b, y_b = self._a_px(xb, _y_arco(c, xb))
-            self.create_line(x_a, y_a, x_b, y_b, fill="#000000", width=0.9, dash=(4, 3))
-        self.create_line(*[v for x in arco_x for v in self._a_px(x, _y_arco(c, x))], fill=COLOR_ARCO, width=2.6)
-        self.create_line(cx, cy, *self._a_px(xs, _y_arco(c, xs)), fill=COLOR_ARCO, width=1, dash=(5, 4))
+            self.create_line(x_a, y_a, x_b, y_b, fill=t.trazo, width=0.9, dash=(4, 3))
+        self.create_line(*[v for x in arco_x for v in self._a_px(x, _y_arco(c, x))], fill=t.arco, width=2.6)
+        self.create_line(cx, cy, *self._a_px(xs, _y_arco(c, xs)), fill=t.arco, width=1, dash=(5, 4))
         self.create_oval(cx - 4, cy - 4, cx + 4, cy + 4, fill=estilo.VERDE, outline=estilo.VERDE_OSC, width=1.4)
-        self.create_text(cx + 8, cy - 4, text=f"({num(c.xc, 2)}; {num(c.yc, 2)})", anchor="sw", fill=COLOR_ARCO,
+        self.create_text(cx + 8, cy - 4, text=f"({num(c.xc, 2)}; {num(c.yc, 2)})", anchor="sw", fill=t.arco,
                          font=("Segoe UI", 8))
 
 
@@ -129,7 +128,7 @@ class LienzoMapaFS(LienzoPerezoso):
     def _dibujar_extra(self, _p):
         rango = self.rango()
         if self.titulo:
-            self.leyenda(self.titulo, "#333333", "#eeeeee")
+            self.leyenda(self.titulo, self.tema.info[0], self.tema.info[1])
         if rango is None:
             return
         lo, hi = rango
@@ -143,17 +142,17 @@ class LienzoMapaFS(LienzoPerezoso):
             fs = self._fs(m)
             px, py = self._a_px(m.xc, m.yc)
             if fs is None:
-                self.create_line(px - radio, py - radio, px + radio, py + radio, fill="#9b9b9b", width=1)
-                self.create_line(px - radio, py + radio, px + radio, py - radio, fill="#9b9b9b", width=1)
+                self.create_line(px - radio, py - radio, px + radio, py + radio, fill=self.tema.mapa_nulo, width=1)
+                self.create_line(px - radio, py + radio, px + radio, py - radio, fill=self.tema.mapa_nulo, width=1)
                 continue
             self.create_oval(px - radio, py - radio, px + radio, py + radio, fill=color_escala((fs - lo) / (hi - lo)),
-                             outline="#ffffff", width=0.8)
+                             outline=self.tema.tarjeta, width=0.8)
             if minimo is None or fs < minimo[0]:
                 minimo = (fs, px, py)
         if minimo is not None:
             fs, px, py = minimo
-            self.create_oval(px - radio - 4, py - radio - 4, px + radio + 4, py + radio + 4, outline="#000000", width=2)
-            self.leyenda(f"FS mínimo = {fs_texto(fs)}", "#000000", "#ffffff", px + radio + 9, py - 13)
+            self.create_oval(px - radio - 4, py - radio - 4, px + radio + 4, py + radio + 4, outline=self.tema.trazo, width=2)
+            self.leyenda(f"FS mínimo = {fs_texto(fs)}", self.tema.texto, self.tema.tarjeta_dibujo, px + radio + 9, py - 13)
         self._leyenda_escala(lo, hi)
 
     def _leyenda_escala(self, lo: float, hi: float):
@@ -165,11 +164,11 @@ class LienzoMapaFS(LienzoPerezoso):
             t = 1 - (i + 0.5) / n
             self.create_rectangle(x, y0 + alto * i / n, x + ancho, y0 + alto * (i + 1) / n + 1, fill=color_escala(t),
                                   outline="")
-        self.create_rectangle(x, y0, x + ancho, y0 + alto, outline="#555555", width=1)
+        self.create_rectangle(x, y0, x + ancho, y0 + alto, outline=self.tema.rotulo_eje, width=1)
         self.create_text(x + ancho + 5, y0, text=(f"{num(hi, 2)} o más" if self._hay_mas(hi) else num(hi, 2)),
-                         anchor="w", fill="#333333", font=FUENTE)
-        self.create_text(x + ancho + 5, y0 + alto, text=num(lo, 2), anchor="w", fill="#333333", font=FUENTE)
-        self.create_text(x + ancho / 2, y0 - 6, text="FS", anchor="s", fill="#333333", font=("Segoe UI", 8, "bold"))
+                         anchor="w", fill=self.tema.texto_dibujo, font=FUENTE)
+        self.create_text(x + ancho + 5, y0 + alto, text=num(lo, 2), anchor="w", fill=self.tema.texto_dibujo, font=FUENTE)
+        self.create_text(x + ancho / 2, y0 - 6, text="FS", anchor="s", fill=self.tema.texto_dibujo, font=("Segoe UI", 8, "bold"))
 
     def _hay_mas(self, hi: float) -> bool:
         return any(self._fs(m) is not None and self._fs(m) > hi + 1e-9 for m in self.mapa)

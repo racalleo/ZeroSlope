@@ -57,10 +57,15 @@ def margen_texto(margen: float | None) -> str:
     return f"{margen * 100:+.1f} %"
 
 
-def estado_color(estado: str) -> tuple[str, str]:
+def estado_color(estado: str, tema=None) -> tuple[str, str]:
     """(texto de color, color de fondo) del estado de una verificación, como `qtk.COLOR_FILA`:
-    cumple verde, no cumple e inestable rojo, sin resultado gris."""
-    return _COLORES[_ESTADOS[estado][1]]
+    cumple verde, no cumple e inestable rojo, sin resultado gris. Con `tema` (de `gui.tema`) usa sus colores;
+    sin él, los del tema claro (papel)."""
+    clave = _ESTADOS[estado][1]
+    if tema is None:
+        return _COLORES[clave]
+    fg, bg, _borde = {"cumple": tema.cumple, "nocumple": tema.nocumple, "total": tema.info}[clave]
+    return fg, bg
 
 
 def estado_texto(estado: str) -> str:

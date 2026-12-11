@@ -7,7 +7,7 @@ from PySide6.QtGui import QBrush, QColor, QFont, QTextDocument
 from PySide6.QtWidgets import (QAbstractItemView, QHeaderView, QStyle, QStyleOptionHeader, QTableWidget,
                                QTableWidgetItem)
 
-GRIS = QBrush(QColor("#ececec"))
+from . import tema
 
 
 def leer_numero(texto: str) -> float:
@@ -26,8 +26,6 @@ class EncabezadoHtml(QHeaderView):
 
     Mantiene el estilo de `estilo.QSS` (fondo, bordes, negrita y color); los textos sin HTML se pintan como siempre.
     """
-
-    COLOR = "#2b2b2b"
 
     def __init__(self, padre=None):
         super().__init__(Qt.Orientation.Horizontal, padre)
@@ -48,7 +46,7 @@ class EncabezadoHtml(QHeaderView):
         fuente.setWeight(QFont.Weight.DemiBold)
         doc.setDefaultFont(fuente)
         doc.setDocumentMargin(0)
-        doc.setHtml(f'<span style="color:{self.COLOR}">{texto}</span>')
+        doc.setHtml(f'<span style="color:{tema.actual().texto}">{texto}</span>')
         ancho = doc.idealWidth()
         painter.translate(QPointF(rect.x() + max((rect.width() - ancho) / 2, 3),
                                   rect.y() + (rect.height() - doc.size().height()) / 2))
@@ -86,7 +84,7 @@ def poner_celda(t: QTableWidget, i: int, j: int, texto: str, editable: bool) -> 
         it.setBackground(QBrush())
     else:
         it.setFlags(it.flags() & ~Qt.ItemFlag.ItemIsEditable)
-        it.setBackground(GRIS)
+        it.setBackground(QBrush(QColor(tema.actual().celda_fija)))
 
 
 def fmt(v: float) -> str:

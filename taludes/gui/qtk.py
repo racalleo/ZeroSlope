@@ -22,6 +22,8 @@ from PySide6.QtGui import QBrush, QColor, QFont, QFontMetricsF, QPainter, QPaint
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QHeaderView, QLabel, QLineEdit, QMessageBox,
                                QPushButton, QTextBrowser, QTreeWidget, QTreeWidgetItem, QWidget)
 
+from . import tema as _tema
+
 COLOR_FILA = {"cumple": ("#145a32", "#e9f7ef"), "nocumple": ("#922b21", "#fdecea"), "aviso": ("#7e5109", "#fef5e7"),
               "total": ("#333333", "#eeeeee"), "sel": ("#000000", "#fff3c4")}
 
@@ -79,16 +81,22 @@ class Evento:
 class Lienzo(QWidget):
     """Lienzo con la interfaz de tk.Canvas que usa el programa (subconjunto)."""
 
-    def __init__(self, padre=None, fondo: str = "white"):
+    def __init__(self, padre=None, fondo: str | None = None):
         super().__init__(padre)
         self._items: list[dict] = []
         self._sig = 0
-        self._fondo = QColor(fondo)
+        self._fondo = QColor(fondo) if fondo else None     # None: el fondo lo da el tema
+        self.tema_fijo = None                              # Tema que se usa siempre (figuras en papel); None: el activo
         self._eventos: dict[str, list[Callable]] = {}
         self.marca_agua = True
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)     # recibe teclas (<Key>) tras un clic
         self.setMinimumSize(80, 60)
+
+    @property
+    def tema(self):
+        """Tema con el que se dibuja: el fijo (figuras de la memoria, siempre claro) o el activo de la pantalla."""
+        return self.tema_fijo or _tema.actual()
 
     # ---------------------------------------------------------------- tamaño y eventos
     def winfo_width(self) -> int:
@@ -213,7 +221,7 @@ class Lienzo(QWidget):
     def _pintar_todo(self, p: QPainter, marca_agua: bool = True):
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
-        p.fillRect(QRectF(0, 0, self.width(), self.height()), self._fondo)
+        p.fillRect(QRectF(0, 0, self.width(), self.height()), self._fondo or QColor(self.tema.lienzo))
         if marca_agua:
             self._pintar_marca_agua(p)
         for it in self._items:

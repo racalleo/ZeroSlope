@@ -11,8 +11,6 @@ from .lienzo_talud import LienzoModelo
 from .vista import ajustar_a_grilla
 
 TOL_ASA = 9.0
-COLOR_TANGENCIA = "#7a7a7a"
-COLOR_CIRCULO = "#b03a2e"
 
 
 class LienzoPerezoso(LienzoModelo):
@@ -25,10 +23,6 @@ class LienzoPerezoso(LienzoModelo):
             return
         self._sucio = False
         super().redibujar()
-
-    def exportar_png(self, ruta: str, escala: float = 2.5, marca_agua: bool = False) -> str:
-        self.redibujar(forzar=True)
-        return super().exportar_png(ruta, escala, marca_agua)
 
     def showEvent(self, e):  # noqa: N802
         super().showEvent(e)
@@ -105,8 +99,8 @@ class LienzoAnalisis(LienzoPerezoso):
         ancho = self.vista.ancho
         for y, texto in ((t.y_min, "tangencia más profunda"), (t.y_max, "tangencia más alta")):
             _, py = self._a_px(0, y)
-            self.create_line(0, py, ancho, py, fill=COLOR_TANGENCIA, width=1, dash=(6, 4))
-            self.create_text(ancho - 4, py - 2, text=f"{texto}: y = {_n(y)}", anchor="se", fill=COLOR_TANGENCIA,
+            self.create_line(0, py, ancho, py, fill=self.tema.tangencia, width=1, dash=(6, 4))
+            self.create_text(ancho - 4, py - 2, text=f"{texto}: y = {_n(y)}", anchor="se", fill=self.tema.tangencia,
                              font=("Segoe UI", 8))
         x0, y0 = self._a_px(g.x_min, g.y_min)
         x1, y1 = self._a_px(g.x_max, g.y_max)
@@ -114,13 +108,13 @@ class LienzoAnalisis(LienzoPerezoso):
         if g.nx * g.ny <= 2500:
             for xc, yc in g.centros():
                 px, py = self._a_px(xc, yc)
-                self.create_oval(px - 2, py - 2, px + 2, py + 2, fill="#1d1d1f", outline="")
+                self.create_oval(px - 2, py - 2, px + 2, py + 2, fill=self.tema.texto_dibujo, outline="")
         for x, y in ((g.x_min, g.y_min), (g.x_min, g.y_max), (g.x_max, g.y_min), (g.x_max, g.y_max)):
             px, py = self._a_px(x, y)
             self.create_rectangle(px - 5, py - 5, px + 5, py + 5, fill=estilo.VERDE, outline=estilo.VERDE_OSC,
                                   width=1.4)
         self.create_text((x0 + x1) / 2, min(y0, y1) - 6, text=f"Grilla de centros {g.nx} x {g.ny}", anchor="s",
-                         fill="#1d1d1f", font=("Segoe UI", 8, "bold"))
+                         fill=self.tema.texto_dibujo, font=("Segoe UI", 8, "bold"))
 
     def _dibujar_circulo(self, p):
         c = p.analisis["circulo"]
@@ -128,14 +122,14 @@ class LienzoAnalisis(LienzoPerezoso):
             return
         cx, cy = self._a_px(c["xc"], c["yc"])
         r = c["R"] * self.vista.escala
-        self.create_oval(cx - r, cy - r, cx + r, cy + r, outline=COLOR_CIRCULO, width=1.8)
-        self.create_line(cx, cy, cx + r, cy, fill=COLOR_CIRCULO, width=1, dash=(4, 3))
+        self.create_oval(cx - r, cy - r, cx + r, cy + r, outline=self.tema.arco, width=1.8)
+        self.create_line(cx, cy, cx + r, cy, fill=self.tema.arco, width=1, dash=(4, 3))
         self.create_oval(cx - 6, cy - 6, cx + 6, cy + 6, fill=estilo.VERDE, outline=estilo.VERDE_OSC, width=1.6)
         self.create_rectangle(cx + r - 5, cy - 5, cx + r + 5, cy + 5, fill=estilo.VERDE, outline=estilo.VERDE_OSC,
                               width=1.4)
-        self.create_text(cx + r / 2, cy - 4, text=f"R = {_n(c['R'])} m", anchor="s", fill=COLOR_CIRCULO,
+        self.create_text(cx + r / 2, cy - 4, text=f"R = {_n(c['R'])} m", anchor="s", fill=self.tema.arco,
                          font=("Segoe UI", 8, "bold"))
-        self.create_text(cx + 9, cy + 9, text=f"({_n(c['xc'])}; {_n(c['yc'])})", anchor="nw", fill=COLOR_CIRCULO,
+        self.create_text(cx + 9, cy + 9, text=f"({_n(c['xc'])}; {_n(c['yc'])})", anchor="nw", fill=self.tema.arco,
                          font=("Segoe UI", 8))
 
     # ------------------------------------------------------------------ mouse

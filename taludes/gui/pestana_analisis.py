@@ -17,9 +17,7 @@ from .trabajo import Trabajo
 
 MODOS = (("busqueda", "Búsqueda del círculo crítico"), ("circulo", "Círculo definido"))
 VARIANTES = (("clasica", "Clásica"), ("hvorslev", "Hvorslev"))
-ROJO_SUAVE = "background:#fdecea; color:#922b21; border:1px solid #e6a9a1; border-radius:6px; padding:6px 8px;"
-VERDE_SUAVE = "background:#e9f7ef; color:#145a32; border:1px solid #b6e3c8; border-radius:6px; padding:6px 8px;"
-GRIS_SUAVE = "background:#f4f4f4; color:#444444; border:1px solid #dddddd; border-radius:6px; padding:6px 8px;"
+CAJA_ESTADO = {"error": "nocumple", "ok": "cumple"}          # tipo de mensaje -> recuadro de estilo.poner_caja
 # (clave del campo, etiqueta, grupo, campo del diccionario, entero)
 CAMPOS_GRUPO = (
     ("g_x_min", "x mín (m)", "grilla", "x_min", False), ("g_x_max", "x máx (m)", "grilla", "x_max", False),
@@ -138,9 +136,6 @@ class PestanaAnalisis(QWidget):
         self.barra.setRange(0, 1000)
         self.barra.setTextVisible(True)
         self.barra.setFixedHeight(16)
-        self.barra.setStyleSheet("QProgressBar { border:1px solid #c8c8c8; border-radius:4px; background:#ffffff; "
-                                 "text-align:center; font-size:8pt; } "
-                                 f"QProgressBar::chunk {{ background:{estilo.VERDE}; border-radius:3px; }}")
         self.barra.hide()
         al.addWidget(self.barra)
         self.estado = QLabel("")
@@ -364,7 +359,7 @@ class PestanaAnalisis(QWidget):
 
     # ------------------------------------------------------------------ cálculo
     def _mostrar_estado(self, texto: str, tipo: str = "info"):
-        self.estado.setStyleSheet({"error": ROJO_SUAVE, "ok": VERDE_SUAVE}.get(tipo, GRIS_SUAVE))
+        estilo.poner_caja(self.estado, CAJA_ESTADO.get(tipo, "info"))
         self.estado.setText(texto)
         self.estado.setVisible(bool(texto))
 

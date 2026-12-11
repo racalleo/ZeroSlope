@@ -13,7 +13,6 @@ from ..motor.normas.nsr10 import MATERIALES as MINIMO_RELACION_NSR10
 from . import estilo
 from .tablas import crear_tabla, poner_celda
 
-ROJO_SUAVE = "background:#fdecea; color:#922b21; border:1px solid #e6a9a1; border-radius:6px; padding:6px 8px;"
 CONDICIONES = {"Permanente": "permanente", "Temporal": "temporal"}
 COLUMNAS_PASOS = ("Descripción", "Fórmula", "Valor", "Referencia")
 
@@ -25,7 +24,7 @@ def _cita_texto(cita) -> str:
 def _etiqueta_error() -> QLabel:
     e = QLabel("")
     e.setWordWrap(True)
-    e.setStyleSheet(ROJO_SUAVE)
+    estilo.poner_caja(e, "nocumple")
     e.hide()
     return e
 
@@ -92,7 +91,6 @@ class PestanaSismo(QWidget):
         f.setBold(True)
         self.etiqueta_kh.setFont(f)
         self.etiqueta_kh.setTextFormat(Qt.TextFormat.RichText)
-        self.etiqueta_kh.setStyleSheet("color:#000000;")
         gl.addWidget(self.etiqueta_kh, 0, 0)
         self.nota_kh = estilo.nota("")
         gl.addWidget(self.nota_kh, 1, 0)
@@ -118,13 +116,12 @@ class PestanaSismo(QWidget):
             f = QFont("Segoe UI", 14)
             f.setBold(True)
             e.setFont(f)
-            e.setStyleSheet("color:#000000;")
             fl.addWidget(e)
         fl.addStretch(1)
         gl.addWidget(self.fila_minimos, 0, 0)
         self.citas_minimos = QLabel("")
         self.citas_minimos.setWordWrap(True)
-        self.citas_minimos.setStyleSheet("color:#6b6b6b;")
+        self.citas_minimos.setProperty("nota", "true")
         gl.addWidget(self.citas_minimos, 1, 0)
         self.error_minimos = _etiqueta_error()
         gl.addWidget(self.error_minimos, 2, 0)
