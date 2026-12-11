@@ -1,0 +1,209 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.92]
+\usepackage[spanish,es-tabla,es-noshorthands]{babel}
+\usepackage[a4paper,top=2.6cm,bottom=2.3cm,left=2.2cm,right=2.0cm,headheight=1.3cm,headsep=0.6cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[table]{xcolor}
+\usepackage{graphicx,float,array,booktabs,longtable,tabularx,enumitem,caption,lastpage,fancyhdr,titlesec,pifont}
+\usepackage[hidelinks]{hyperref}
+\definecolor{acento}{HTML}{222222}
+\definecolor{rojo}{HTML}{8B2E2E}
+\definecolor{gris}{HTML}{666666}
+\definecolor{grislinea}{HTML}{999999}
+\definecolor{grisclaro}{HTML}{F2F2F2}
+\definecolor{grismedio}{HTML}{E6E6E6}
+\newcommand{\ok}{\textcolor{acento}{\ding{51}}}
+\newcommand{\mal}{\textcolor{acento}{\textbf{\ding{55}}}}
+\newcommand{\aviso}{\textcolor{acento}{\textbf{!}}}
+\newcommand{\info}{\textcolor{gris}{\textit{i}}}
+\newcommand{\cumple}{\colorbox{acento}{\textcolor{white}{\textbf{\ding{51}\ CUMPLE}}}}
+\newcommand{\nocumple}{{\setlength{\fboxrule}{1.4pt}\fcolorbox{black}{white}{\textbf{\ding{55}\ \textcolor{rojo}{NO CUMPLE}}}}}
+\newcommand{\inestable}{{\setlength{\fboxrule}{1.4pt}\fcolorbox{black}{white}{\textbf{\ding{55}\ INESTABLE}}}}
+\newenvironment{calculo}{\par\smallskip\noindent\begin{minipage}{\linewidth}\leftskip=1.2em\small\raggedright}{\end{minipage}\par\smallskip}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.15}
+\titleformat{\section}{\large\bfseries}{\colorbox{acento}{\makebox[1.6em]{\color{white}\thesection}}}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\paragraph}[block]{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\paragraph}{0pt}{8pt}{3pt}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\pagestyle{fancy}
+\fancyhf{}
+% TODO(perfil de empresa): aquí irá el logo de la empresa del usuario
+\fancyhead[L]{\includegraphics[height=0.85cm]{zeroslope_mono_negro.png}}
+\fancyhead[R]{\small\textbf{Manual de inicio rápido}\\\footnotesize Estabilidad de taludes}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{{\color{grislinea}\hrule height 0.5pt}}
+% TODO(perfil de empresa): el pie llevará los derechos de la empresa del usuario
+\fancyfoot[L]{\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
+\fancyfoot[R]{\footnotesize\color{gris} Página \thepage\ de \pageref*{LastPage}}
+\hypersetup{pdftitle={Manual de inicio rápido - Estabilidad de taludes},pdfauthor={COTA CERO INGENIERÍA}}
+\makeatletter\g@addto@macro\UrlBreaks{\do\-\do\.\do\_}\makeatother
+
+
+\begin{document}
+
+\begin{titlepage}\thispagestyle{empty}
+\noindent\includegraphics[width=3.6cm]{zeroslope_mono_negro.png}\par\vspace{1.6cm}
+{\color{acento}\rule{\linewidth}{3pt}}\par\vspace{4mm}
+{\Huge\bfseries MANUAL DE INICIO RÁPIDO}\par\vspace{4mm}
+{\Large Primeros pasos con el programa de estabilidad de taludes}\par\vspace{4mm}
+{\color{grislinea}\rule{\linewidth}{1pt}}\par\vspace{1cm}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.4cm}X@{}}
+\textbf{Programa} & ZeroSlope, versión 0.5.0 \\
+\textbf{Contenido} & Primer proyecto, atajos, lectura de resultados y solución de problemas \\ \textbf{Fecha} & 10/12/2026 \\
+\end{tabularx}
+\vfill{\color{acento}\rule{\linewidth}{3pt}}\par
+{\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
+\end{titlepage}
+\setcounter{page}{2}
+\tableofcontents
+\newpage
+
+\section{Qué hace el programa y qué no}
+
+El programa analiza la estabilidad de un talud en dos dimensiones por equilibrio límite, por metro de profundidad. Se dibuja la geometría, se definen los estratos y sus materiales, el nivel freático, las cargas y el sismo pseudo-estático, y se calcula el factor de seguridad FS.
+
+
+\textbf{Qué calcula}
+
+
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item Superficies de falla circulares, con los métodos de Fellenius (variante clásica o de Hvorslev) y de Bishop simplificado.
+\item Búsqueda del círculo crítico en una grilla de centros con niveles de tangencia, o el análisis de un círculo definido por el usuario.
+\item Condición estática y pseudo-estática (coeficiente horizontal kh y vertical kv).
+\item Verificación contra los FS mínimos de la norma elegida: NEC (Ecuador), NSR-10 (Colombia), CE.020 (Perú) o Personalizada.
+\item Memoria de cálculo en PDF.
+\end{itemize}
+
+\textbf{Qué no hace}
+
+
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item Superficies no circulares, grieta de tracción, refuerzos (anclajes, geosintéticos) ni análisis de deformaciones.
+\item Métodos con equilibrio completo de fuerzas entre dovelas (Janbu, Morgenstern-Price): están previstos para una versión posterior.
+\end{itemize}
+
+\section{Primer proyecto en 7 pasos}
+
+El programa abre con un proyecto de ejemplo. Conviene recorrerlo una vez antes de ingresar un talud propio.
+
+
+\subsection{Datos del proyecto}
+
+Al iniciar, y con \textbf{Archivo > Datos del proyecto} (Ctrl+D), se abre el diálogo con el nombre, la ubicación, el cliente y el calculista, además del país, la norma y la condición de diseño (permanente o temporal). Los cambios se aplican de inmediato.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_1_manual_datos.png}\caption{Diálogo Datos del proyecto}\end{figure}
+
+\subsection{Geometría}
+
+En la pestaña \textbf{Geometría} se dibuja el terreno con el mouse y se edita en la tabla de coordenadas: ambas vistas están sincronizadas. Con las herramientas de la barra se trazan la superficie, los contactos entre estratos, el nivel freático y las cargas puntuales o distribuidas. El ajuste a la grilla (casilla inferior, con su paso) ayuda a colocar los puntos; \textbf{Ctrl+Z} deshace y \textbf{Ctrl+Y} rehace.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_2_manual_geometria.png}\caption{Pestaña Geometría: dibujo y tablas}\end{figure}
+
+\subsection{Materiales}
+
+En \textbf{Materiales} se define cada suelo: pesos unitarios natural y saturado, cohesión efectiva c' y ángulo de fricción efectivo $\phi$'. Cada material tiene un color y una trama (arena, arcilla, limo, grava, relleno, roca o turba) que se dibuja sobre el estrato y en la leyenda del dibujo. Se asigna un material a cada estrato, de arriba hacia abajo.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_3_manual_materiales.png}\caption{Pestaña Materiales con colores y tramas}\end{figure}
+
+\subsection{Sismo y norma}
+
+La pestaña \textbf{Sismo} muestra los datos que pide la norma (zona, perfil de suelo y otros), calcula el coeficiente sísmico horizontal kh con el paso a paso y la cita de la norma, permite fijar el coeficiente vertical kv y presenta los FS mínimos de cada condición.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_4_manual_sismo.png}\caption{Pestaña Sismo}\end{figure}
+
+\subsection{Análisis}
+
+En \textbf{Análisis} se elige entre buscar el círculo crítico o analizar un círculo definido. En la búsqueda se ajustan la grilla de centros y los niveles de tangencia, que también se arrastran en el dibujo. Las opciones incluyen el número de dovelas, la variante de Fellenius, la profundidad mínima, el peso mínimo y el refinamiento alrededor del crítico. El botón \textbf{Calcular} corre el análisis en segundo plano; se puede cancelar.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_5_manual_analisis.png}\caption{Pestaña Análisis con la grilla de centros}\end{figure}
+
+\subsection{Resultados}
+
+\textbf{Resultados} tiene cuatro vistas: el \textbf{Resumen} con el veredicto, el estado de cada condición y los avisos; el \textbf{Círculo crítico}, con el arco de falla dibujado sobre el talud y la opción de guardar la imagen; las \textbf{Dovelas}, con la tabla completa y sus totales; y el \textbf{Mapa de FS}, que muestra el FS de cada centro de la grilla (solo en modo búsqueda).
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_6_manual_resumen.png}\caption{Resumen de resultados con el veredicto}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_7_manual_circulo.png}\caption{Círculo crítico}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_8_manual_dovelas.png}\caption{Tabla de dovelas}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_9_manual_mapa.png}\caption{Mapa de FS por centro de la grilla}\end{figure}
+
+\subsection{Memoria de cálculo}
+
+En \textbf{Memoria} se completan los datos del documento (código, número, revisión, plano, registro y revisor), se elige el nivel (completo o resumido) y se pulsa \textbf{Generar memoria}. El PDF incluye los datos, las fórmulas, las figuras y las tablas, y se compila con Tectonic. La memoria usa los resultados ya calculados: si cambió el proyecto, calcule de nuevo antes de generarla.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_10_manual_memoria.png}\caption{Pestaña Memoria}\end{figure}
+
+\section{Atajos y trucos}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{7.89cm}>{\raggedright\arraybackslash}p{8.09cm}@{}}
+\caption{Atajos del teclado y del mouse}\\
+\toprule
+\textbf{Acción} & \textbf{Atajo} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Acción} & \textbf{Atajo} \\
+\midrule\endhead
+\bottomrule\endfoot
+Nuevo, abrir, guardar & Ctrl+N, Ctrl+O, Ctrl+S \\
+Guardar como, salir & Ctrl+Shift+S, Ctrl+Q \\
+Deshacer y rehacer & Ctrl+Z, Ctrl+Y \\
+Datos del proyecto & Ctrl+D \\
+Acercar o alejar el dibujo & Rueda del mouse \\
+Desplazar el dibujo & Botón central arrastrando \\
+Terminar un trazo & Enter o doble clic \\
+Cancelar un trazo o volver a Seleccionar & Esc \\
+Borrar lo seleccionado & Supr \\
+Insertar un vértice & Doble clic sobre la línea seleccionada \\
+\end{longtable}
+\endgroup
+
+\textbf{Unidades.} El botón de la esquina inferior derecha de la ventana cambia entre tonf, kN y kgf (siempre con longitudes en m). Solo cambia la presentación: los datos se guardan y se calculan siempre en tonf y m. El cambio se puede deshacer.
+
+
+\textbf{Tema.} \textbf{Ver > Tema} alterna entre claro y oscuro. Las figuras de la memoria y las imágenes guardadas salen siempre en claro.
+
+
+\textbf{Guardar imagen.} En la vista Círculo crítico, el botón Guardar imagen exporta el dibujo en PNG.
+
+
+\section{Cómo leer los resultados}
+
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item \textbf{FS}: relación entre los momentos resistente y actuante de cada método. Un FS mayor que 1 indica equilibrio; la norma exige un mínimo mayor.
+\item \textbf{FS mínimo y margen}: el margen es FS / FS mínimo - 1. Es positivo cuando cumple.
+\item \textbf{Estados}: *cumple* (FS mayor o igual al mínimo), *no cumple* (FS menor que el mínimo pero no menor que 1) e *inestable* (FS menor que 1). *Sin resultado* indica que el método no encontró solución.
+\item \textbf{Veredicto}: el talud cumple solo si los dos métodos cumplen en las dos condiciones.
+\item \textbf{kh}: coeficiente sísmico horizontal de la condición pseudo-estática. En la condición temporal se aplica el porcentaje que fija cada norma.
+\item \textbf{Crítico en el borde de la grilla}: el círculo de menor FS quedó en el límite de la grilla de centros, así que puede haber uno peor fuera de ella. El Resumen ofrece \textbf{Ampliar grilla y calcular de nuevo}.
+\end{itemize}
+
+\section{Solución de problemas}
+
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item \textbf{El crítico queda en el borde.} Amplíe la grilla (botón del Resumen o en la pestaña Análisis) y calcule de nuevo.
+\item \textbf{Un método dice "sin resultado".} El círculo no es válido o Bishop no convergió. Pruebe otra grilla, más tangencias o menos exigencia en la profundidad y el peso mínimos.
+\item \textbf{Aviso de agua sobre el terreno.} El nivel freático estaba por encima de la superficie; el programa lo recortó a la superficie. Revise la línea del nivel freático.
+\item \textbf{La memoria no se genera.} Necesita Tectonic. Si falta, el programa lo indica; el error completo queda en el registro del documento.
+\item \textbf{El programa no abre.} Los errores de arranque se guardan en {\ttfamily\small error.\allowbreak{}txt} dentro de la carpeta de datos.
+\end{itemize}
+
+\textbf{Dónde se guardan los datos.} La configuración (tema y unidades) y los errores están en {\ttfamily\small \%LOCALAPPDATA\%\textbackslash{}ZeroSlope}. Los proyectos se guardan donde el usuario elija, con la extensión {\ttfamily\small .\allowbreak{}talud}.
+
+
+\end{document}

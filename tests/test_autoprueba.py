@@ -11,7 +11,7 @@ from taludes import autoprueba, memoria
 
 RAIZ = Path(__file__).resolve().parents[1]
 PASOS = ["cálculo del ejemplo", "comprobación frente a referencia (ACADS 1(c))", "guardar y reabrir el proyecto",
-         "figuras de la memoria", "memoria PDF"]
+         "figuras de la memoria", "memoria PDF", "documentos de ayuda (manual incluido)"]
 
 
 def _falla():
@@ -27,8 +27,8 @@ def corrida(tmp_path_factory):
 
 def test_pasos_esperados_ok(corrida):
     _, pasos = corrida
-    assert [p.nombre for p in pasos[:5]] == PASOS
-    for p in pasos[:5]:
+    assert [p.nombre for p in pasos[:6]] == PASOS
+    for p in pasos[:6]:
         if p.nombre == "memoria PDF" and memoria.buscar_tectonic() is None:
             assert not p.ok and "Tectonic" in p.detalle           # mensaje claro, no un fallo oscuro
             continue

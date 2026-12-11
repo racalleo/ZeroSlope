@@ -141,11 +141,19 @@ def ejecutar(carpeta: str | None = None, extra: dict | None = None) -> list[Resu
             raise RuntimeError("el PDF de la memoria no se generó")
         return os.path.basename(r.pdf)
 
+    def ayuda_pdf():
+        from . import ayuda
+        faltan = [n for _t, n in ayuda.DOCUMENTOS if not (ayuda.carpeta() / n).is_file()]
+        if faltan:
+            raise FileNotFoundError(f"faltan documentos de ayuda en {ayuda.carpeta()}: {', '.join(faltan)}")
+        return f"{len(ayuda.DOCUMENTOS)} PDF"
+
     paso("cálculo del ejemplo", calcular)
     paso("comprobación frente a referencia (ACADS 1(c))", referencia)
     paso("guardar y reabrir el proyecto", archivo)
     paso("figuras de la memoria", figuras)
     paso("memoria PDF", pdf)
+    paso("documentos de ayuda (manual incluido)", ayuda_pdf)
     for nombre, fn in (extra or {}).items():
         paso(nombre, fn)
 

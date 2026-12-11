@@ -12,6 +12,7 @@ from . import rutas
 
 # (título del menú, nombre del archivo)
 DOCUMENTOS = (
+    ("Manual de inicio rápido", "Manual_inicio_rapido_ZeroSlope.pdf"),
     ("Validación del programa", "Validacion_ZeroSlope.pdf"),
     ("Revisión normativa", "Revision_normativa_ZeroSlope.pdf"),
     ("Memoria de ejemplo", "Memoria_ejemplo.pdf"),
