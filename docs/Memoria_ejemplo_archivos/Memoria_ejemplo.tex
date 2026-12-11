@@ -7,27 +7,25 @@
 \usepackage[table]{xcolor}
 \usepackage{graphicx,float,array,booktabs,longtable,tabularx,enumitem,caption,lastpage,fancyhdr,titlesec,pifont}
 \usepackage[hidelinks]{hyperref}
-\definecolor{verde}{HTML}{08FE75}
-\definecolor{verdeosc}{HTML}{05B957}
-\definecolor{verdeclaro}{HTML}{E9FFF2}
-\definecolor{rojo}{HTML}{C0392B}
-\definecolor{rojoclaro}{HTML}{FDECEA}
-\definecolor{naranja}{HTML}{B9770E}
+\definecolor{acento}{HTML}{222222}
+\definecolor{rojo}{HTML}{8B2E2E}
 \definecolor{gris}{HTML}{666666}
+\definecolor{grislinea}{HTML}{999999}
 \definecolor{grisclaro}{HTML}{F2F2F2}
-\newcommand{\ok}{\textcolor{verdeosc}{\ding{51}}}
-\newcommand{\mal}{\textcolor{rojo}{\ding{55}}}
-\newcommand{\aviso}{\textcolor{naranja}{\textbf{!}}}
+\definecolor{grismedio}{HTML}{E6E6E6}
+\newcommand{\ok}{\textcolor{acento}{\ding{51}}}
+\newcommand{\mal}{\textcolor{acento}{\textbf{\ding{55}}}}
+\newcommand{\aviso}{\textcolor{acento}{\textbf{!}}}
 \newcommand{\info}{\textcolor{gris}{\textit{i}}}
-\newcommand{\cumple}{\colorbox{verde}{\textbf{CUMPLE}}}
-\newcommand{\nocumple}{\colorbox{rojo}{\textcolor{white}{\textbf{NO CUMPLE}}}}
-\newcommand{\inestable}{\colorbox{rojo}{\textcolor{white}{\textbf{INESTABLE}}}}
+\newcommand{\cumple}{\colorbox{acento}{\textcolor{white}{\textbf{\ding{51}\ CUMPLE}}}}
+\newcommand{\nocumple}{{\setlength{\fboxrule}{1.4pt}\fcolorbox{black}{white}{\textbf{\ding{55}\ \textcolor{rojo}{NO CUMPLE}}}}}
+\newcommand{\inestable}{{\setlength{\fboxrule}{1.4pt}\fcolorbox{black}{white}{\textbf{\ding{55}\ INESTABLE}}}}
 \newenvironment{calculo}{\par\smallskip\noindent\begin{minipage}{\linewidth}\leftskip=1.2em\small\raggedright}{\end{minipage}\par\smallskip}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{4pt}
 \captionsetup{font=small,labelfont=bf}
 \renewcommand{\arraystretch}{1.15}
-\titleformat{\section}{\large\bfseries}{\colorbox{verde}{\makebox[1.6em]{\thesection}}}{0.6em}{}
+\titleformat{\section}{\large\bfseries}{\colorbox{acento}{\makebox[1.6em]{\color{white}\thesection}}}{0.6em}{}
 \titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
 \titleformat{\paragraph}[block]{\normalsize\bfseries}{}{0pt}{}
 \titlespacing*{\paragraph}{0pt}{8pt}{3pt}
@@ -35,10 +33,12 @@
 \titlespacing*{\subsection}{0pt}{10pt}{4pt}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\includegraphics[height=0.85cm]{logo_cota_cero.png}}
+% TODO(perfil de empresa): aquí irá el logo de la empresa del usuario
+\fancyhead[L]{\includegraphics[height=0.85cm]{zeroslope_mono_negro.png}}
 \fancyhead[R]{\small\textbf{Memoria de cálculo Nº MC-001}\\\footnotesize Estabilidad de taludes - Talud de ejemplo}
-\renewcommand{\headrulewidth}{0pt}
-\renewcommand{\headrule}{{\color{verde}\hrule height 1.6pt}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{{\color{grislinea}\hrule height 0.5pt}}
+% TODO(perfil de empresa): el pie llevará los derechos de la empresa del usuario
 \fancyfoot[L]{\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
 \fancyfoot[R]{\footnotesize\color{gris} Página \thepage\ de \pageref*{LastPage}}
 \hypersetup{pdftitle={Memoria de cálculo Nº MC-001 - Estabilidad de taludes},pdfauthor={COTA CERO INGENIERÍA}}
@@ -47,13 +47,13 @@
 
 \begin{titlepage}
 \thispagestyle{empty}
-\noindent\includegraphics[width=8.5cm]{logo_cota_cero.png}\par
-\vspace{1.8cm}
-{\color{verde}\rule{\linewidth}{4pt}}\par\vspace{4mm}
+\noindent\includegraphics[width=3.6cm]{zeroslope_mono_negro.png}\par
+\vspace{1.4cm}
+{\color{acento}\rule{\linewidth}{3pt}}\par\vspace{4mm}
 {\Huge\bfseries MEMORIA DE CÁLCULO}\par\vspace{3mm}
 {\Large Análisis de estabilidad de taludes}\par\vspace{2mm}
 {\Large\bfseries Talud de ejemplo}\par\vspace{4mm}
-{\color{verde}\rule{\linewidth}{1.5pt}}\par\vspace{8mm}
+{\color{grislinea}\rule{\linewidth}{1pt}}\par\vspace{8mm}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.2cm}X@{}}
 \textbf{Proyecto} & Talud de ejemplo \\
 \textbf{Ubicación} & Quito, Ecuador \\
@@ -78,11 +78,11 @@ Ing. Civil Ing. Responsable & Ing. Revisor \\
 \toprule
 \textbf{Rev.} & \textbf{Fecha} & \textbf{Elaboró} & \textbf{Descripción} \\
 \midrule
-0 & 01/12/2026 & Ing. Responsable & Emisión para revisión \\
+0 & 10/12/2026 & Ing. Responsable & Emisión para revisión \\
 \bottomrule
 \end{tabular}
 \end{center}
-{\color{verde}\rule{\linewidth}{4pt}}\par
+{\color{acento}\rule{\linewidth}{3pt}}\par
 {\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados. Prohibida su reproducción
 sin autorización escrita. Generado con el programa ZeroSlope - Estabilidad de taludes.}
 \end{titlepage}
@@ -111,7 +111,7 @@ Esta memoria presenta el análisis de estabilidad del talud del proyecto Talud d
 
 \subsection{Unidades y convenciones}
 
-Sistema MKS: longitudes en m, fuerzas en tonf por metro de profundidad (análisis plano), pesos unitarios en tonf/m$^3$, esfuerzos y presiones en tonf/m$^2$ y ángulos en grados. El peso unitario del agua es $\gamma_w = 1.00$ tonf/m$^3$. Los ángulos $\alpha$ son positivos cuando la base de la dovela sube hacia la cresta.
+Sistema tonf, m: longitudes en m, fuerzas en tonf por metro de profundidad (análisis plano), pesos unitarios en tonf/m$^3$, esfuerzos y presiones en tonf/m$^2$ y ángulos en grados. El peso unitario del agua es $\gamma_w = 1.00$ tonf/m$^3$. Los ángulos $\alpha$ son positivos cuando la base de la dovela sube hacia la cresta.
 
 \subsection{Metodología}
 
@@ -608,7 +608,7 @@ Estado & \inestable{} & \inestable{} \\
 
 \section{Resumen y conclusiones}
 
-\noindent\colorbox{rojo}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}\textbf{El talud NO CUMPLE} los siguientes requisitos. El diseño debe corregirse antes de su presentación.}}
+{\setlength{\fboxrule}{1.4pt}\noindent\fcolorbox{black}{white}{\parbox{\dimexpr\linewidth-2\fboxsep-2.8pt}{\textbf{\ding{55}\ El talud \textcolor{rojo}{NO CUMPLE}} los siguientes requisitos. El diseño debe corregirse antes de su presentación.}}}
 
 \begin{enumerate}[itemsep=1pt]\item {\small Estática, Bishop simplificado: FS = 1.335 es menor que el mínimo 1.50 (no cumple).}
 \item {\small Estática, Fellenius: FS = 1.167 es menor que el mínimo 1.50 (no cumple).}

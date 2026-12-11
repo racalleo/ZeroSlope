@@ -7,27 +7,25 @@
 \usepackage[table]{xcolor}
 \usepackage{graphicx,float,array,booktabs,longtable,tabularx,enumitem,caption,lastpage,fancyhdr,titlesec,pifont}
 \usepackage[hidelinks]{hyperref}
-\definecolor{verde}{HTML}{08FE75}
-\definecolor{verdeosc}{HTML}{05B957}
-\definecolor{verdeclaro}{HTML}{E9FFF2}
-\definecolor{rojo}{HTML}{C0392B}
-\definecolor{rojoclaro}{HTML}{FDECEA}
-\definecolor{naranja}{HTML}{B9770E}
+\definecolor{acento}{HTML}{222222}
+\definecolor{rojo}{HTML}{8B2E2E}
 \definecolor{gris}{HTML}{666666}
+\definecolor{grislinea}{HTML}{999999}
 \definecolor{grisclaro}{HTML}{F2F2F2}
-\newcommand{\ok}{\textcolor{verdeosc}{\ding{51}}}
-\newcommand{\mal}{\textcolor{rojo}{\ding{55}}}
-\newcommand{\aviso}{\textcolor{naranja}{\textbf{!}}}
+\definecolor{grismedio}{HTML}{E6E6E6}
+\newcommand{\ok}{\textcolor{acento}{\ding{51}}}
+\newcommand{\mal}{\textcolor{acento}{\textbf{\ding{55}}}}
+\newcommand{\aviso}{\textcolor{acento}{\textbf{!}}}
 \newcommand{\info}{\textcolor{gris}{\textit{i}}}
-\newcommand{\cumple}{\colorbox{verde}{\textbf{CUMPLE}}}
-\newcommand{\nocumple}{\colorbox{rojo}{\textcolor{white}{\textbf{NO CUMPLE}}}}
-\newcommand{\inestable}{\colorbox{rojo}{\textcolor{white}{\textbf{INESTABLE}}}}
+\newcommand{\cumple}{\colorbox{acento}{\textcolor{white}{\textbf{\ding{51}\ CUMPLE}}}}
+\newcommand{\nocumple}{{\setlength{\fboxrule}{1.4pt}\fcolorbox{black}{white}{\textbf{\ding{55}\ \textcolor{rojo}{NO CUMPLE}}}}}
+\newcommand{\inestable}{{\setlength{\fboxrule}{1.4pt}\fcolorbox{black}{white}{\textbf{\ding{55}\ INESTABLE}}}}
 \newenvironment{calculo}{\par\smallskip\noindent\begin{minipage}{\linewidth}\leftskip=1.2em\small\raggedright}{\end{minipage}\par\smallskip}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{4pt}
 \captionsetup{font=small,labelfont=bf}
 \renewcommand{\arraystretch}{1.15}
-\titleformat{\section}{\large\bfseries}{\colorbox{verde}{\makebox[1.6em]{\thesection}}}{0.6em}{}
+\titleformat{\section}{\large\bfseries}{\colorbox{acento}{\makebox[1.6em]{\color{white}\thesection}}}{0.6em}{}
 \titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
 \titleformat{\paragraph}[block]{\normalsize\bfseries}{}{0pt}{}
 \titlespacing*{\paragraph}{0pt}{8pt}{3pt}
@@ -35,10 +33,12 @@
 \titlespacing*{\subsection}{0pt}{10pt}{4pt}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\includegraphics[height=0.85cm]{logo_cota_cero.png}}
+% TODO(perfil de empresa): aquí irá el logo de la empresa del usuario
+\fancyhead[L]{\includegraphics[height=0.85cm]{zeroslope_mono_negro.png}}
 \fancyhead[R]{\small\textbf{Validación numérica}\\\footnotesize Estabilidad de taludes}
-\renewcommand{\headrulewidth}{0pt}
-\renewcommand{\headrule}{{\color{verde}\hrule height 1.6pt}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{{\color{grislinea}\hrule height 0.5pt}}
+% TODO(perfil de empresa): el pie llevará los derechos de la empresa del usuario
 \fancyfoot[L]{\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
 \fancyfoot[R]{\footnotesize\color{gris} Página \thepage\ de \pageref*{LastPage}}
 \hypersetup{pdftitle={Validación numérica - Estabilidad de taludes},pdfauthor={COTA CERO INGENIERÍA}}
@@ -48,16 +48,16 @@
 \begin{document}
 
 \begin{titlepage}\thispagestyle{empty}
-\noindent\includegraphics[width=8.5cm]{logo_cota_cero.png}\par\vspace{2cm}
-{\color{verde}\rule{\linewidth}{4pt}}\par\vspace{4mm}
+\noindent\includegraphics[width=3.6cm]{zeroslope_mono_negro.png}\par\vspace{1.6cm}
+{\color{acento}\rule{\linewidth}{3pt}}\par\vspace{4mm}
 {\Huge\bfseries VALIDACIÓN NUMÉRICA}\par\vspace{4mm}
 {\Large Resultados del programa frente a casos publicados}\par\vspace{4mm}
-{\color{verde}\rule{\linewidth}{1.5pt}}\par\vspace{1cm}
+{\color{grislinea}\rule{\linewidth}{1pt}}\par\vspace{1cm}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.4cm}X@{}}
 \textbf{Programa} & ZeroSlope, versión 0.5.0 \\
-\textbf{Contenido} & Motor, geometría, búsqueda y ruta completa del programa \\ \textbf{Referencias} & Rocscience (Slide2), ACADS, Yamagami-Ueta, informe PUCE, Maple Flow \\ \textbf{Fecha} & 01/12/2026 \\
+\textbf{Contenido} & Motor, geometría, búsqueda y ruta completa del programa \\ \textbf{Referencias} & Rocscience (Slide2), ACADS, Yamagami-Ueta, informe PUCE, Maple Flow \\ \textbf{Fecha} & 10/12/2026 \\
 \end{tabularx}
-\vfill{\color{verde}\rule{\linewidth}{4pt}}\par
+\vfill{\color{acento}\rule{\linewidth}{3pt}}\par
 {\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
 \end{titlepage}
 \setcounter{page}{2}
@@ -331,7 +331,7 @@ Diferencia máxima frente a Slide2: 0.70 \%. Diferencia máxima frente a la bús
 
 \section{Pruebas automáticas}
 
-La suite del programa tiene \textbf{533 pruebas} y todas pasan ({\ttfamily\small python -m pytest -q}). Distribución por área:
+La suite del programa tiene \textbf{633 pruebas} y todas pasan ({\ttfamily\small python -m pytest -q}). Distribución por área:
 
 
 \begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
@@ -348,10 +348,11 @@ Geometría y discretización & 26 \\
 Búsqueda del círculo crítico & 21 \\
 Normas & 55 \\
 Capa de cálculo y formato & 22 \\
-Memoria PDF y figuras & 83 \\
+Memoria PDF y figuras & 84 \\
 Validación, ayuda y autoprueba & 34 \\
-Interfaz y proyecto & 212 \\
-Total & 533 \\
+Interfaz y proyecto & 240 \\
+Otras & 71 \\
+Total & 633 \\
 \end{longtable}
 \endgroup
 

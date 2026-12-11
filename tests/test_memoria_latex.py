@@ -123,8 +123,10 @@ def test_preambulo_tiene_marca_comandos_y_derechos():
     p = proyecto_de()
     t = memoria.preambulo(p, memoria.titulo_documento(p))
     for comando in (r"\newcommand{\cumple}", r"\newcommand{\nocumple}", r"\newcommand{\ok}", r"\newcommand{\mal}",
-                    r"\newcommand{\aviso}", r"\newenvironment{calculo}", "08FE75", "05B957", "logo_cota_cero.png"):
+                    r"\newcommand{\aviso}", r"\newenvironment{calculo}", "zeroslope_mono_negro.png"):
         assert comando in t
+    for prohibido in ("08FE75", "05B957", "logo_cota_cero", "{verde}", "verdeosc"):
+        assert prohibido not in t
     assert "Todos los derechos reservados" in t and r"Página \thepage\ de \pageref*{LastPage}" in t
     assert " · " not in t
 

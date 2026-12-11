@@ -268,16 +268,16 @@ class DocumentoLatex:
     def portada(self) -> str:
         filas = "".join(rf"\textbf{{{inline(a)}}} & {inline(b)} \\ " for a, b in self.datos)
         return rf"""\begin{{titlepage}}\thispagestyle{{empty}}
-\noindent\includegraphics[width=8.5cm]{{logo_cota_cero.png}}\par\vspace{{2cm}}
-{{\color{{verde}}\rule{{\linewidth}}{{4pt}}}}\par\vspace{{4mm}}
+\noindent\includegraphics[width=3.6cm]{{zeroslope_mono_negro.png}}\par\vspace{{1.6cm}}
+{{\color{{acento}}\rule{{\linewidth}}{{3pt}}}}\par\vspace{{4mm}}
 {{\Huge\bfseries {tx(self.titulo.upper())}}}\par\vspace{{4mm}}
 {{\Large {tx(self.subtitulo)}}}\par\vspace{{4mm}}
-{{\color{{verde}}\rule{{\linewidth}}{{1.5pt}}}}\par\vspace{{1cm}}
+{{\color{{grislinea}}\rule{{\linewidth}}{{1pt}}}}\par\vspace{{1cm}}
 \begin{{tabularx}}{{\linewidth}}{{@{{}}>{{\raggedright}}p{{4.4cm}}X@{{}}}}
 \textbf{{Programa}} & {tx(version.PRODUCTO)}, versión {tx(version.VERSION)} \\
 {filas}\textbf{{Fecha}} & {date.today():%d/%m/%Y} \\
 \end{{tabularx}}
-\vfill{{\color{{verde}}\rule{{\linewidth}}{{4pt}}}}\par
+\vfill{{\color{{acento}}\rule{{\linewidth}}{{3pt}}}}\par
 {{\footnotesize\color{{gris}} © {date.today().year} {version.EMPRESA}. Todos los derechos reservados.}}
 \end{{titlepage}}
 \setcounter{{page}}{{2}}
@@ -294,7 +294,7 @@ class DocumentoLatex:
         salida_pdf = Path(salida_pdf).resolve()
         carpeta = salida_pdf.with_name(salida_pdf.stem + "_archivos")
         carpeta.mkdir(parents=True, exist_ok=True)
-        shutil.copy(memoria.RECURSOS / "logo_cota_cero.png", carpeta / "logo_cota_cero.png")
+        shutil.copy(memoria.RECURSOS / "zeroslope_mono_negro.png", carpeta / "zeroslope_mono_negro.png")
         for origen, nombre in self.imagenes:
             shutil.copy(origen, carpeta / nombre)
         ruta_tex = carpeta / (salida_pdf.stem + ".tex")

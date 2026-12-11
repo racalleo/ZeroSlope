@@ -55,10 +55,10 @@ def _que_cumple(r):
 def test_resumen_cumple_y_no_cumple():
     p, r = proyecto_de(), resultado_de()
     malo = memoria.sec_resumen(p, r)
-    assert "NO CUMPLE" in malo and r"\colorbox{rojo}" in malo and malo.count(r"\item") == 4
+    assert "NO CUMPLE" in malo and "fcolorbox{black}{white}" in malo and malo.count(r"\item") == 4
     bueno = memoria.sec_resumen(p, _que_cumple(r))
     assert "CUMPLE" in bueno and "NO CUMPLE" not in bueno and r"\cumple{}" in bueno
-    assert r"\colorbox{verde}" in bueno
+    assert r"\colorbox{acento}" in bueno and "verde" not in bueno
 
 
 def test_resumen_observaciones_y_firmas():
@@ -183,7 +183,7 @@ def test_generar_sin_compilar_escribe_tex_logo_y_figuras(tmp_path):
     res = memoria.generar(p, r, str(destino), figs, compilar=False)
     carpeta = destino.parent / "Memoria_Prueba_archivos"
     assert res.pdf is None and res.tex == str(carpeta / "Memoria_Prueba.tex")
-    assert os.path.exists(res.tex) and (carpeta / "logo_cota_cero.png").exists()
+    assert os.path.exists(res.tex) and (carpeta / "zeroslope_mono_negro.png").exists()
     assert (carpeta / "modelo.png").exists() and (carpeta / "critico_estatico_bishop.png").exists()
     assert not destino.exists()
     texto = open(res.tex, encoding="utf-8").read()
@@ -197,3 +197,11 @@ def test_compilar_sin_tectonic_da_un_error_en_espanol(tmp_path, monkeypatch):
     tex.write_text("x")
     with pytest.raises(FileNotFoundError, match="Tectonic"):
         memoria.compilar_tex(str(tex))
+
+
+def test_documento_sobrio_sin_verde_ni_logo_de_la_empresa():
+    p, r = proyecto_de(), resultado_de()
+    t = memoria.documento(p, r, {}, memoria.OpcionesMemoria())
+    for prohibido in ("08FE75", "05B957", "logo_cota_cero", "{verde}"):
+        assert prohibido not in t
+    assert "zeroslope_mono_negro.png" in t and r"\cumple{}" in t or r"\nocumple{}" in t

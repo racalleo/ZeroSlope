@@ -7,7 +7,7 @@ Contenido (diseño aprobado, sección 10):
 La memoria no recalcula nada: usa el `ResultadoCalculo` que ya tiene el programa (y el `Proyecto` para los datos
 de entrada). Las figuras las genera la interfaz (gui/figuras.py) y se pasan como rutas a archivos PNG.
 Fórmulas: docs/bases_de_calculo.md, secciones 2 a 6. Se copia y adapta la memoria de ZeroBeam.
-Identidad: COTA CERO INGENIERÍA (logo, verde #08FE75 con negro); separadores con guion, nunca punto medio.
+Identidad: PDF sobrios en gris, negro y blanco con el logo monocromático del programa; separadores con guion, nunca punto medio.
 """
 
 from __future__ import annotations
@@ -232,27 +232,25 @@ def preambulo(proyecto: Proyecto, titulo_doc: str) -> str:
 \usepackage[table]{{xcolor}}
 \usepackage{{graphicx,float,array,booktabs,longtable,tabularx,enumitem,caption,lastpage,fancyhdr,titlesec,pifont}}
 \usepackage[hidelinks]{{hyperref}}
-\definecolor{{verde}}{{HTML}}{{08FE75}}
-\definecolor{{verdeosc}}{{HTML}}{{05B957}}
-\definecolor{{verdeclaro}}{{HTML}}{{E9FFF2}}
-\definecolor{{rojo}}{{HTML}}{{C0392B}}
-\definecolor{{rojoclaro}}{{HTML}}{{FDECEA}}
-\definecolor{{naranja}}{{HTML}}{{B9770E}}
+\definecolor{{acento}}{{HTML}}{{222222}}
+\definecolor{{rojo}}{{HTML}}{{8B2E2E}}
 \definecolor{{gris}}{{HTML}}{{666666}}
+\definecolor{{grislinea}}{{HTML}}{{999999}}
 \definecolor{{grisclaro}}{{HTML}}{{F2F2F2}}
-\newcommand{{\ok}}{{\textcolor{{verdeosc}}{{\ding{{51}}}}}}
-\newcommand{{\mal}}{{\textcolor{{rojo}}{{\ding{{55}}}}}}
-\newcommand{{\aviso}}{{\textcolor{{naranja}}{{\textbf{{!}}}}}}
+\definecolor{{grismedio}}{{HTML}}{{E6E6E6}}
+\newcommand{{\ok}}{{\textcolor{{acento}}{{\ding{{51}}}}}}
+\newcommand{{\mal}}{{\textcolor{{acento}}{{\textbf{{\ding{{55}}}}}}}}
+\newcommand{{\aviso}}{{\textcolor{{acento}}{{\textbf{{!}}}}}}
 \newcommand{{\info}}{{\textcolor{{gris}}{{\textit{{i}}}}}}
-\newcommand{{\cumple}}{{\colorbox{{verde}}{{\textbf{{CUMPLE}}}}}}
-\newcommand{{\nocumple}}{{\colorbox{{rojo}}{{\textcolor{{white}}{{\textbf{{NO CUMPLE}}}}}}}}
-\newcommand{{\inestable}}{{\colorbox{{rojo}}{{\textcolor{{white}}{{\textbf{{INESTABLE}}}}}}}}
+\newcommand{{\cumple}}{{\colorbox{{acento}}{{\textcolor{{white}}{{\textbf{{\ding{{51}}\ CUMPLE}}}}}}}}
+\newcommand{{\nocumple}}{{{{\setlength{{\fboxrule}}{{1.4pt}}\fcolorbox{{black}}{{white}}{{\textbf{{\ding{{55}}\ \textcolor{{rojo}}{{NO CUMPLE}}}}}}}}}}
+\newcommand{{\inestable}}{{{{\setlength{{\fboxrule}}{{1.4pt}}\fcolorbox{{black}}{{white}}{{\textbf{{\ding{{55}}\ INESTABLE}}}}}}}}
 \newenvironment{{calculo}}{{\par\smallskip\noindent\begin{{minipage}}{{\linewidth}}\leftskip=1.2em\small\raggedright}}{{\end{{minipage}}\par\smallskip}}
 \setlength{{\parindent}}{{0pt}}
 \setlength{{\parskip}}{{4pt}}
 \captionsetup{{font=small,labelfont=bf}}
 \renewcommand{{\arraystretch}}{{1.15}}
-\titleformat{{\section}}{{\large\bfseries}}{{\colorbox{{verde}}{{\makebox[1.6em]{{\thesection}}}}}}{{0.6em}}{{}}
+\titleformat{{\section}}{{\large\bfseries}}{{\colorbox{{acento}}{{\makebox[1.6em]{{\color{{white}}\thesection}}}}}}{{0.6em}}{{}}
 \titleformat{{\subsection}}{{\normalsize\bfseries}}{{\thesubsection}}{{0.6em}}{{}}
 \titleformat{{\paragraph}}[block]{{\normalsize\bfseries}}{{}}{{0pt}}{{}}
 \titlespacing*{{\paragraph}}{{0pt}}{{8pt}}{{3pt}}
@@ -260,10 +258,12 @@ def preambulo(proyecto: Proyecto, titulo_doc: str) -> str:
 \titlespacing*{{\subsection}}{{0pt}}{{10pt}}{{4pt}}
 \pagestyle{{fancy}}
 \fancyhf{{}}
-\fancyhead[L]{{\includegraphics[height=0.85cm]{{logo_cota_cero.png}}}}
+% TODO(perfil de empresa): aquí irá el logo de la empresa del usuario
+\fancyhead[L]{{\includegraphics[height=0.85cm]{{zeroslope_mono_negro.png}}}}
 \fancyhead[R]{{\small\textbf{{{tx(titulo_doc)}}}\\\footnotesize Estabilidad de taludes{(' - ' + tx(nombre)) if nombre else ''}}}
-\renewcommand{{\headrulewidth}}{{0pt}}
-\renewcommand{{\headrule}}{{{{\color{{verde}}\hrule height 1.6pt}}}}
+\renewcommand{{\headrulewidth}}{{0.5pt}}
+\renewcommand{{\headrule}}{{{{\color{{grislinea}}\hrule height 0.5pt}}}}
+% TODO(perfil de empresa): el pie llevará los derechos de la empresa del usuario
 \fancyfoot[L]{{\footnotesize\color{{gris}} © {date.today().year} {EMPRESA}. Todos los derechos reservados.}}
 \fancyfoot[R]{{\footnotesize\color{{gris}} Página \thepage\ de \pageref*{{LastPage}}}}
 \hypersetup{{pdftitle={{{tx(titulo_doc)} - Estabilidad de taludes}},pdfauthor={{{EMPRESA}}}}}
@@ -301,13 +301,13 @@ def portada(proyecto: Proyecto, resultado: ResultadoCalculo, titulo_doc: str) ->
                   r"sin corregir el diseño.}}")
     return rf"""\begin{{titlepage}}
 \thispagestyle{{empty}}
-\noindent\includegraphics[width=8.5cm]{{logo_cota_cero.png}}\par
-\vspace{{1.8cm}}
-{{\color{{verde}}\rule{{\linewidth}}{{4pt}}}}\par\vspace{{4mm}}
+\noindent\includegraphics[width=3.6cm]{{zeroslope_mono_negro.png}}\par
+\vspace{{1.4cm}}
+{{\color{{acento}}\rule{{\linewidth}}{{3pt}}}}\par\vspace{{4mm}}
 {{\Huge\bfseries MEMORIA DE CÁLCULO}}\par\vspace{{3mm}}
 {{\Large Análisis de estabilidad de taludes}}\par\vspace{{2mm}}
 {{\Large\bfseries {tx(d.get('proyecto', '') or 'Talud')}}}\par\vspace{{4mm}}
-{{\color{{verde}}\rule{{\linewidth}}{{1.5pt}}}}\par\vspace{{8mm}}
+{{\color{{grislinea}}\rule{{\linewidth}}{{1pt}}}}\par\vspace{{8mm}}
 \begin{{tabularx}}{{\linewidth}}{{@{{}}>{{\raggedright}}p{{4.2cm}}X@{{}}}}
 {tab}
 \end{{tabularx}}
@@ -328,7 +328,7 @@ def portada(proyecto: Proyecto, resultado: ResultadoCalculo, titulo_doc: str) ->
 \bottomrule
 \end{{tabular}}
 \end{{center}}
-{{\color{{verde}}\rule{{\linewidth}}{{4pt}}}}\par
+{{\color{{acento}}\rule{{\linewidth}}{{3pt}}}}\par
 {{\footnotesize\color{{gris}} © {date.today().year} {EMPRESA}. Todos los derechos reservados. Prohibida su reproducción
 sin autorización escrita. Generado con el programa {tx(version.PROGRAMA)}.}}
 \end{{titlepage}}
@@ -847,12 +847,12 @@ def sec_resumen(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
     cumple, fallas = veredicto(resultado)
     out = [r"\section{Resumen y conclusiones}"]
     if cumple:
-        out.append(r"\noindent\colorbox{verde}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{El talud CUMPLE} los "
+        out.append(r"\noindent\colorbox{acento}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}\textbf{\ding{51}\ El talud CUMPLE} los "
                    r"factores de seguridad mínimos de la norma en la condición estática y en la pseudo-estática, con "
                    r"los dos métodos.}}")
     else:
-        out.append(r"\noindent\colorbox{rojo}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}\textbf{El talud NO "
-                   r"CUMPLE} los siguientes requisitos. El diseño debe corregirse antes de su presentación.}}")
+        out.append(r"{\setlength{\fboxrule}{1.4pt}\noindent\fcolorbox{black}{white}{\parbox{\dimexpr\linewidth-2\fboxsep-2.8pt}{\textbf{\ding{55}\ El talud \textcolor{rojo}{NO "
+                   r"CUMPLE}} los siguientes requisitos. El diseño debe corregirse antes de su presentación.}}}")
         out.append(r"\begin{enumerate}[itemsep=1pt]" + "".join(rf"\item {{\small {tx(f)}}}" + "\n" for f in fallas)
                    + r"\end{enumerate}")
     out.append(r"\subsection{Factores de seguridad}")
@@ -1015,7 +1015,7 @@ def generar(proyecto: Proyecto, resultado: ResultadoCalculo, ruta_pdf: str, figs
             if os.path.abspath(ruta) != os.path.abspath(destino):
                 shutil.copy(ruta, destino)
             figs_locales[clave] = destino
-    shutil.copy(RECURSOS / "logo_cota_cero.png", os.path.join(carpeta, "logo_cota_cero.png"))
+    shutil.copy(RECURSOS / "zeroslope_mono_negro.png", os.path.join(carpeta, "zeroslope_mono_negro.png"))
     tex = documento(proyecto, resultado, figs_locales, opciones)
     ruta_tex = os.path.join(carpeta, os.path.basename(base) + ".tex")
     with open(ruta_tex, "w", encoding="utf-8") as fh:
