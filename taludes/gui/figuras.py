@@ -1,7 +1,7 @@
 """Figuras de la memoria de cálculo: PNG generados con los mismos lienzos de la interfaz, fuera de pantalla.
 
-Cada lienzo se crea con tamaño fijo (1100 x 600), se dibuja y se exporta con `Lienzo.exportar_png` sin la marca de
-agua del lienzo (la memoria ya lleva el logo en cada página). Debe llamarse desde el hilo de la interfaz.
+Cada lienzo se crea con tamaño fijo (1100 x 600), se dibuja y se exporta con `Lienzo.exportar_png` con el tema
+claro (la memoria ya lleva el logo en cada página). Debe llamarse desde el hilo de la interfaz.
 """
 
 from __future__ import annotations
@@ -18,14 +18,19 @@ from ..memoria import OpcionesMemoria
 from ..proyecto import Proyecto
 from .lienzo_resultados import LienzoCirculoCritico, LienzoMapaFS
 from .lienzo_talud import LienzoModelo
+from .tema import CLARO
 
 ANCHO, ALTO = 1100, 600          # tamaño lógico del lienzo (px)
 ESCALA = 2.0                     # el PNG sale de ANCHO * ESCALA x ALTO * ESCALA
+ESCALA_TEXTO = 1.7               # agranda etiquetas, leyenda, cotas y ejes para que se lean a todo el ancho de la columna
 NOMBRE_CONDICION = dict(CONDICIONES)
 NOMBRE_METODO = dict(METODOS)
 
 
 def _preparar(lienzo):
+    lienzo.tema_fijo = CLARO                    # la memoria es papel: siempre tema claro
+    lienzo.escala_texto = ESCALA_TEXTO
+    lienzo.reservar_leyenda = True
     lienzo.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
     lienzo.setFixedSize(ANCHO, ALTO)
     lienzo.show()
@@ -66,7 +71,7 @@ def generar_figuras(proyecto: Proyecto, resultado: ResultadoCalculo, carpeta: st
 
     def exportar(lienzo, clave: str) -> None:
         ruta = os.path.join(carpeta, clave + ".png")
-        lienzo.exportar_png(ruta, ESCALA, marca_agua=False)
+        lienzo.exportar_png(ruta, ESCALA)
         figs[clave] = ruta
 
     try:

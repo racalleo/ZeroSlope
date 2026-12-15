@@ -1,9 +1,10 @@
-"""Pruebas de humo de la pestaña Resultados (Qt real, sin mostrar en pantalla)."""
+"""Pruebas de humo del modo Resultados (Qt real, sin mostrar en pantalla)."""
 
 import pytest
 
 pytest.importorskip("PySide6")
 from PySide6.QtCore import QEvent, Qt  # noqa: E402
+from PySide6.QtWidgets import QLabel  # noqa: E402
 
 from taludes import calculo  # noqa: E402
 from taludes.documento import Documento  # noqa: E402
@@ -59,15 +60,15 @@ def _elegir(combo, dato):
 
 
 def test_sin_resultado_muestra_el_cartel(ventana):
-    r = ventana.pestana_resultados
+    r = ventana.panel_resultados
     assert r.pila.currentWidget() is r.cartel
     assert "Aún no hay resultados" in r.cartel.text()
 
 
 def test_resumen_tiene_cuatro_filas_con_estado_y_colores(ventana, resultado):
     ventana.documento.poner_resultado(resultado)
-    r = ventana.pestana_resultados
-    assert r.pila.currentWidget() is r.subpestanas
+    r = ventana.panel_resultados
+    assert r.pila.currentWidget() is r.contenido
     t = r.tabla_resumen
     assert t.rowCount() == 4
     assert [t.item(i, 0).text() for i in range(4)] == ["Estática", "Estática", "Pseudo-estática", "Pseudo-estática"]
@@ -85,25 +86,27 @@ def test_resumen_tiene_cuatro_filas_con_estado_y_colores(ventana, resultado):
 
 def test_aviso_de_borde_de_la_grilla_es_claro(ventana, resultado):
     ventana.documento.poner_resultado(resultado)
-    r = ventana.pestana_resultados
+    r = ventana.panel_resultados
     hay_borde = any("borde de la grilla" in a for a in resultado.avisos)
     assert hay_borde, "la grilla chica de la prueba debe dejar el crítico en el borde"
-    assert not r.caja_borde.isHidden()
-    assert "borde de la grilla" in r.caja_borde.text() and "Amplíe la grilla" in r.caja_borde.text()
+    textos = [r.zona_avisos.itemAt(k).widget().findChildren(QLabel)[-1].text() for k in range(r.zona_avisos.count())]
+    assert any("borde de la grilla" in t for t in textos)
+    assert not r.nota_borde.isHidden() and "ampliar la grilla" in r.nota_borde.text()
+    assert not any("conviene ampliar" in t for t in textos)           # la sugerencia se dice una sola vez
 
 
 def test_cambiar_condicion_y_metodo_actualiza_dibujo_y_dovelas(ventana, resultado):
     ventana.documento.poner_resultado(resultado)
-    r = ventana.pestana_resultados
+    r = ventana.panel_resultados
     n_est = len(resultado.estatico.critico_bishop.discretizacion.dovelas)
-    assert r.tabla_dovelas.rowCount() == n_est + 1
-    assert r.tabla_dovelas.item(n_est, 0).text() == "Σ"
+    assert r.tabla_dovelas.rowCount() == n_est
+    assert r.tabla_totales.rowCount() == 1 and r.tabla_totales.item(0, 0).text() == "Σ"
     assert r.tabla_dovelas.columnCount() == 13
     leyenda0 = r.lienzo_circulo.leyenda_texto
     assert "Bishop" in leyenda0 and "Estática" in leyenda0
     _elegir(r.combo_condicion, "pseudoestatico")
     n_ps = len(resultado.pseudoestatico.critico_bishop.discretizacion.dovelas)
-    assert r.tabla_dovelas.rowCount() == n_ps + 1
+    assert r.tabla_dovelas.rowCount() == n_ps
     assert "Pseudo-estática" in r.lienzo_circulo.leyenda_texto != leyenda0
     assert r.lienzo_circulo.analisis is resultado.pseudoestatico.critico_bishop
     _elegir(r.combo_metodo, "fellenius")
@@ -115,44 +118,44 @@ def test_cambiar_condicion_y_metodo_actualiza_dibujo_y_dovelas(ventana, resultad
 
 def test_tabla_de_dovelas_coincide_con_el_motor(ventana, resultado):
     ventana.documento.poner_resultado(resultado)
-    r = ventana.pestana_resultados
+    r = ventana.panel_resultados
     crit = resultado.estatico.critico_bishop
     dv, fila = crit.discretizacion.dovelas[0], crit.bishop.filas[0]
     t = r.tabla_dovelas
     assert t.item(0, 1).text() == f"{dv.b:.3f}" and t.item(0, 2).text() == f"{dv.alfa:.2f}"
     assert t.item(0, 9).text() == f"{fila.actuante:.3f}" and t.item(0, 12).text() == f"{fila.m_alfa:.3f}"
     n = len(crit.discretizacion.dovelas)
-    assert t.item(n, 11).text() == f"{sum(f.resistente for f in crit.bishop.filas):.3f}"
+    assert r.tabla_totales.item(0, 11).text() == f"{sum(f.resistente for f in crit.bishop.filas):.3f}"
     assert "e+" not in "".join(t.item(i, j).text() for i in range(t.rowCount()) for j in range(t.columnCount()))
 
 
 def test_invalidar_el_documento_muestra_el_cartel(ventana, resultado):
     ventana.documento.poner_resultado(resultado)
     ventana.documento.editar("Carga", lambda p: p.agregar_carga_puntual(3.0, 5.0))
-    r = ventana.pestana_resultados
+    r = ventana.panel_resultados
     assert r.pila.currentWidget() is r.cartel
     assert "desactualizados" in r.cartel.text() and "calcule de nuevo" in r.cartel.text()
     ventana.documento.poner_resultado(resultado)
-    assert r.pila.currentWidget() is r.subpestanas
+    assert r.pila.currentWidget() is r.contenido
     ventana.documento.nuevo()
     assert "Aún no hay resultados" in r.cartel.text()
 
 
 def test_modo_circulo_oculta_el_mapa(ventana, resultado, resultado_circulo):
-    r = ventana.pestana_resultados
+    r = ventana.panel_resultados
     ventana.documento.poner_resultado(resultado)
-    assert r.subpestanas.isTabVisible(r.indice_mapa)
+    assert not r.botones_vista["mapa"].isHidden()
     ventana.documento.poner_resultado(resultado_circulo)
-    assert not r.subpestanas.isTabVisible(r.indice_mapa)
+    assert r.botones_vista["mapa"].isHidden() and not ventana.acciones["ver_mapa"].isEnabled()
     assert r.tabla_resumen.rowCount() == 4 and r.lienzo_circulo.analisis is not None
     assert "Círculo definido" in r.etiqueta_datos.text()
 
 
 def test_mapa_colorea_los_centros_y_marca_el_minimo(ventana, resultado):
     ventana.documento.poner_resultado(resultado)
-    r = ventana.pestana_resultados
-    ventana.pestanas.setCurrentWidget(r)
-    r.subpestanas.setCurrentIndex(r.indice_mapa)
+    r = ventana.panel_resultados
+    ventana.ver_resultados("mapa")
+    assert ventana.modo == "resultados" and ventana.lienzo_actual() is r.lienzo_mapa
     m = r.lienzo_mapa
     m.redibujar()
     assert len(m.mapa) == 16
@@ -164,24 +167,54 @@ def test_mapa_colorea_los_centros_y_marca_el_minimo(ventana, resultado):
 
 def test_guardar_imagen_del_circulo(ventana, resultado, tmp_path, qapp):
     ventana.documento.poner_resultado(resultado)
-    r = ventana.pestana_resultados
+    r = ventana.panel_resultados
     ruta = str(tmp_path / "c.png")
     r._pedir_guardar = lambda *a, **k: ruta
-    r.boton_imagen_circulo.click()
+    ventana.ver_resultados("circulo")
+    r.boton_imagen.click()
     from pathlib import Path
     assert Path(ruta).stat().st_size > 1000
     ruta2 = str(tmp_path / "sin_extension")
     r._pedir_guardar = lambda *a, **k: ruta2
-    r.boton_imagen_mapa.click()
+    ventana.ver_resultados("mapa")
+    r.boton_imagen.click()
     assert Path(ruta2 + ".png").exists()
 
 
 def test_calcular_y_saltar_a_resultados(ventana, qapp):
     from test_gui_analisis import _esperar
-    a = ventana.pestana_analisis
-    ventana.pestanas.setCurrentWidget(a)
-    a.calcular()
+    a = ventana.panel_analisis
+    ventana.acciones["calcular"].trigger()             # F5 desde el modo modelo
+    assert ventana.modo == "analisis" and a.calculando
     _esperar(qapp, lambda: not a.calculando)
-    assert ventana.pestanas.currentWidget() is ventana.pestana_resultados
+    assert ventana.modo == "resultados"
     assert ventana.documento.resultado is not None
-    assert ventana.pestana_resultados.tabla_resumen.rowCount() == 4
+    assert ventana.panel_resultados.tabla_resumen.rowCount() == 4
+
+
+def test_modo_resultados_deshabilitado_sin_resultado_y_avisa_desactualizado(ventana, resultado):
+    assert not ventana.botones_modo["resultados"].isEnabled() and not ventana.acciones["dovelas"].isEnabled()
+    assert not ventana.poner_modo("resultados") and ventana.modo == "modelo"
+    ventana.documento.poner_resultado(resultado)
+    assert ventana.botones_modo["resultados"].isEnabled() and ventana.poner_modo("resultados")
+    ventana.documento.editar("Carga", lambda p: p.agregar_carga_puntual(3.0, 5.0))
+    r = ventana.panel_resultados
+    assert ventana.modo == "resultados"                           # se queda y avisa
+    assert r.vista.currentWidget() is r.cartel_vista and "desactualizados" in r.cartel_vista.text()
+    assert ventana.botones_modo["resultados"].isEnabled() and not ventana.acciones["imagen"].isEnabled()
+    assert "desactualizados" in ventana.explorador.elemento(("resultados",)).text(0)
+    ventana.documento.nuevo()
+    assert ventana.modo == "modelo" and not ventana.botones_modo["resultados"].isEnabled()
+
+
+def test_ventanas_de_dovelas_y_resumen_no_modales(ventana, resultado, qapp):
+    ventana.documento.poner_resultado(resultado)
+    r = ventana.panel_resultados
+    ventana.acciones["dovelas"].trigger()
+    ventana.acciones["resumen"].trigger()
+    qapp.processEvents()
+    for w in r.ventanas():
+        assert w.isVisible() and not w.isModal()
+    assert ventana.modo == "resultados"
+    ventana.documento.editar("Carga", lambda p: p.agregar_carga_puntual(3.0, 5.0))
+    assert not any(w.isVisible() for w in r.ventanas())            # no quedan cifras que ya no valen

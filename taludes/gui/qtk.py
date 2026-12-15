@@ -22,6 +22,8 @@ from PySide6.QtGui import QBrush, QColor, QFont, QFontMetricsF, QPainter, QPaint
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QHeaderView, QLabel, QLineEdit, QMessageBox,
                                QPushButton, QTextBrowser, QTreeWidget, QTreeWidgetItem, QWidget)
 
+from . import tema as _tema, tramas as _tramas
+
 COLOR_FILA = {"cumple": ("#145a32", "#e9f7ef"), "nocumple": ("#922b21", "#fdecea"), "aviso": ("#7e5109", "#fef5e7"),
               "total": ("#333333", "#eeeeee"), "sel": ("#000000", "#fff3c4")}
 
@@ -36,8 +38,8 @@ def qcolor(c: str | None, alfa: float = 1.0) -> QColor | None:
     return q
 
 
-def qfont(f) -> QFont:
-    """('Segoe UI', 9, 'bold') → QFont. El tamaño de Tk está en puntos."""
+def qfont(f, escala: float = 1.0) -> QFont:
+    """('Segoe UI', 9, 'bold') → QFont. El tamaño de Tk está en puntos; `escala` lo agranda (figuras de la memoria)."""
     if f is None:
         f = ("Segoe UI", 9)
     if isinstance(f, QFont):
@@ -45,7 +47,7 @@ def qfont(f) -> QFont:
     familia, tam = f[0], f[1] if len(f) > 1 else 9
     estilo = " ".join(f[2:]) if len(f) > 2 else ""
     q = QFont(familia)
-    q.setPointSizeF(abs(float(tam)))
+    q.setPointSizeF(abs(float(tam)) * escala)
     q.setBold("bold" in estilo)
     q.setItalic("italic" in estilo)
     return q
@@ -79,16 +81,22 @@ class Evento:
 class Lienzo(QWidget):
     """Lienzo con la interfaz de tk.Canvas que usa el programa (subconjunto)."""
 
-    def __init__(self, padre=None, fondo: str = "white"):
+    def __init__(self, padre=None, fondo: str | None = None):
         super().__init__(padre)
         self._items: list[dict] = []
         self._sig = 0
-        self._fondo = QColor(fondo)
+        self._fondo = QColor(fondo) if fondo else None     # None: el fondo lo da el tema
+        self.tema_fijo = None                              # Tema que se usa siempre (figuras en papel); None: el activo
+        self.escala_texto = 1.0                            # factor del tamaño de todo el texto (1.7 en las figuras de la memoria)
         self._eventos: dict[str, list[Callable]] = {}
-        self.marca_agua = True
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)     # recibe teclas (<Key>) tras un clic
         self.setMinimumSize(80, 60)
+
+    @property
+    def tema(self):
+        """Tema con el que se dibuja: el fijo (figuras de la memoria, siempre claro) o el activo de la pantalla."""
+        return self.tema_fijo or _tema.actual()
 
     # ---------------------------------------------------------------- tamaño y eventos
     def winfo_width(self) -> int:
@@ -139,9 +147,10 @@ class Lienzo(QWidget):
         self._disparar(f"<ButtonRelease-{n}>", Evento(p.x(), p.y(), modificadores=e.modifiers()))
 
     def mouseDoubleClickEvent(self, e):  # noqa: N802
-        if e.button() == Qt.MouseButton.LeftButton:
+        n = self._BOTONES.get(e.button())
+        if n in ("1", "2"):
             p = e.position()
-            self._disparar("<Double-Button-1>", Evento(p.x(), p.y(), modificadores=e.modifiers()))
+            self._disparar(f"<Double-Button-{n}>", Evento(p.x(), p.y(), modificadores=e.modifiers()))
 
     def wheelEvent(self, e):  # noqa: N802
         p = e.position()
@@ -174,6 +183,10 @@ class Lienzo(QWidget):
     def create_polygon(self, *coords, **o) -> int:
         o.setdefault("fill", "black")
         return self._nuevo("poligono", coords, o)
+
+    def create_trama(self, *coords, trama: str, tinta: str, alfa: float, **o) -> int:
+        """Trama de un material sobre un polígono (ver `tramas`); `tinta` es un color y `alfa` su opacidad."""
+        return self._nuevo("trama", coords, {"trama": trama, "tinta": tinta, "alfa": alfa, **o})
 
     def create_text(self, x, y, **o) -> int:
         return self._nuevo("texto", (x, y), o)
@@ -210,19 +223,17 @@ class Lienzo(QWidget):
         self._pintar_todo(p)
         p.end()
 
-    def _pintar_todo(self, p: QPainter, marca_agua: bool = True):
+    def _pintar_todo(self, p: QPainter):
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
-        p.fillRect(QRectF(0, 0, self.width(), self.height()), self._fondo)
-        if marca_agua:
-            self._pintar_marca_agua(p)
+        p.fillRect(QRectF(0, 0, self.width(), self.height()), self._fondo or QColor(self.tema.lienzo))
         for it in self._items:
             try:
                 getattr(self, "_pintar_" + it["tipo"])(p, it)
             except (ValueError, IndexError, ZeroDivisionError, OverflowError):
                 continue
 
-    def exportar_png(self, ruta: str, escala: float = 2.5, marca_agua: bool = False) -> str:
+    def exportar_png(self, ruta: str, escala: float = 2.5) -> str:
         """Guarda el dibujo actual en PNG a mayor resolución (para la memoria de cálculo)."""
         from PySide6.QtGui import QImage
         img = QImage(int(self.width() * escala), int(self.height() * escala), QImage.Format.Format_ARGB32)
@@ -232,28 +243,10 @@ class Lienzo(QWidget):
         img.setDotsPerMeterY(int(self.logicalDpiY() / 0.0254))
         p = QPainter(img)
         p.scale(escala, escala)
-        self._pintar_todo(p, marca_agua)
+        self._pintar_todo(p)
         p.end()
         img.save(ruta)
         return ruta
-
-    _marca_agua = None  # QPixmap compartido (isotipo de COTA CERO muy tenue)
-
-    def _pintar_marca_agua(self, p: QPainter):
-        if not self.marca_agua:
-            return
-        if Lienzo._marca_agua is None:
-            from pathlib import Path
-            from PySide6.QtGui import QPixmap
-            Lienzo._marca_agua = QPixmap(str(Path(__file__).parent / "recursos" / "marca_agua.png"))
-        pm = Lienzo._marca_agua
-        if pm.isNull():
-            return
-        lado = int(min(self.width(), self.height()) * 0.55)
-        if lado < 60:
-            return
-        x, y = (self.width() - lado) // 2, (self.height() - lado) // 2
-        p.drawPixmap(QRectF(x, y, lado, lado), pm, QRectF(pm.rect()))
 
     @staticmethod
     def _pluma(color, ancho=1.0, dash=None) -> QPen:
@@ -315,6 +308,11 @@ class Lienzo(QWidget):
         p.setBrush(self._brocha(it.get("fill"), it.get("stipple")))
         p.drawEllipse(QRectF(min(x0, x1), min(y0, y1), abs(x1 - x0), abs(y1 - y0)))
 
+    def _pintar_trama(self, p: QPainter, it):
+        c = it["c"]
+        pts = QPolygonF([QPointF(c[i], c[i + 1]) for i in range(0, len(c) - 1, 2)])
+        _tramas.dibujar(p, it["trama"], pts, it["tinta"], it["alfa"], QRectF(0, 0, self.width(), self.height()))
+
     def _pintar_poligono(self, p: QPainter, it):
         c = it["c"]
         pts = QPolygonF([QPointF(c[i], c[i + 1]) for i in range(0, len(c) - 1, 2)])
@@ -327,7 +325,7 @@ class Lienzo(QWidget):
               "sw": (0, 1), "s": (0.5, 1), "se": (1, 1)}
 
     def _medir(self, it) -> tuple[QFont, float, float, Qt.AlignmentFlag]:
-        f = qfont(it.get("font"))
+        f = qfont(it.get("font"), self.escala_texto)
         fm = QFontMetricsF(f)
         texto = str(it.get("text", ""))
         lineas = texto.split("\n")

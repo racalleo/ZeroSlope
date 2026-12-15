@@ -1,4 +1,4 @@
-"""Pruebas de humo de la pestaña Sismo (Qt real, sin mostrar en pantalla)."""
+"""Pruebas de humo de Norma y sismo (Qt real, sin mostrar en pantalla)."""
 
 import pytest
 
@@ -50,7 +50,7 @@ def _cambiar_norma(ventana, pais, norma=None):
 
 
 def test_nec_muestra_zona_y_suelo_y_elegir_cambia_kh(ventana):
-    s = ventana.pestana_sismo
+    s = ventana.panel_sismo
     assert set(s.entradas) == {"zona", "z_vi", "perfil"}
     assert s.etiqueta_kh.text() == f"k<sub>h</sub> = {0.6 * 0.5 * 1.12:.3f}"      # defectos: zona VI, Z = 0.50, perfil D
     _elegir(s.entradas["zona"], "IV")
@@ -65,7 +65,7 @@ def test_nec_muestra_zona_y_suelo_y_elegir_cambia_kh(ventana):
 
 
 def test_valor_fuera_de_rango_muestra_error_y_no_cambia_el_proyecto(ventana):
-    s = ventana.pestana_sismo
+    s = ventana.panel_sismo
     antes = ventana.documento.proyecto.a_dict()
     _escribir(s.entradas["z_vi"], "1.5")
     assert ventana.documento.proyecto.a_dict() == antes
@@ -78,7 +78,7 @@ def test_valor_fuera_de_rango_muestra_error_y_no_cambia_el_proyecto(ventana):
 
 
 def test_texto_no_numerico_muestra_error_sin_excepcion(ventana):
-    s = ventana.pestana_sismo
+    s = ventana.panel_sismo
     antes = ventana.documento.proyecto.a_dict()
     _escribir(s.entradas["z_vi"], "abc")
     assert ventana.documento.proyecto.a_dict() == antes
@@ -89,7 +89,7 @@ def test_texto_no_numerico_muestra_error_sin_excepcion(ventana):
 
 def test_ce020_y_personalizada_piden_kh_y_fs(ventana):
     _cambiar_norma(ventana, "Perú")
-    s = ventana.pestana_sismo
+    s = ventana.panel_sismo
     assert set(s.entradas) == {"kh"}
     assert not s.error_kh.isHidden() and "kh" in s.error_kh.text()      # sin kh no hay coeficiente: muestra el motivo
     assert s.tabla_pasos.isHidden()
@@ -108,7 +108,7 @@ def test_ce020_y_personalizada_piden_kh_y_fs(ventana):
 
 
 def test_cambiar_de_norma_reconstruye_los_campos(ventana):
-    s = ventana.pestana_sismo
+    s = ventana.panel_sismo
     assert set(s.entradas) == {"zona", "z_vi", "perfil"}
     _cambiar_norma(ventana, "Colombia")
     assert set(s.entradas) == {"aa", "perfil", "grupo_uso", "material", "relacion"}
@@ -124,7 +124,7 @@ def test_cambiar_de_norma_reconstruye_los_campos(ventana):
 
 
 def test_condicion_temporal_reduce_kh(ventana):
-    s = ventana.pestana_sismo
+    s = ventana.panel_sismo
     kh_perm = s.etiqueta_kh.text()
     t = ventana.dialogo_proyecto
     t.combo_condicion.setCurrentText("Temporal")
@@ -135,7 +135,7 @@ def test_condicion_temporal_reduce_kh(ventana):
 
 
 def test_kv(ventana):
-    s = ventana.pestana_sismo
+    s = ventana.panel_sismo
     _escribir(s.campo_kv, "0,05")
     assert ventana.documento.proyecto.sismo["kv"] == 0.05
     _escribir(s.campo_kv, "0.9")
@@ -146,7 +146,7 @@ def test_kv(ventana):
 
 
 def test_deshacer_actualiza_los_campos(ventana):
-    s = ventana.pestana_sismo
+    s = ventana.panel_sismo
     _elegir(s.entradas["zona"], "II")
     assert s.entradas["zona"].currentData() == "II"
     ventana.documento.deshacer()
@@ -154,7 +154,7 @@ def test_deshacer_actualiza_los_campos(ventana):
 
 
 def test_tabla_de_pasos_con_dos_decimales_y_referencia(ventana):
-    s = ventana.pestana_sismo
+    s = ventana.panel_sismo
     assert s.tabla_pasos.horizontalHeaderItem(3).text() == "Referencia"
     assert s.tabla_pasos.item(0, 2).text() == "0.50"
     assert s.tabla_pasos.item(s.tabla_pasos.rowCount() - 1, 2).text() == "0.34"      # kh = 0.336 con 2 decimales
@@ -163,7 +163,7 @@ def test_tabla_de_pasos_con_dos_decimales_y_referencia(ventana):
 
 
 def test_sismo_cambia_norma_y_condicion_y_el_dialogo_lo_refleja(ventana):
-    s, d = ventana.pestana_sismo, ventana.dialogo_proyecto
+    s, d = ventana.panel_sismo, ventana.dialogo_proyecto
     p = ventana.documento.proyecto
     assert [s.combo_norma.itemText(i) for i in range(s.combo_norma.count())] == ["NEC", "NSR-10", "CE.020",
                                                                                  "Personalizada"]

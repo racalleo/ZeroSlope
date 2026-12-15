@@ -33,10 +33,75 @@ def ventana(qapp):
     qapp.processEvents()
 
 
-def test_ventana_y_pestanas(ventana):
-    nombres = [ventana.pestanas.tabText(i) for i in range(ventana.pestanas.count())]
-    assert nombres == ["Geometría", "Materiales", "Sismo", "Análisis", "Resultados", "Memoria"]
+def _menu(ventana, titulo):
+    return next(a.menu() for a in ventana.menuBar().actions() if a.text().replace("&", "") == titulo)
+
+
+def _textos(menu):
+    return [a.text().split("\t")[0] for a in menu.actions() if not a.isSeparator()]
+
+
+def test_ventana_menus_sin_editar_y_tres_modos(ventana):
+    nombres = [a.text().replace("&", "") for a in ventana.menuBar().actions()]
+    assert nombres == ["Archivo", "Definir", "Dibujar", "Analizar", "Resultados", "Memoria", "Ver", "Ayuda"]
     assert ventana.windowTitle() == "ZeroSlope - Sin título"
+    assert list(ventana.botones_modo) == ["modelo", "analisis", "resultados"]
+    assert ventana.modo == "modelo" and ventana.botones_modo["modelo"].isChecked()
+    assert ventana.minimumSize().width() == 1100 and ventana.minimumSize().height() == 680
+
+
+def test_cada_menu_tiene_sus_acciones(ventana):
+    assert _textos(_menu(ventana, "Archivo")) == ["Nuevo", "Abrir...", "Datos del proyecto...", "Guardar",
+                                                  "Guardar como...", "Salir"]
+    assert _textos(_menu(ventana, "Definir")) == ["Materiales...", "Estratos (asignación)...", "Norma y sismo...",
+                                                  "Cargas...", "Modelo (y_fondo, γw)..."]
+    assert _textos(_menu(ventana, "Dibujar")) == ["Seleccionar", "Superficie", "Contacto", "Nivel freático",
+                                                  "Carga puntual", "Carga distribuida", "Borrar", "Ajustar a grilla"]
+    assert _textos(_menu(ventana, "Analizar")) == ["Opciones de análisis", "Proponer grilla", "Calcular",
+                                                   "Cancelar cálculo"]
+    assert _textos(_menu(ventana, "Resultados")) == ["Mostrar modelo", "Círculo crítico", "Mapa de FS", "Resumen",
+                                                     "Tabla de dovelas...", "Guardar imagen..."]
+    assert _textos(_menu(ventana, "Memoria")) == ["Generar memoria...", "Perfil de empresa..."]
+    assert _textos(_menu(ventana, "Ver")) == ["Acercar", "Alejar", "Ajustar vista", "Tema", "Unidades", "Explorador",
+                                              "Panel derecho"]
+
+
+def test_atajos_sin_menu_editar_y_tooltips(ventana):
+    atajos = {c: a.shortcut().toString() for c, a in ventana.acciones.items() if not a.shortcut().isEmpty()}
+    for clave, tecla in (("deshacer", "Ctrl+Z"), ("rehacer", "Ctrl+Y"), ("calcular", "F5"), ("materiales", "Ctrl+M"),
+                         ("datos", "Ctrl+D"), ("guardar", "Ctrl+S")):
+        assert atajos[clave] == tecla
+        assert ventana.acciones[clave] in ventana.actions()          # el atajo funciona sin menú
+    assert ventana.acciones["calcular"].toolTip() == "Calcular (F5)"
+    assert ventana.acciones["seleccionar"].toolTip() == "Seleccionar (Esc)"
+    for clave, a in ventana.acciones.items():
+        assert not a.toolTip().endswith("..."), clave
+    barra = [a for a in ventana.barra_iconos.actions() if a in ventana.acciones.values()]
+    assert all(not a.icon().isNull() for a in barra) and len(barra) == 15
+
+
+def test_conmutador_de_modo_y_barra_de_dibujo(ventana):
+    ventana.botones_modo["analisis"].click()
+    assert ventana.modo == "analisis" and ventana.lienzo_actual() is ventana.panel_analisis.lienzo
+    assert ventana.pila_panel.currentWidget() is ventana.panel_analisis
+    assert not ventana.acciones["superficie"].isEnabled() and not ventana.acciones["borrar"].isEnabled()
+    ventana.acciones["ver_modelo"].trigger()
+    assert ventana.modo == "modelo" and ventana.lienzo_actual() is ventana.lienzo_modelo
+    assert ventana.acciones["superficie"].isEnabled()
+    ventana.acciones["superficie"].trigger()
+    assert ventana.lienzo_modelo.herramienta == "superficie"
+    assert "Enter" in ventana.etiqueta_ayuda.completo
+    ventana.acciones["opciones"].trigger()
+    assert ventana.modo == "analisis" and "grilla" in ventana.etiqueta_ayuda.completo
+
+
+def test_dibujar_ajuste_a_grilla_sincronizado(ventana):
+    assert ventana.acciones["grilla"].isChecked() and ventana.controles.casilla.isChecked()
+    ventana.acciones["grilla"].trigger()
+    assert not ventana.controles.casilla.isChecked()
+    assert not ventana.lienzo_modelo.ajuste and not ventana.panel_analisis.lienzo.ajuste
+    ventana.controles.casilla.setChecked(True)
+    assert ventana.acciones["grilla"].isChecked() and ventana.lienzo_modelo.ajuste
 
 
 def test_titulo_con_asterisco_y_guardar(ventana, tmp_path):
@@ -92,7 +157,7 @@ def test_abrir_archivo_corrupto_no_rompe(ventana, tmp_path, monkeypatch):
 
 # ------------------------------------------------------------------ diálogo Datos del proyecto
 def test_datos_del_proyecto_en_el_menu(ventana):
-    textos = [a.text() for a in ventana.menuBar().actions()[0].menu().actions()]
+    textos = _textos(_menu(ventana, "Archivo"))
     assert "Datos del proyecto..." in textos
     ventana.accion_datos.trigger()
     assert ventana.aperturas_datos == [1]
@@ -105,7 +170,7 @@ def test_dialogo_proyecto_grupos_y_unidades(ventana):
     assert d.windowTitle() == "Datos del proyecto"
     assert [g.title() for g in d.findChildren(QGroupBox)] == ["Datos del proyecto", "Norma y condición", "Unidades"]
     grupo = d.findChildren(QGroupBox)[2]
-    assert [e.text() for e in grupo.findChildren(QLabel)] == ["Sistema MKS"]
+    assert [e.text() for e in grupo.findChildren(QLabel)] == ["Sistema: tonf, m. Se cambia en Ver > Unidades o con el botón de la barra de estado."]
     d.boton_aceptar.click()
     assert not d.isVisible()
 
@@ -121,7 +186,7 @@ def test_dialogo_muestra_norma_de_otro_pais(ventana):
     assert d.combo_norma.count() == 2
 
 
-# ------------------------------------------------------------------ pestañas (cont.)
+# ------------------------------------------------------------------ Datos del proyecto (cont.)
 def test_proyecto_escribir_en_campo(ventana):
     t = ventana.dialogo_proyecto
     t.campos["cliente"].setText("Empresa X")
@@ -133,10 +198,10 @@ def test_proyecto_escribir_en_campo(ventana):
 def test_proyecto_edicion_de_texto_fusiona(ventana):
     t = ventana.dialogo_proyecto
     for texto in ("A", "Ab", "Abc"):
-        t.campos["calculista"].textEdited.emit(texto)
-    assert ventana.documento.proyecto.datos["calculista"] == "Abc"
+        t.campos["ubicacion"].textEdited.emit(texto)
+    assert ventana.documento.proyecto.datos["ubicacion"] == "Abc"
     ventana.documento.deshacer()
-    assert ventana.documento.proyecto.datos["calculista"] == ""
+    assert ventana.documento.proyecto.datos["ubicacion"] == ""
     assert not ventana.documento.puede_deshacer
 
 
@@ -166,13 +231,13 @@ def test_proyecto_condicion_y_deshacer_refresca(ventana):
     assert t.combo_condicion.currentText() == "Permanente"
 
 
-# ------------------------------------------------------------------ pestaña Geometría
+# ------------------------------------------------------------------ modo Modelo (tabla de coordenadas)
 def _celda_editar(tabla, fila, col, texto):
     tabla.item(fila, col).setText(texto)       # dispara itemChanged como una edición del usuario
 
 
 def test_geometria_tabla_muestra_superficie_y_contacto(ventana):
-    t = ventana.pestana_geometria
+    t = ventana.panel_modelo
     assert t.tabla_puntos.rowCount() == 4
     assert t.tabla_puntos.item(1, 1).text() == "12" and t.tabla_puntos.item(1, 2).text() == "10"
     t.combo_linea.setCurrentIndex(t.combo_linea.findText("Contacto 1"))
@@ -186,7 +251,7 @@ def test_geometria_tabla_muestra_superficie_y_contacto(ventana):
 
 
 def test_geometria_editar_celda_cambia_el_proyecto(ventana):
-    t = ventana.pestana_geometria
+    t = ventana.panel_modelo
     _celda_editar(t.tabla_puntos, 1, 1, "13,5")
     assert ventana.documento.proyecto.superficie[1] == [13.5, 10.0]
     _celda_editar(t.tabla_puntos, 1, 2, "11")
@@ -195,7 +260,7 @@ def test_geometria_editar_celda_cambia_el_proyecto(ventana):
 
 
 def test_geometria_celda_invalida_vuelve_al_valor(ventana):
-    t = ventana.pestana_geometria
+    t = ventana.panel_modelo
     _celda_editar(t.tabla_puntos, 1, 1, "abc")
     assert ventana.documento.proyecto.superficie[1] == [12.0, 10.0]
     assert t.tabla_puntos.item(1, 1).text() == "12"
@@ -203,14 +268,14 @@ def test_geometria_celda_invalida_vuelve_al_valor(ventana):
 
 
 def test_geometria_x_fuera_de_vecinos_se_recorta(ventana):
-    t = ventana.pestana_geometria
+    t = ventana.panel_modelo
     _celda_editar(t.tabla_puntos, 1, 1, "50")
     assert ventana.documento.proyecto.superficie[1][0] == pytest.approx(26.99)
     assert t.tabla_puntos.item(1, 1).text() == "26.99"
 
 
 def test_geometria_mover_por_api_actualiza_la_tabla(ventana):
-    t = ventana.pestana_geometria
+    t = ventana.panel_modelo
     ventana.documento.editar("Mover punto", lambda p: p.mover_punto(SUP, 1, 8.0, 9.0))
     assert t.tabla_puntos.item(1, 1).text() == "8" and t.tabla_puntos.item(1, 2).text() == "9"
     ventana.documento.deshacer()
@@ -218,7 +283,7 @@ def test_geometria_mover_por_api_actualiza_la_tabla(ventana):
 
 
 def test_geometria_botones_de_puntos(ventana):
-    t = ventana.pestana_geometria
+    t = ventana.panel_modelo
     sup = ventana.documento.proyecto.superficie
     t.tabla_puntos.selectRow(0)
     t.agregar_punto()                                 # entre el punto 1 y el 2: x = 6
@@ -234,7 +299,7 @@ def test_geometria_botones_de_puntos(ventana):
 
 
 def test_geometria_borrar_linea(ventana):
-    t = ventana.pestana_geometria
+    t = ventana.panel_modelo
     t.combo_linea.setCurrentIndex(t.combo_linea.findText("Nivel freático"))
     t.combo_linea.activated.emit(t.combo_linea.currentIndex())
     t.borrar_linea()
@@ -248,33 +313,34 @@ def test_geometria_borrar_linea(ventana):
     assert "superficie" in ventana.statusBar().currentMessage().lower()
 
 
-def test_geometria_modelo_y_cargas(ventana):
-    t = ventana.pestana_geometria
+def test_definir_modelo_y_cargas(ventana):
+    m, c = ventana.dialogo_modelo, ventana.dialogo_cargas
     p = ventana.documento.proyecto
-    t.campo_y_fondo.setText("-15")
-    t.campo_y_fondo.editingFinished.emit()
+    m.campo_y_fondo.setText("-15")
+    m.campo_y_fondo.editingFinished.emit()
     assert p.y_fondo == -15.0
-    t.campo_y_fondo.setText("5")                      # sobre el terreno: rechazado
-    t.campo_y_fondo.editingFinished.emit()
-    assert p.y_fondo == -15.0 and t.campo_y_fondo.text() == "-15"
-    t.campo_gamma_w.setText("1.02")
-    t.campo_gamma_w.editingFinished.emit()
+    m.campo_y_fondo.setText("5")                      # sobre el terreno: rechazado y se dice en la ventana
+    m.campo_y_fondo.editingFinished.emit()
+    assert p.y_fondo == -15.0 and m.campo_y_fondo.text() == "-15"
+    assert not m.etiqueta_mensaje.isHidden() and m.etiqueta_mensaje.text()
+    m.campo_gamma_w.setText("1.02")
+    m.campo_gamma_w.editingFinished.emit()
     assert p.gamma_w == 1.02
-    t.agregar_carga("puntual")
-    t.agregar_carga("distribuida")
+    c.agregar_carga("puntual")
+    c.agregar_carga("distribuida")
     assert len(p.cargas_puntuales) == 1 and len(p.cargas_distribuidas) == 1 and p.problemas() == []
-    _celda_editar(t.tabla_puntuales, 0, 1, "25")
+    _celda_editar(c.tabla_puntuales, 0, 1, "25")
     assert p.cargas_puntuales[0]["P"] == 25.0
-    _celda_editar(t.tabla_distribuidas, 0, 2, "-3")   # q negativa: rechazada
-    assert p.cargas_distribuidas[0]["q"] == 5.0 and t.tabla_distribuidas.item(0, 2).text() == "5"
-    t.tabla_puntuales.selectRow(0)
-    t.borrar_carga("puntual")
+    _celda_editar(c.tabla_distribuidas, 0, 2, "-3")   # q negativa: rechazada
+    assert p.cargas_distribuidas[0]["q"] == 5.0 and c.tabla_distribuidas.item(0, 2).text() == "5"
+    c.tabla_puntuales.selectRow(0)
+    c.borrar_carga("puntual")
     assert p.cargas_puntuales == []
 
 
 def test_geometria_lienzo_sincroniza_la_tabla(ventana):
     from taludes.gui.qtk import Evento
-    t = ventana.pestana_geometria
+    t = ventana.panel_modelo
     lz = t.lienzo
     lz.vista.escala, lz.vista.x0, lz.vista.y0 = 10.0, -5.0, -12.0
     lz.vista.redimensionar(lz.width(), lz.height())
@@ -292,9 +358,18 @@ def test_geometria_lienzo_sincroniza_la_tabla(ventana):
     assert (lz.sel_ref, lz.sel_punto) == (("superficie",), 3)
 
 
-# ------------------------------------------------------------------ pestaña Materiales
-def test_materiales_cambiar_material_de_un_estrato(ventana):
-    t = ventana.pestana_materiales
+# ------------------------------------------------------------------ materiales y estratos
+def _material(ventana, **campos):
+    """Sustituye la ejecución de «Datos del material»: escribe los campos y pulsa Aceptar."""
+    def abrir(d):
+        for clave, texto in campos.items():
+            (d.campo_nombre if clave == "nombre" else d.campos[clave]).setText(texto)
+        d.boton_aceptar.click()
+    ventana.dialogo_materiales._abrir_material = abrir
+
+
+def test_estratos_cambiar_material_de_un_estrato(ventana):
+    t = ventana.dialogo_estratos
     assert len(t.combos_estrato) == 2
     assert [t.combos_estrato[0].itemText(i) for i in range(2)] == ["Relleno", "Arcilla"]
     assert t.combos_estrato[0].currentText() == "Relleno" and t.combos_estrato[1].currentText() == "Arcilla"
@@ -305,49 +380,81 @@ def test_materiales_cambiar_material_de_un_estrato(ventana):
     assert t.combos_estrato[0].currentText() == "Relleno"
 
 
-def test_materiales_editar_celdas_y_validar(ventana):
-    t = ventana.pestana_materiales
+def test_materiales_modificar_y_validar(ventana):
+    t = ventana.dialogo_materiales
     p = ventana.documento.proyecto
-    t.tabla.item(0, 3).setText("1,5")
-    assert p.materiales[0].c == 1.5
-    t.tabla.item(0, 4).setText("95")                    # phi >= 90: rechazado
-    assert p.materiales[0].phi == 25.0 and t.tabla.item(0, 4).text() == "25"
-    assert "phi" in ventana.statusBar().currentMessage()
-    t.tabla.item(0, 1).setText("0")                     # gamma > 0
-    assert p.materiales[0].gamma_nat == 1.8 and t.tabla.item(0, 1).text() == "1.8"
-    t.tabla.item(0, 3).setText("-2")                    # c >= 0
-    assert p.materiales[0].c == 1.5
-    t.tabla.item(1, 0).setText("Arcilla blanda")
+    d = t.dialogo_material
+    t.seleccionar(0)
+    _material(ventana, c="1,5")
+    t.botones["modificar"].click()
+    assert p.materiales[0].c == 1.5 and t.tabla.item(0, 3).text() == "1.5"
+    for campo, malo, parte in (("phi", "95", "phi"), ("gamma_nat", "0", "gamma_nat"), ("c", "-2", "c del"),
+                               ("phi", "abc", "número"), ("nombre", "  ", "nombre")):
+        d.preparar(0)
+        (d.campo_nombre if campo == "nombre" else d.campos[campo]).setText(malo)
+        d.show()
+        d.boton_aceptar.click()
+        assert d.isVisible(), campo                      # el error se ve en la ventana y no se cierra
+        assert not d.etiqueta_mensaje.isHidden() and parte.lower() in d.etiqueta_mensaje.text().lower(), campo
+        d.reject()
+    m = p.materiales[0]
+    assert (m.nombre, m.gamma_nat, m.c, m.phi) == ("Relleno", 1.8, 1.5, 25.0)
+    t.seleccionar(1)
+    _material(ventana, nombre="Arcilla blanda")
+    t.modificar()
     assert p.materiales[1].nombre == "Arcilla blanda"
-    assert t.combos_estrato[1].currentText() == "Arcilla blanda"
+    assert ventana.dialogo_estratos.combos_estrato[1].currentText() == "Arcilla blanda"
 
 
-def test_materiales_agregar_y_borrar(ventana):
-    t = ventana.pestana_materiales
+def test_materiales_doble_clic_modifica(ventana):
+    t = ventana.dialogo_materiales
+    abiertos = []
+    t._abrir_material = lambda d: abiertos.append((d.indice, d.campo_nombre.text()))
+    t.seleccionar(1)
+    t.tabla.cellDoubleClicked.emit(1, 0)
+    assert abiertos == [(1, "Arcilla")]
+
+
+def test_materiales_agregar_copiar_y_borrar(ventana):
+    t = ventana.dialogo_materiales
     p = ventana.documento.proyecto
-    t.agregar()
-    assert len(p.materiales) == 3 and t.tabla.rowCount() == 3
-    t.tabla.selectRow(0)
-    t.borrar()                                          # en uso: se rechaza con mensaje
-    assert len(p.materiales) == 3 and "estrato" in ventana.statusBar().currentMessage()
-    t.tabla.selectRow(2)
-    t.borrar()
-    assert len(p.materiales) == 2
+    _material(ventana)
+    t.botones["agregar"].click()
+    assert len(p.materiales) == 3 and t.tabla.rowCount() == 3 and p.materiales[2].nombre == "Material 3"
+    t.seleccionar(0)
+    t.botones["copiar"].click()
+    assert len(p.materiales) == 4 and p.materiales[3].nombre == "Relleno (copia)"
+    assert (p.materiales[3].phi, p.materiales[3].trama) == (p.materiales[0].phi, p.materiales[0].trama)
+    t._abrir_material = lambda d: d.reject()            # cancelar «Datos del material»: no agrega nada
+    t.botones["agregar"].click()
+    assert len(p.materiales) == 4
+    t.seleccionar(0)
+    t.botones["borrar"].click()                          # en uso: se rechaza con mensaje
+    assert len(p.materiales) == 4 and "estrato" in t.etiqueta_mensaje.text()
+    t.seleccionar(3)
+    t.botones["borrar"].click()
+    assert len(p.materiales) == 3
 
 
 def test_materiales_color(ventana):
-    t = ventana.pestana_materiales
-    t._elegir_color = lambda actual: "#112233"
-    t.botones_color[0].click()
+    d = ventana.dialogo_materiales.dialogo_material
+    d.preparar(0)
+    d._elegir_color = lambda actual: "#112233"
+    d.boton_color.click()
+    assert d.boton_color.text() == "#112233"
+    d.boton_aceptar.click()
     assert ventana.documento.proyecto.materiales[0].color == "#112233"
-    t._elegir_color = lambda actual: None               # diálogo cancelado
-    t.botones_color[0].click()
+    d.preparar(0)
+    d._elegir_color = lambda actual: None               # diálogo de color cancelado
+    d.boton_color.click()
+    d.boton_aceptar.click()
     assert ventana.documento.proyecto.materiales[0].color == "#112233"
 
 
-def test_materiales_clic_en_estrato_selecciona_combo(ventana):
+def test_estratos_clic_en_estrato_selecciona_combo(ventana):
     from taludes.gui.qtk import Evento
-    t = ventana.pestana_materiales
+    t = ventana.dialogo_estratos
+    t.show()
     lz = t.lienzo
     lz.vista.escala, lz.vista.x0, lz.vista.y0 = 10.0, -5.0, -12.0
     lz.vista.redimensionar(lz.width(), lz.height())
@@ -357,10 +464,11 @@ def test_materiales_clic_en_estrato_selecciona_combo(ventana):
     a, b = lz.vista.a_pantalla(5.0, 8.0)
     lz._disparar("<Button-1>", Evento(a, b))
     assert lz.estrato_sel == 0
+    t.reject()
 
 
-def test_materiales_estratos_siguen_los_contactos(ventana):
-    t = ventana.pestana_materiales
+def test_estratos_siguen_los_contactos(ventana):
+    t = ventana.dialogo_estratos
     ventana.documento.editar("Agregar contacto", lambda p: p.agregar_contacto([[0.0, 9.0], [45.0, 3.0]]))
     assert len(t.combos_estrato) == 3
     assert [c.currentText() for c in t.combos_estrato] == ["Relleno", "Relleno", "Arcilla"]

@@ -12,6 +12,7 @@ from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QSplashScreen, QVBoxLayout
 
 from .. import version
+from . import tema
 
 RECURSOS = Path(__file__).parent / "recursos"
 EMPRESA = version.EMPRESA
@@ -98,7 +99,7 @@ def pantalla_inicio() -> QSplashScreen:
 def _enlaces() -> str:
     """Enlaces de la ventana Acerca de: Instagram de la empresa."""
     enlaces = [("Instagram", version.URL_INSTAGRAM)]
-    estilo_enlace = "color:#111111; text-decoration:underline;"
+    estilo_enlace = "text-decoration:underline;"
     return " - ".join(f"<a href='{url}' style='{estilo_enlace}'>{titulo}</a>" for titulo, url in enlaces)
 
 
@@ -107,7 +108,6 @@ class AcercaDe(QDialog):
         super().__init__(padre)
         self.setWindowTitle(f"Acerca de {PRODUCTO}")
         self.setWindowIcon(icono())
-        self.setStyleSheet("QDialog { background: #ffffff; }")
         vl = QVBoxLayout(self)
         vl.setContentsMargins(28, 24, 28, 18)
         vl.setSpacing(10)
@@ -117,7 +117,7 @@ class AcercaDe(QDialog):
         ic.setPixmap(icono_producto(72))
         cab.addWidget(ic)
         nombre = QLabel(PRODUCTO)
-        nombre.setStyleSheet("font-size:26pt; font-weight:700; color:#111111; padding-left:10px;")
+        nombre.setStyleSheet("font-size:26pt; font-weight:700; padding-left:10px;")
         cab.addWidget(nombre)
         cab.addStretch(1)
         vl.addLayout(cab)
@@ -125,15 +125,16 @@ class AcercaDe(QDialog):
         franja.setFixedHeight(5)
         franja.setStyleSheet(f"background:{VERDE}; border-radius:2px;")
         vl.addWidget(franja)
+        gris = tema.actual().atenuado
         texto = QLabel(
             f"<p style='font-size:12pt; font-weight:600; margin:4px 0;'>{DESCRIPCION}</p>"
             f"<p style='margin:2px 0;'>Versión {VERSION}</p>"
             "<p style='margin:8px 0 2px 0;'>Análisis de estabilidad de taludes por equilibrio límite: Fellenius y "
             "Bishop simplificado, búsqueda del círculo crítico, nivel freático, cargas y sismo pseudo-estático, con "
             "verificación según NEC, NSR-10 y CE.020.</p>"
-            "<p style='margin:2px 0;'>Unidades MKS (m, tonf, tonf/m³, tonf/m², grados).</p>"
-            f"<p style='margin:12px 0 0 0; color:#555;'>{derechos()}</p>"
-            "<p style='margin:2px 0; color:#777; font-size:8pt;'>Los resultados deben ser revisados por un "
+            "<p style='margin:2px 0;'>Unidades a elegir: tonf, kN o kgf con longitudes en m (botón de la barra de estado).</p>"
+            f"<p style='margin:12px 0 0 0; color:{gris};'>{derechos()}</p>"
+            f"<p style='margin:2px 0; color:{gris}; font-size:8pt;'>Los resultados deben ser revisados por un "
             "ingeniero responsable.</p>"
             f"<p style='margin:10px 0 0 0;'>{_enlaces()}</p>")
         texto.setWordWrap(True)
@@ -142,7 +143,7 @@ class AcercaDe(QDialog):
         texto.setFixedWidth(470)
         vl.addWidget(texto)
         por = QLabel("Desarrollado por")
-        por.setStyleSheet("color:#777; font-size:8pt;")
+        por.setStyleSheet(f"color:{gris}; font-size:8pt;")
         por.setAlignment(Qt.AlignmentFlag.AlignCenter)
         vl.addWidget(por)
         lg = QLabel()
@@ -166,4 +167,4 @@ class PieDerechos(QLabel):
         self.setTextFormat(Qt.TextFormat.RichText)
         self.setText(f"<img src='{ruta('zeroslope.png')}' height='14' style='vertical-align:middle'> "
                      f"&nbsp;{derechos()}")
-        self.setStyleSheet("color:#555; padding-right:8px;")
+        self.setStyleSheet("padding-right:8px;")

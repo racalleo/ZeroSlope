@@ -19,8 +19,16 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from taludes import memoria, version  # noqa: E402
-from taludes.memoria import sub, tx  # noqa: E402
+from taludes.memoria import Logos, sub, tx  # noqa: E402
+from taludes.perfil import PerfilEmpresa  # noqa: E402
 from taludes.proyecto import proyecto_nuevo  # noqa: E402
+
+# Los PDF propios (validación, revisión normativa, manual) no dependen del perfil del usuario: llevan un perfil
+# explícito de COTA CERO INGENIERÍA (autora), acento Grafito y el logo monocromático de ZeroSlope
+PERFIL_COTA_CERO = PerfilEmpresa(nombre=version.EMPRESA, color_acento="#3A3F44",
+                                 pie="© {anio} {empresa}. Todos los derechos reservados.", mostrar_zeroslope=False,
+                                 papel="A4")
+LOGOS_COTA_CERO = Logos(empresa="zeroslope_mono_negro.png")
 
 ANCHO_UTIL_CM = 16.6
 _NIVELES = ("section", "subsection", "paragraph")
@@ -268,16 +276,16 @@ class DocumentoLatex:
     def portada(self) -> str:
         filas = "".join(rf"\textbf{{{inline(a)}}} & {inline(b)} \\ " for a, b in self.datos)
         return rf"""\begin{{titlepage}}\thispagestyle{{empty}}
-\noindent\includegraphics[width=8.5cm]{{logo_cota_cero.png}}\par\vspace{{2cm}}
-{{\color{{verde}}\rule{{\linewidth}}{{4pt}}}}\par\vspace{{4mm}}
+\noindent\includegraphics[width=3.6cm]{{zeroslope_mono_negro.png}}\par\vspace{{1.6cm}}
+{{\color{{acento}}\rule{{\linewidth}}{{3pt}}}}\par\vspace{{4mm}}
 {{\Huge\bfseries {tx(self.titulo.upper())}}}\par\vspace{{4mm}}
 {{\Large {tx(self.subtitulo)}}}\par\vspace{{4mm}}
-{{\color{{verde}}\rule{{\linewidth}}{{1.5pt}}}}\par\vspace{{1cm}}
+{{\color{{grislinea}}\rule{{\linewidth}}{{1pt}}}}\par\vspace{{1cm}}
 \begin{{tabularx}}{{\linewidth}}{{@{{}}>{{\raggedright}}p{{4.4cm}}X@{{}}}}
 \textbf{{Programa}} & {tx(version.PRODUCTO)}, versión {tx(version.VERSION)} \\
 {filas}\textbf{{Fecha}} & {date.today():%d/%m/%Y} \\
 \end{{tabularx}}
-\vfill{{\color{{verde}}\rule{{\linewidth}}{{4pt}}}}\par
+\vfill{{\color{{acento}}\rule{{\linewidth}}{{3pt}}}}\par
 {{\footnotesize\color{{gris}} © {date.today().year} {version.EMPRESA}. Todos los derechos reservados.}}
 \end{{titlepage}}
 \setcounter{{page}}{{2}}
@@ -285,7 +293,7 @@ class DocumentoLatex:
 \newpage"""
 
     def latex(self) -> str:
-        pre = memoria.preambulo(proyecto_nuevo(), self.titulo)
+        pre = memoria.preambulo(proyecto_nuevo(), self.titulo, PERFIL_COTA_CERO, LOGOS_COTA_CERO)
         pre += "\\makeatletter\\g@addto@macro\\UrlBreaks{\\do\\-\\do\\.\\do\\_}\\makeatother\n"
         return "\n\n".join([pre, r"\begin{document}", self.portada(), *self.cuerpo, r"\end{document}"]) + "\n"
 
@@ -294,7 +302,7 @@ class DocumentoLatex:
         salida_pdf = Path(salida_pdf).resolve()
         carpeta = salida_pdf.with_name(salida_pdf.stem + "_archivos")
         carpeta.mkdir(parents=True, exist_ok=True)
-        shutil.copy(memoria.RECURSOS / "logo_cota_cero.png", carpeta / "logo_cota_cero.png")
+        shutil.copy(memoria.RECURSOS / "zeroslope_mono_negro.png", carpeta / "zeroslope_mono_negro.png")
         for origen, nombre in self.imagenes:
             shutil.copy(origen, carpeta / nombre)
         ruta_tex = carpeta / (salida_pdf.stem + ".tex")

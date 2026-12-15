@@ -57,14 +57,37 @@ def margen_texto(margen: float | None) -> str:
     return f"{margen * 100:+.1f} %"
 
 
-def estado_color(estado: str) -> tuple[str, str]:
+def estado_color(estado: str, tema=None) -> tuple[str, str]:
     """(texto de color, color de fondo) del estado de una verificación, como `qtk.COLOR_FILA`:
-    cumple verde, no cumple e inestable rojo, sin resultado gris."""
-    return _COLORES[_ESTADOS[estado][1]]
+    cumple verde, no cumple e inestable rojo, sin resultado gris. Con `tema` (de `gui.tema`) usa sus colores;
+    sin él, los del tema claro (papel)."""
+    clave = _ESTADOS[estado][1]
+    if tema is None:
+        return _COLORES[clave]
+    fg, bg, _borde = {"cumple": tema.cumple, "nocumple": tema.nocumple, "total": tema.info}[clave]
+    return fg, bg
+
+
+def estado_global(estados) -> str:
+    """Estado de una condición a partir de los de sus métodos: "inestable" si alguno lo es; si no, "no cumple" si
+    alguno no cumple; "sin resultado" si alguno no lo tiene (no se puede afirmar que cumple); si no, "cumple"."""
+    estados = list(estados)
+    for malo in ("inestable", "no cumple", "sin resultado"):
+        if malo in estados:
+            return malo
+    return "cumple" if estados else "sin resultado"
 
 
 def estado_texto(estado: str) -> str:
     return _ESTADOS[estado][0]
+
+
+def num_u(v: float | None, magnitud: str, sistema: str, dec: int | None = None) -> str:
+    """Valor interno (tonf, m) convertido al sistema y con sus decimales (o `dec`)."""
+    from . import unidades
+    if v is None:
+        return "-"
+    return num(unidades.convertir(v, magnitud, sistema), unidades.decimales(magnitud, sistema) if dec is None else dec)
 
 
 def a_numero(texto, nombre: str = "el valor") -> float:

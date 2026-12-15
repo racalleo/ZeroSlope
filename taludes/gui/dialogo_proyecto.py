@@ -1,34 +1,33 @@
-"""Diálogo Datos del proyecto: datos generales, país, norma y condición. Los cambios van en vivo al documento."""
+"""Diálogo Datos del proyecto: datos generales, país, norma y condición. Los cambios se ven en vivo; Aceptar deja un
+solo paso de deshacer y Cancelar los descarta."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
-                               QVBoxLayout)
+from PySide6.QtWidgets import QComboBox, QLabel, QLineEdit, QPlainTextEdit
 
+from .. import unidades
 from ..motor.normas import NORMAS
 from ..proyecto import NORMAS_POR_PAIS
 from . import estilo
+from .dialogos.base import DialogoDefinir
 
 PAISES = NORMAS_POR_PAIS
 CONDICIONES = {"Permanente": "permanente", "Temporal": "temporal"}
 ETIQUETAS = (("proyecto", "Proyecto"), ("ubicacion", "Ubicación"), ("cliente", "Cliente"),
              ("calculista", "Calculista"), ("fecha", "Fecha"))
-UNIDADES = "Sistema MKS"
+UNIDADES = "Sistema: {sistema}. Se cambia en Ver > Unidades o con el botón de la barra de estado."
 
 
-class DialogoProyecto(QDialog):
+class DialogoProyecto(DialogoDefinir):
+    TAMANO = (580, 500)
+
     def __init__(self, documento, mensaje, parent=None):
-        super().__init__(parent)
-        self.setWindowTitle("Datos del proyecto")
+        super().__init__(documento, "Datos del proyecto", parent, mensaje)
         self.setMinimumWidth(560)
-        self.documento = documento
-        self.mensaje = mensaje
         self._refrescando = False
         self.campos: dict[str, QLineEdit] = {}
-
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(12, 10, 12, 10)
+        lay = self.cuerpo
 
         g, gl = estilo.grupo("Datos del proyecto")
         for fila, (clave, titulo) in enumerate(ETIQUETAS):
@@ -64,18 +63,12 @@ class DialogoProyecto(QDialog):
         lay.addWidget(g)
 
         g, gl = estilo.grupo("Unidades")
-        gl.addWidget(estilo.nota(UNIDADES), 0, 0)
+        self.nota_unidades = estilo.nota(UNIDADES.format(sistema=unidades.texto_sistema(documento.proyecto.unidades)))
+        gl.addWidget(self.nota_unidades, 0, 0)
         lay.addWidget(g)
 
-        fila = QHBoxLayout()
-        fila.addStretch(1)
-        self.boton_aceptar = QPushButton("Aceptar")
-        self.boton_aceptar.setProperty("primario", True)
-        self.boton_aceptar.setMinimumWidth(100)
+        lay.addStretch(1)
         self.boton_aceptar.setDefault(True)
-        self.boton_aceptar.clicked.connect(self.accept)
-        fila.addWidget(self.boton_aceptar)
-        lay.addLayout(fila)
 
         documento.suscribir(self._refrescar)
         self._refrescar()
@@ -115,6 +108,7 @@ class DialogoProyecto(QDialog):
         p = self._proyecto
         self._refrescando = True
         try:
+            self.nota_unidades.setText(UNIDADES.format(sistema=unidades.texto_sistema(p.unidades)))
             for clave, e in self.campos.items():
                 if e.text() != p.datos.get(clave, ""):
                     e.setText(p.datos.get(clave, ""))
@@ -125,7 +119,7 @@ class DialogoProyecto(QDialog):
             self.combo_norma.clear()
             for n in PAISES[pais]:
                 self.combo_norma.addItem(n, n)
-            if p.norma not in PAISES[pais]:                # norma elegida en la pestaña Sismo, de otro país
+            if p.norma not in PAISES[pais]:                # norma elegida en Norma y sismo, de otro país
                 self.combo_norma.addItem(f"{p.norma} (de otro país)", p.norma)
             self.combo_norma.setCurrentIndex(self.combo_norma.findData(p.norma))
             self.combo_condicion.setCurrentText(next(k for k, v in CONDICIONES.items() if v == p.condicion))

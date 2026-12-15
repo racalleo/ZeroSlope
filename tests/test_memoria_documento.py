@@ -55,10 +55,10 @@ def _que_cumple(r):
 def test_resumen_cumple_y_no_cumple():
     p, r = proyecto_de(), resultado_de()
     malo = memoria.sec_resumen(p, r)
-    assert "NO CUMPLE" in malo and r"\colorbox{rojo}" in malo and malo.count(r"\item") == 4
+    assert "NO CUMPLE" in malo and "fcolorbox{black}{white}" in malo and malo.count(r"\item") == 4
     bueno = memoria.sec_resumen(p, _que_cumple(r))
     assert "CUMPLE" in bueno and "NO CUMPLE" not in bueno and r"\cumple{}" in bueno
-    assert r"\colorbox{verde}" in bueno
+    assert r"\colorbox{negroestado}" in bueno and "verde" not in bueno
 
 
 def test_resumen_observaciones_y_firmas():
@@ -66,7 +66,7 @@ def test_resumen_observaciones_y_firmas():
     p.datos["notas"] = "Primera línea\nSegunda línea con 50 % y _guion_"
     s = memoria.sec_resumen(p, r)
     assert "Observaciones del calculista" in s and "Primera línea" in s and r"50 \%" in s and r"\_guion\_" in s
-    assert "Elaborado por" in s and "Ing. Revisor" in s and "REG-123" in s
+    assert "Elaborado por" not in s                                # las firmas están en la portada
     p.datos["notas"] = ""
     assert "Observaciones del calculista" not in memoria.sec_resumen(p, r)
 
@@ -76,17 +76,15 @@ def _filas_de_dovelas(s):
     return [ln for ln in s.splitlines() if re.match(r"^\d+ & ", ln)]
 
 
-def test_tabla_de_dovelas_completa_tiene_n_filas_y_totales():
+def test_tabla_de_dovelas_completa_va_al_anexo_con_n_filas_y_totales():
     p, r = proyecto_de(), resultado_de()
-    s = memoria.sec_resultados(p, r, {}, memoria.OpcionesMemoria("completo"))
-    for c, _ in CONDICIONES:
-        crit = r.condicion_de(c).critico("bishop")
-        n = len(crit.discretizacion.dovelas)
-        assert n > 5
-    filas = _filas_de_dovelas(s)
+    sec5 = memoria.sec_resultados(p, r, {}, memoria.OpcionesMemoria("completo"))
+    assert _filas_de_dovelas(sec5) == [] and "Totales de las" in sec5       # en la sección 5 solo los totales
+    s = memoria.anexo_dovelas(p, r)
     n_total = sum(len(r.condicion_de(c).critico("bishop").discretizacion.dovelas) for c, _ in CONDICIONES)
-    assert len(filas) == n_total
+    assert len(_filas_de_dovelas(s)) == n_total
     assert s.count(r"\rowcolor{grisclaro}") == 2                   # una fila de totales por condición
+    assert r"\scriptsize" in s and s.count(r"\begin{longtable}") == 2
     res = r.estatico.critico("bishop").bishop
     assert num(res.suma_resistente, 3) in s
 
@@ -183,7 +181,7 @@ def test_generar_sin_compilar_escribe_tex_logo_y_figuras(tmp_path):
     res = memoria.generar(p, r, str(destino), figs, compilar=False)
     carpeta = destino.parent / "Memoria_Prueba_archivos"
     assert res.pdf is None and res.tex == str(carpeta / "Memoria_Prueba.tex")
-    assert os.path.exists(res.tex) and (carpeta / "logo_cota_cero.png").exists()
+    assert os.path.exists(res.tex) and not (carpeta / "zeroslope_mono_negro.png").exists()
     assert (carpeta / "modelo.png").exists() and (carpeta / "critico_estatico_bishop.png").exists()
     assert not destino.exists()
     texto = open(res.tex, encoding="utf-8").read()
@@ -197,3 +195,11 @@ def test_compilar_sin_tectonic_da_un_error_en_espanol(tmp_path, monkeypatch):
     tex.write_text("x")
     with pytest.raises(FileNotFoundError, match="Tectonic"):
         memoria.compilar_tex(str(tex))
+
+
+def test_documento_sobrio_sin_verde_ni_marca_ajena():
+    p, r = proyecto_de(), resultado_de()
+    t = memoria.documento(p, r, {}, memoria.OpcionesMemoria())
+    for prohibido in ("08FE75", "05B957", "logo_cota_cero", "{verde}", "COTA CERO", "zeroslope_mono"):
+        assert prohibido not in t
+    assert r"\cumple{}" in t or r"\nocumple{}" in t

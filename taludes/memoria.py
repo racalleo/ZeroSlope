@@ -7,11 +7,12 @@ Contenido (diseño aprobado, sección 10):
 La memoria no recalcula nada: usa el `ResultadoCalculo` que ya tiene el programa (y el `Proyecto` para los datos
 de entrada). Las figuras las genera la interfaz (gui/figuras.py) y se pasan como rutas a archivos PNG.
 Fórmulas: docs/bases_de_calculo.md, secciones 2 a 6. Se copia y adapta la memoria de ZeroBeam.
-Identidad: COTA CERO INGENIERÍA (logo, verde #08FE75 con negro); separadores con guion, nunca punto medio.
+Identidad: PDF sobrios en gris, negro y blanco con el logo monocromático del programa; separadores con guion, nunca punto medio.
 """
 
 from __future__ import annotations
 
+import base64
 import os
 import re
 import shutil
@@ -20,9 +21,10 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from . import rutas, version
+from . import perfil as _perfil, rutas, unidades, version
 from .calculo import CONDICIONES, METODOS, ResultadoCalculo
 from .formato import estado_texto, fs_texto, kh_texto, margen_texto, num, num_corto
+from .perfil import PerfilEmpresa
 from .proyecto import Proyecto
 
 RECURSOS = Path(__file__).parent / "gui" / "recursos"
@@ -40,14 +42,29 @@ class OpcionesMemoria:
     nivel: str = "completo"
     incluir_mapa: bool = True
     incluir_dovelas: bool = True
+    papel: str | None = None              # None = el del perfil de empresa ("A4" o "Carta")
+    incluir_listas: bool = True           # lista de figuras y de tablas
+    incluir_limitaciones: bool = True
+    incluir_adjuntos: bool = True
 
     def __post_init__(self) -> None:
         if self.nivel not in NIVELES:
             raise ValueError(f"el nivel de la memoria debe ser 'completo' o 'resumido' (se recibió {self.nivel!r})")
+        if self.papel is not None and self.papel not in _perfil.PAPELES:
+            raise ValueError(f"el papel debe ser 'A4' o 'Carta' (se recibió {self.papel!r})")
 
     @property
     def completo(self) -> bool:
         return self.nivel == "completo"
+
+
+@dataclass
+class Logos:
+    """Nombres (dentro de la carpeta `<nombre>_archivos`) de las imágenes que usa el documento."""
+
+    empresa: str | None = None
+    cliente: str | None = None
+    adjuntos: list[tuple[str, str]] = field(default_factory=list)      # (archivo, título)
 
 
 @dataclass
@@ -131,6 +148,42 @@ def sub(s) -> str:
     return _unir(fichas)
 
 
+def parrafos(texto: str) -> str:
+    """Texto libre del usuario -> LaTeX escapado: las líneas en blanco separan párrafos, un salto simple es un
+    salto de línea y las líneas que empiezan con "- " forman una lista."""
+    bloques: list[str] = []
+    for bloque in re.split(r"\n\s*\n", str(texto or "").strip()):
+        lineas = [ln.rstrip() for ln in bloque.splitlines() if ln.strip()]
+        if not lineas:
+            continue
+        salida: list[str] = []
+        texto_acum: list[str] = []
+        items: list[str] = []
+
+        def cerrar_texto():
+            if texto_acum:
+                salida.append(r" \\ ".join(texto_acum))
+                texto_acum.clear()
+
+        def cerrar_items():
+            if items:
+                salida.append(r"\begin{itemize}[itemsep=1pt,topsep=2pt]" + "".join(rf"\item {i}" + "\n" for i in items)
+                              + r"\end{itemize}")
+                items.clear()
+
+        for ln in lineas:
+            if ln.lstrip().startswith("- "):
+                cerrar_texto()
+                items.append(tx(ln.lstrip()[2:].strip()))
+            else:
+                cerrar_items()
+                texto_acum.append(tx(ln.strip()))
+        cerrar_texto()
+        cerrar_items()
+        bloques.append("\n".join(salida))
+    return "\n\n".join(bloques)
+
+
 def lista_avisos(textos, nivel: str = "aviso") -> str:
     """Lista con el icono de aviso (o de error) para los avisos del motor y de la capa de cálculo."""
     textos = list(textos)
@@ -154,7 +207,7 @@ def tabla(columnas: list[tuple[str, str]], filas: list[list], titulo: str = "", 
     lin = [r"\begin{table}[H]\centering" + tam]
     if titulo:
         lin.append(rf"\caption{{{titulo}}}")
-    lin += [rf"\begin{{tabular}}{{{spec}}}", r"\toprule", _cabecera(columnas), r"\midrule"]
+    lin += [rf"\begin{{tabular}}{{{spec}}}", r"\toprule", r"\rowcolor{acentoclaro}" + _cabecera(columnas), r"\midrule"]
     colores = colores or [None] * len(filas)
     for fila, color in zip(filas, colores):
         pref = rf"\rowcolor{{{color}}}" if color else ""
@@ -170,7 +223,7 @@ def tabla_larga(columnas: list[tuple[str, str]], filas: list[list], titulo: str,
                 pie: str = "", tam: str = r"\scriptsize") -> str:
     """Tabla que puede partirse entre páginas (longtable), con el encabezado repetido. `totales`: fila final."""
     spec = "".join(a for _, a in columnas)
-    cab = _cabecera(columnas)
+    cab = r"\rowcolor{acentoclaro}" + _cabecera(columnas)
     lin = [r"\begingroup" + tam + r"\setlength{\tabcolsep}{3.5pt}",
            rf"\begin{{longtable}}{{{spec}}}",
            rf"\caption{{{titulo}}}\\", r"\toprule", cab, r"\midrule", r"\endfirsthead",
@@ -221,38 +274,83 @@ def titulo_documento(proyecto: Proyecto) -> str:
     return "Memoria de cálculo" + (f" Nº {numero}" if numero else "")
 
 
-def preambulo(proyecto: Proyecto, titulo_doc: str) -> str:
+def _perfil_o_defecto(perfil: PerfilEmpresa | None) -> PerfilEmpresa:
+    return perfil if perfil is not None else PerfilEmpresa()
+
+
+def _papel(perfil: PerfilEmpresa, papel: str | None) -> str:
+    return papel if papel in _perfil.PAPELES else perfil.papel
+
+
+def _opcion_papel(papel: str) -> str:
+    return "letterpaper" if papel == "Carta" else "a4paper"
+
+
+def _logo(nombre: str | None, ajuste: str) -> str:
+    return rf"\includegraphics[{ajuste}]{{{nombre}}}" if nombre else ""
+
+
+def _pie_texto(perfil: PerfilEmpresa, proyecto: Proyecto) -> str:
+    return _perfil.pie_formateado(perfil, proyecto.datos).strip()
+
+
+def preambulo(proyecto: Proyecto, titulo_doc: str, perfil: PerfilEmpresa | None = None, logos: Logos | None = None,
+              papel: str | None = None) -> str:
+    perfil = _perfil_o_defecto(perfil)
+    logos = logos or Logos()
+    opcion = _opcion_papel(_papel(perfil, papel))
+    acento = perfil.color_acento.lstrip("#").upper()
     nombre = proyecto.datos.get("proyecto", "").strip()
-    return rf"""\documentclass[11pt,a4paper]{{article}}
+    if logos.empresa:
+        cab_izq = _logo(logos.empresa, "height=0.85cm")
+    else:
+        cab_izq = rf"\textbf{{{tx(perfil.nombre)}}}" if perfil.nombre.strip() else ""
+    pie = _pie_texto(perfil, proyecto)
+    lineas_pie = []
+    if pie:
+        lineas_pie.append(rf"\footnotesize\color{{gris}} {tx(pie)}")
+    if perfil.mostrar_zeroslope:
+        lineas_pie.append(rf"\scriptsize\color{{gris}} Calculado con {tx(version.PRODUCTO)} {tx(version.VERSION)}")
+    pie_izq = r" \\ ".join(lineas_pie)
+    margenes = "top=2.6cm,bottom=2.3cm,left=2.2cm,right=2.0cm,headheight=1.3cm,headsep=0.6cm"
+    return rf"""\documentclass[11pt,{opcion}]{{article}}
 \usepackage{{fontspec}}
 \setmainfont{{texgyreheros}}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.92]
 \usepackage[spanish,es-tabla,es-noshorthands]{{babel}}
-\usepackage[a4paper,top=2.6cm,bottom=2.3cm,left=2.2cm,right=2.0cm,headheight=1.3cm,headsep=0.6cm]{{geometry}}
+\usepackage[{opcion},{margenes}]{{geometry}}
 \usepackage{{amsmath,amssymb}}
 \usepackage[table]{{xcolor}}
 \usepackage{{graphicx,float,array,booktabs,longtable,tabularx,enumitem,caption,lastpage,fancyhdr,titlesec,pifont}}
 \usepackage[hidelinks]{{hyperref}}
-\definecolor{{verde}}{{HTML}}{{08FE75}}
-\definecolor{{verdeosc}}{{HTML}}{{05B957}}
-\definecolor{{verdeclaro}}{{HTML}}{{E9FFF2}}
-\definecolor{{rojo}}{{HTML}}{{C0392B}}
-\definecolor{{rojoclaro}}{{HTML}}{{FDECEA}}
-\definecolor{{naranja}}{{HTML}}{{B9770E}}
+\definecolor{{acento}}{{HTML}}{{{acento}}}
+\colorlet{{acentoclaro}}{{acento!10!white}}
+\definecolor{{negroestado}}{{HTML}}{{222222}}
+\definecolor{{rojo}}{{HTML}}{{8B2E2E}}
 \definecolor{{gris}}{{HTML}}{{666666}}
+\definecolor{{grislinea}}{{HTML}}{{999999}}
 \definecolor{{grisclaro}}{{HTML}}{{F2F2F2}}
-\newcommand{{\ok}}{{\textcolor{{verdeosc}}{{\ding{{51}}}}}}
-\newcommand{{\mal}}{{\textcolor{{rojo}}{{\ding{{55}}}}}}
-\newcommand{{\aviso}}{{\textcolor{{naranja}}{{\textbf{{!}}}}}}
+\definecolor{{grismedio}}{{HTML}}{{E6E6E6}}
+\newcommand{{\ok}}{{\textcolor{{acento}}{{\ding{{51}}}}}}
+\newcommand{{\mal}}{{\textcolor{{acento}}{{\textbf{{\ding{{55}}}}}}}}
+\newcommand{{\aviso}}{{\textcolor{{acento}}{{\textbf{{!}}}}}}
 \newcommand{{\info}}{{\textcolor{{gris}}{{\textit{{i}}}}}}
-\newcommand{{\cumple}}{{\colorbox{{verde}}{{\textbf{{CUMPLE}}}}}}
-\newcommand{{\nocumple}}{{\colorbox{{rojo}}{{\textcolor{{white}}{{\textbf{{NO CUMPLE}}}}}}}}
-\newcommand{{\inestable}}{{\colorbox{{rojo}}{{\textcolor{{white}}{{\textbf{{INESTABLE}}}}}}}}
+\newcommand{{\cumple}}{{\colorbox{{negroestado}}{{\textcolor{{white}}{{\textbf{{\ding{{51}}\ CUMPLE}}}}}}}}
+\newcommand{{\nocumple}}{{{{\setlength{{\fboxrule}}{{1.4pt}}\fcolorbox{{black}}{{white}}{{\textbf{{\ding{{55}}\ \textcolor{{rojo}}{{NO CUMPLE}}}}}}}}}}
+\newcommand{{\inestable}}{{{{\setlength{{\fboxrule}}{{1.4pt}}\fcolorbox{{black}}{{white}}{{\textbf{{\ding{{55}}\ INESTABLE}}}}}}}}
+% Paginas horizontales de verdad (no giradas): se cambia el tamano de la pagina PDF y se rehace la caja de texto
+\newenvironment{{apaisado}}{{\clearpage
+  \global\pdfpagewidth=\paperheight \global\pdfpageheight=\paperwidth
+  \newgeometry{{layoutwidth=\paperheight,layoutheight=\paperwidth,{margenes}}}\setlength{{\headwidth}}{{\textwidth}}}}
+ {{\clearpage
+  \global\pdfpagewidth=\paperwidth \global\pdfpageheight=\paperheight
+  \restoregeometry\setlength{{\headwidth}}{{\textwidth}}}}
 \newenvironment{{calculo}}{{\par\smallskip\noindent\begin{{minipage}}{{\linewidth}}\leftskip=1.2em\small\raggedright}}{{\end{{minipage}}\par\smallskip}}
 \setlength{{\parindent}}{{0pt}}
 \setlength{{\parskip}}{{4pt}}
 \captionsetup{{font=small,labelfont=bf}}
 \renewcommand{{\arraystretch}}{{1.15}}
-\titleformat{{\section}}{{\large\bfseries}}{{\colorbox{{verde}}{{\makebox[1.6em]{{\thesection}}}}}}{{0.6em}}{{}}
+\arrayrulecolor{{acento}}
+\titleformat{{\section}}{{\large\bfseries}}{{\colorbox{{acento}}{{\makebox[1.6em]{{\color{{white}}\thesection}}}}}}{{0.6em}}{{}}
 \titleformat{{\subsection}}{{\normalsize\bfseries}}{{\thesubsection}}{{0.6em}}{{}}
 \titleformat{{\paragraph}}[block]{{\normalsize\bfseries}}{{}}{{0pt}}{{}}
 \titlespacing*{{\paragraph}}{{0pt}}{{8pt}}{{3pt}}
@@ -260,13 +358,13 @@ def preambulo(proyecto: Proyecto, titulo_doc: str) -> str:
 \titlespacing*{{\subsection}}{{0pt}}{{10pt}}{{4pt}}
 \pagestyle{{fancy}}
 \fancyhf{{}}
-\fancyhead[L]{{\includegraphics[height=0.85cm]{{logo_cota_cero.png}}}}
+\fancyhead[L]{{{cab_izq}}}
 \fancyhead[R]{{\small\textbf{{{tx(titulo_doc)}}}\\\footnotesize Estabilidad de taludes{(' - ' + tx(nombre)) if nombre else ''}}}
-\renewcommand{{\headrulewidth}}{{0pt}}
-\renewcommand{{\headrule}}{{{{\color{{verde}}\hrule height 1.6pt}}}}
-\fancyfoot[L]{{\footnotesize\color{{gris}} © {date.today().year} {EMPRESA}. Todos los derechos reservados.}}
+\renewcommand{{\headrulewidth}}{{0.5pt}}
+\renewcommand{{\headrule}}{{{{\color{{grislinea}}\hrule height 0.5pt}}}}
+\fancyfoot[L]{{{pie_izq}}}
 \fancyfoot[R]{{\footnotesize\color{{gris}} Página \thepage\ de \pageref*{{LastPage}}}}
-\hypersetup{{pdftitle={{{tx(titulo_doc)} - Estabilidad de taludes}},pdfauthor={{{EMPRESA}}}}}
+\hypersetup{{pdftitle={{{tx(titulo_doc)} - Estabilidad de taludes}},pdfauthor={{{tx(perfil.nombre)}}}}}
 """
 
 
@@ -280,7 +378,56 @@ def texto_condicion(condicion: str) -> str:
     return "permanente (larga duración)" if condicion == "permanente" else "temporal (corta duración)"
 
 
-def portada(proyecto: Proyecto, resultado: ResultadoCalculo, titulo_doc: str) -> str:
+def _encabezado_portada(perfil: PerfilEmpresa, logos: Logos) -> str:
+    """Logo (o nombre) de la empresa arriba a la izquierda, logo del cliente a la derecha y datos de la empresa."""
+    izq = _logo(logos.empresa, "width=8cm,height=2.6cm,keepaspectratio")
+    datos = [tx(t) for t in (perfil.direccion, perfil.telefono, perfil.correo, perfil.web) if t.strip()]
+    if izq:
+        if perfil.nombre.strip():
+            datos.insert(0, rf"\textbf{{{tx(perfil.nombre)}}}")
+    elif perfil.nombre.strip():
+        izq = rf"{{\Large\bfseries {tx(perfil.nombre)}}}"
+    der = _logo(logos.cliente, "width=4.5cm,height=2.5cm,keepaspectratio")
+    if not (izq or der or datos):
+        return ""
+    filas = [rf"{izq} & {der} \\"]
+    if datos:
+        filas.append(r"{\footnotesize\color{gris}\begin{tabular}[t]{@{}l@{}}" + r" \\ ".join(datos)
+                     + r"\end{tabular}} & \\")
+    return (r"\noindent\begin{tabularx}{\linewidth}{@{}X r@{}}" + "\n" + "\n".join(filas)
+            + "\n" + r"\end{tabularx}" + "\n" + r"\vspace{0.5cm}")
+
+
+def _firmas(proyecto: Proyecto) -> str:
+    d = proyecto.datos
+    calc = " ".join(x for x in (d.get("titulo_calculista", ""), d.get("calculista", "")) if x)
+    reg = d.get("registro", "").strip()
+    elaboro = tx(calc) or "-"
+    if reg:
+        elaboro += rf" \newline Registro: {tx(reg)}"
+    return (r"\noindent\begin{tabularx}{\linewidth}{@{}X@{\hspace{1cm}}X@{\hspace{1cm}}X@{}}" + "\n"
+            r"\rule{\linewidth}{0.4pt} & \rule{\linewidth}{0.4pt} & \rule{\linewidth}{0.4pt} \\" + "\n"
+            r"\textbf{Elaborado por:} & \textbf{Revisado por:} & \textbf{Aprobado por:} \\" + "\n"
+            rf"\small {elaboro} & \small {tx(d.get('revisor', '')) or '-'} & \small - \\" + "\n"
+            r"\end{tabularx}")
+
+
+def _tabla_revisiones(proyecto: Proyecto, fecha: str) -> str:
+    d = proyecto.datos
+    filas = proyecto.memoria.get("revisiones") or [
+        {"rev": d.get("revision", "").strip() or "0", "fecha": fecha, "elaboro": d.get("calculista", ""),
+         "descripcion": "Emisión para revisión"}]
+    cuerpo = "\n".join(rf"{tx(f['rev']) or '-'} & {tx(f['fecha']) or '-'} & {tx(f['elaboro']) or '-'} & "
+                       rf"{tx(f['descripcion']) or '-'} \\" for f in filas)
+    return (r"\begin{center}\small" + "\n" + r"\begin{tabular}{cccl}" + "\n" + r"\toprule" + "\n"
+            + r"\rowcolor{acentoclaro}\textbf{Rev.} & \textbf{Fecha} & \textbf{Elaboró} & \textbf{Descripción} \\" + "\n"
+            + r"\midrule" + "\n" + cuerpo + "\n" + r"\bottomrule" + "\n" + r"\end{tabular}" + "\n" + r"\end{center}")
+
+
+def portada(proyecto: Proyecto, resultado: ResultadoCalculo, titulo_doc: str, perfil: PerfilEmpresa | None = None,
+            logos: Logos | None = None) -> str:
+    perfil = _perfil_o_defecto(perfil)
+    logos = logos or Logos()
     d = proyecto.datos
     fecha = d.get("fecha", "").strip() or date.today().strftime("%d/%m/%Y")
     cumple, fallas = veredicto(resultado)
@@ -292,45 +439,29 @@ def portada(proyecto: Proyecto, resultado: ResultadoCalculo, titulo_doc: str) ->
                ("Métodos", f"Fellenius y Bishop simplificado, {modo}"),
                ("Memoria Nº", d.get("numero_memoria", "")), ("Plano de referencia", d.get("plano", ""))]
     tab = "\n".join(rf"\textbf{{{tx(a)}}} & {tx(b) or '-'} \\" for a, b in filas_p)
-    calc = tx(" ".join(x for x in (d.get("titulo_calculista", ""), d.get("calculista", "")) if x)) or "-"
     banner = ""
     if not cumple:
-        banner = (r"\vspace{6mm}\noindent\colorbox{rojo}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}"
+        banner = (r"\vspace{3mm}\noindent\colorbox{rojo}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}"
                   r"\textbf{ATENCIÓN: el talud NO CUMPLE uno o más requisitos.} "
-                  rf"Ver la sección 6 ({len(fallas)} observación(es)). Esta memoria no debe presentarse "
+                  rf"Ver la sección \ref{{sec:resumen}} ({len(fallas)} observación(es)). Esta memoria no debe presentarse "
                   r"sin corregir el diseño.}}")
     return rf"""\begin{{titlepage}}
 \thispagestyle{{empty}}
-\noindent\includegraphics[width=8.5cm]{{logo_cota_cero.png}}\par
-\vspace{{1.8cm}}
-{{\color{{verde}}\rule{{\linewidth}}{{4pt}}}}\par\vspace{{4mm}}
+{_encabezado_portada(perfil, logos)}
+{{\color{{acento}}\rule{{\linewidth}}{{3pt}}}}\par\vspace{{4mm}}
 {{\Huge\bfseries MEMORIA DE CÁLCULO}}\par\vspace{{3mm}}
 {{\Large Análisis de estabilidad de taludes}}\par\vspace{{2mm}}
 {{\Large\bfseries {tx(d.get('proyecto', '') or 'Talud')}}}\par\vspace{{4mm}}
-{{\color{{verde}}\rule{{\linewidth}}{{1.5pt}}}}\par\vspace{{8mm}}
+{{\color{{grislinea}}\rule{{\linewidth}}{{1pt}}}}\par\vspace{{4mm}}
 \begin{{tabularx}}{{\linewidth}}{{@{{}}>{{\raggedright}}p{{4.2cm}}X@{{}}}}
 {tab}
 \end{{tabularx}}
 {banner}
 \vfill
-\begin{{tabularx}}{{\linewidth}}{{@{{}}X X@{{}}}}
-\textbf{{Elaborado por:}} & \textbf{{Revisado por:}} \\
-{calc} & {tx(d.get('revisor', '')) or '-'} \\
-{('Registro: ' + tx(d.get('registro', ''))) if d.get('registro', '').strip() else ''} & \\
-\end{{tabularx}}
-\vspace{{6mm}}
-\begin{{center}}\small
-\begin{{tabular}}{{cccl}}
-\toprule
-\textbf{{Rev.}} & \textbf{{Fecha}} & \textbf{{Elaboró}} & \textbf{{Descripción}} \\
-\midrule
-{tx(d.get('revision', '').strip() or '0')} & {tx(fecha)} & {tx(d.get('calculista', '')) or '-'} & Emisión para revisión \\
-\bottomrule
-\end{{tabular}}
-\end{{center}}
-{{\color{{verde}}\rule{{\linewidth}}{{4pt}}}}\par
-{{\footnotesize\color{{gris}} © {date.today().year} {EMPRESA}. Todos los derechos reservados. Prohibida su reproducción
-sin autorización escrita. Generado con el programa {tx(version.PROGRAMA)}.}}
+{_firmas(proyecto)}
+\vspace{{3mm}}
+{_tabla_revisiones(proyecto, fecha)}
+{{\color{{acento}}\rule{{\linewidth}}{{3pt}}}}\par
 \end{{titlepage}}
 """
 
@@ -359,6 +490,21 @@ def _si_no(v: bool) -> str:
 
 def _y(valor: float) -> str:
     return num(valor, 3)
+
+
+def _e(magnitud: str, sis: str) -> str:
+    """Etiqueta LaTeX de la unidad de una magnitud en el sistema del proyecto."""
+    return unidades.etiqueta(magnitud, sis, latex=True)
+
+
+def _nu(valor: float, magnitud: str, sis: str) -> str:
+    """Resultado (valor interno) convertido al sistema y con sus decimales."""
+    return num(unidades.convertir(valor, magnitud, sis), unidades.decimales(magnitud, sis))
+
+
+def _du(valor: float, magnitud: str, sis: str) -> str:
+    """Dato de entrada (valor interno) convertido al sistema."""
+    return dato(unidades.convertir(valor, magnitud, sis))
 
 
 # --------------------------------------------------------------------------------------------- 1 información general
@@ -436,8 +582,25 @@ def _criterios(proyecto: Proyecto, resultado: ResultadoCalculo) -> list[str]:
     return items
 
 
+def alcance_base(proyecto: Proyecto, resultado: ResultadoCalculo | None = None) -> str:
+    """Texto base de "Objeto y alcance" en texto plano (el que la interfaz carga para que el usuario lo edite)."""
+    d = proyecto.datos
+    nombre = d.get("proyecto", "").strip()
+    ubic = d.get("ubicacion", "").strip()
+    donde = f" del proyecto {nombre}" if nombre else ""
+    donde += f" ({ubic})" if ubic else ""
+    modo = ("con búsqueda del círculo crítico" if proyecto.analisis["modo"] == "busqueda"
+            else "sobre el círculo definido por el usuario")
+    norma = resultado.norma if resultado is not None else proyecto.norma
+    return (f"Esta memoria presenta el análisis de estabilidad del talud{donde} por equilibrio límite, con los métodos "
+            f"de Fellenius y de Bishop simplificado, {modo}. Se verifica la condición estática y la pseudo-estática "
+            f"(sismo representado por un coeficiente horizontal kh) y se compara el factor de seguridad FS de cada "
+            f"método con el mínimo de la norma {norma}.")
+
+
 def sec_general(proyecto: Proyecto, resultado: ResultadoCalculo, opciones: OpcionesMemoria | None = None) -> str:
     opciones = opciones or OpcionesMemoria()
+    sis = proyecto.unidades
     d = proyecto.datos
     nombre = d.get("proyecto", "").strip()
     ubic = d.get("ubicacion", "").strip()
@@ -445,7 +608,9 @@ def sec_general(proyecto: Proyecto, resultado: ResultadoCalculo, opciones: Opcio
     donde += f" ({tx(ubic)})" if ubic else ""
     modo = ("con búsqueda del círculo crítico" if resultado.modo == "busqueda"
             else "sobre el círculo definido por el usuario")
+    alcance = proyecto.memoria.get("alcance")
     out = [r"\section{Información general}", r"\subsection{Objeto y alcance}",
+           parrafos(alcance) if alcance is not None else
            f"Esta memoria presenta el análisis de estabilidad del talud{donde} por equilibrio límite, con los métodos "
            f"de Fellenius y de Bishop simplificado, {modo}. Se verifica la condición estática y la pseudo-estática "
            f"(sismo representado por un coeficiente horizontal $k_h$) y se compara el factor de seguridad FS de cada "
@@ -456,9 +621,11 @@ def sec_general(proyecto: Proyecto, resultado: ResultadoCalculo, opciones: Opcio
            rf"\item Condición de diseño: {tx(texto_condicion(resultado.condicion))}.",
            r"\end{itemize}",
            r"\subsection{Unidades y convenciones}",
-           r"Sistema MKS: longitudes en m, fuerzas en tonf por metro de profundidad (análisis plano), pesos unitarios "
-           rf"en tonf/m$^3$, esfuerzos y presiones en tonf/m$^2$ y ángulos en grados. El peso unitario del agua es "
-           rf"$\gamma_w = {dato(resultado.modelo.gamma_w)}$ tonf/m$^3$. Los ángulos $\alpha$ son positivos cuando la "
+           rf"Sistema {unidades.texto_sistema(sis)}: longitudes en m, fuerzas en {sis} por metro de profundidad "
+           rf"(análisis plano), pesos unitarios en {_e('peso_unitario', sis)}, esfuerzos y presiones en "
+           rf"{_e('presion', sis)} y ángulos en grados. El peso unitario del agua es "
+           rf"$\gamma_w = {_du(resultado.modelo.gamma_w, 'peso_unitario', sis)}$ {_e('peso_unitario', sis)}. "
+           r"Los ángulos $\alpha$ son positivos cuando la "
            r"base de la dovela sube hacia la cresta.",
            r"\subsection{Metodología}"]
     if opciones.completo:
@@ -507,11 +674,13 @@ def _tabla_puntos(puntos, titulo: str) -> str:
 
 def sec_datos(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict | None = None) -> str:
     figs = figs or {}
+    sis = proyecto.unidades
     out = [r"\section{Datos de diseño}", r"\subsection{Geometría}",
-           figura(figs.get("modelo"), "Modelo del talud: estratos, nivel freático y cargas.", r"0.97\linewidth"),
+           figura(figs.get("modelo"), "Modelo del talud: estratos, nivel freático y cargas.", r"\linewidth"),
            tabla([("Dato", "l"), ("Valor", "r"), ("Unidad", "l")],
                  [["Cota del fondo del modelo", _y(proyecto.y_fondo), "m"],
-                  [r"Peso unitario del agua $\gamma_w$", dato(proyecto.gamma_w), r"tonf/m$^3$"],
+                  [r"Peso unitario del agua $\gamma_w$", _du(proyecto.gamma_w, "peso_unitario", sis),
+                   _e("peso_unitario", sis)],
                   ["Número de estratos", str(len(proyecto.contactos) + 1), "-"]], "Datos generales del modelo"),
            _tabla_puntos(proyecto.superficie, "Superficie del terreno")]
     for k, c in enumerate(proyecto.contactos, start=1):
@@ -530,9 +699,11 @@ def sec_datos(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict | None
     usados = sorted(set(proyecto.asignacion))
     for i in usados:
         m = proyecto.materiales[i]
-        filas_m.append([tx(m.nombre), dato(m.gamma_nat), dato(m.gamma_sat), dato(m.c), dato(m.phi)])
-    out.append(tabla([("Material", "l"), (r"$\gamma_{\mathrm{nat}}$ [tonf/m$^3$]", "r"),
-                      (r"$\gamma_{\mathrm{sat}}$ [tonf/m$^3$]", "r"), ("$c'$ [tonf/m$^2$]", "r"),
+        filas_m.append([tx(m.nombre), _du(m.gamma_nat, "peso_unitario", sis), _du(m.gamma_sat, "peso_unitario", sis),
+                        _du(m.c, "presion", sis), dato(m.phi)])
+    out.append(tabla([("Material", "l"), (rf"$\gamma_{{\mathrm{{nat}}}}$ [{_e('peso_unitario', sis)}]", "r"),
+                      (rf"$\gamma_{{\mathrm{{sat}}}}$ [{_e('peso_unitario', sis)}]", "r"),
+                      (rf"$c'$ [{_e('presion', sis)}]", "r"),
                       (r"$\phi'$ [$^{\circ}$]", "r")], filas_m, "Parámetros de los materiales",
                      r"$\gamma_{\mathrm{nat}}$ sobre el nivel freático y $\gamma_{\mathrm{sat}}$ bajo él; "
                      "$c'$ y $\\phi'$ efectivos."))
@@ -543,15 +714,18 @@ def sec_datos(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict | None
         out.append("Cargas de servicio, verticales hacia abajo. La carga aplicada es el producto de la carga por su "
                    "factor.")
     if proyecto.cargas_puntuales:
-        filas = [[str(i), _y(c["x"]), _y(c["P"]), dato(c.get("factor", 1.0)), _y(c["P"] * c.get("factor", 1.0))]
+        filas = [[str(i), _y(c["x"]), _nu(c["P"], "fuerza", sis), dato(c.get("factor", 1.0)),
+                  _nu(c["P"] * c.get("factor", 1.0), "fuerza", sis)]
                  for i, c in enumerate(proyecto.cargas_puntuales, start=1)]
-        out.append(tabla([("N°", "c"), (r"$x$ [m]", "r"), (r"$P$ [tonf/m]", "r"), ("Factor", "r"),
-                          (r"$P$ aplicada [tonf/m]", "r")], filas, "Cargas puntuales"))
+        out.append(tabla([("N°", "c"), (r"$x$ [m]", "r"), (rf"$P$ [{_e('fuerza', sis)}]", "r"), ("Factor", "r"),
+                          (rf"$P$ aplicada [{_e('fuerza', sis)}]", "r")], filas, "Cargas puntuales"))
     if proyecto.cargas_distribuidas:
-        filas = [[str(i), _y(c["x_ini"]), _y(c["x_fin"]), _y(c["q"]), dato(c.get("factor", 1.0)),
-                  _y(c["q"] * c.get("factor", 1.0))] for i, c in enumerate(proyecto.cargas_distribuidas, start=1)]
+        filas = [[str(i), _y(c["x_ini"]), _y(c["x_fin"]), _nu(c["q"], "presion", sis), dato(c.get("factor", 1.0)),
+                  _nu(c["q"] * c.get("factor", 1.0), "presion", sis)]
+                 for i, c in enumerate(proyecto.cargas_distribuidas, start=1)]
         out.append(tabla([("N°", "c"), (r"$x_{\mathrm{ini}}$ [m]", "r"), (r"$x_{\mathrm{fin}}$ [m]", "r"),
-                          (r"$q$ [tonf/m$^2$]", "r"), ("Factor", "r"), (r"$q$ aplicada [tonf/m$^2$]", "r")], filas,
+                          (rf"$q$ [{_e('presion', sis)}]", "r"), ("Factor", "r"),
+                          (rf"$q$ aplicada [{_e('presion', sis)}]", "r")], filas,
                          "Cargas distribuidas"))
     return "\n\n".join(x for x in out if x)
 
@@ -621,7 +795,8 @@ def sec_analisis(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
           ["Variante de Fellenius", "clásica" if resultado.variante == "clasica" else "Hvorslev", "-"]]
     if resultado.modo == "busqueda":
         op += [["Profundidad mínima del círculo", dato(a["profundidad_min"]), "m"],
-               ["Peso mínimo de la masa deslizante", dato(a["peso_min"]), "tonf/m"],
+               ["Peso mínimo de la masa deslizante", _du(a["peso_min"], "fuerza", proyecto.unidades),
+                _e("fuerza", proyecto.unidades)],
                ["Refinamiento alrededor del crítico", _si_no(a["refinar"]), "-"]]
     out.append(tabla([("Opción", "l"), ("Valor", "r"), ("Unidad", "l")], op, "Opciones del análisis"))
     if resultado.modo == "circulo":
@@ -684,7 +859,7 @@ def _resultado_fs(crit, metodo: str):
     return crit.bishop if metodo == "bishop" else crit.fellenius
 
 
-def _tabla_critico(cond) -> str:
+def _tabla_critico(cond, sis: str = "tonf") -> str:
     """Círculo crítico, sumas y verificación de los dos métodos de una condición."""
     cols = [("Concepto", "l")] + [(NOMBRE_METODO[m], "r") for m, _ in METODOS]
     celdas: dict[str, list[str]] = {k: [] for k in ("xc", "yc", "R", "xe", "xs", "n", "res", "act", "fs", "min",
@@ -702,70 +877,75 @@ def _tabla_critico(cond) -> str:
         celdas["xe"].append(_y(d.x_entrada) if valido else "-")
         celdas["xs"].append(_y(d.x_salida) if valido else "-")
         celdas["n"].append(str(len(d.dovelas)) if valido else "-")
-        celdas["res"].append(_y(res.suma_resistente) if res is not None else "-")
-        celdas["act"].append(_y(res.suma_actuante) if res is not None else "-")
+        celdas["res"].append(_nu(res.suma_resistente, "fuerza", sis) if res is not None else "-")
+        celdas["act"].append(_nu(res.suma_actuante, "fuerza", sis) if res is not None else "-")
         celdas["fs"].append(rf"\textbf{{{tx(fs_texto(v.fs))}}}")
         celdas["min"].append(num(v.minimo, 2))
         celdas["margen"].append(tx(margen_texto(v.margen)))
         celdas["estado"].append(estado_tex(v))
     etiquetas = [("xc", r"Centro $x_c$ [m]"), ("yc", r"Centro $y_c$ [m]"), ("R", r"Radio $R$ [m]"),
                  ("xe", r"Entrada en el terreno, $x$ [m]"), ("xs", r"Salida en el terreno, $x$ [m]"),
-                 ("n", "Número de dovelas"), ("res", r"$\Sigma$ resistente [tonf/m]"),
-                 ("act", r"$\Sigma$ actuante, con sismo [tonf/m]"), ("fs", "Factor de seguridad FS"),
+                 ("n", "Número de dovelas"), ("res", rf"$\Sigma$ resistente [{_e('fuerza', sis)}]"),
+                 ("act", rf"$\Sigma$ actuante, con sismo [{_e('fuerza', sis)}]"), ("fs", "Factor de seguridad FS"),
                  ("min", "FS mínimo de la norma"), ("margen", r"Margen $FS/FS_{\min} - 1$"), ("estado", "Estado")]
     filas = [[et, *celdas[k]] for k, et in etiquetas]
     return tabla(cols, filas, "Círculo crítico y verificación")
 
 
-def _sustitucion(cond, metodo: str) -> str:
+def _sustitucion(cond, metodo: str, sis: str = "tonf") -> str:
     """FS = Σ resistente / Σ actuante con los valores del resultado (no recalcula: usa lo que ya hay)."""
     crit = cond.critico(metodo)
     res = _resultado_fs(crit, metodo)
     if res is None or res.fs is None:
         return ""
     act = sum(f.actuante for f in res.filas)
-    sis = sum(f.sismo for f in res.filas)
-    lineas = [rf"$\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = {num(act, 3)} + {num(sis, 3)} "
-              rf"= {num(res.suma_actuante, 3)}$ tonf/m",
+    sismo = sum(f.sismo for f in res.filas)
+    lineas = [rf"$\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = {_nu(act, 'fuerza', sis)} + "
+              rf"{_nu(sismo, 'fuerza', sis)} = {_nu(res.suma_actuante, 'fuerza', sis)}$ {_e('fuerza', sis)}",
               rf"$FS = \dfrac{{\Sigma\ \mathrm{{resistente}}}}{{\Sigma\ \mathrm{{actuante}}}} = "
-              rf"\dfrac{{{num(res.suma_resistente, 3)}}}{{{num(res.suma_actuante, 3)}}} = {tx(fs_texto(res.fs))}$"]
+              rf"\dfrac{{{_nu(res.suma_resistente, 'fuerza', sis)}}}{{{_nu(res.suma_actuante, 'fuerza', sis)}}} = "
+              rf"{tx(fs_texto(res.fs))}$"]
     if metodo == "bishop":
         lineas.insert(0, rf"Bishop simplificado: {res.iteraciones} iteración(es) hasta la convergencia.")
     return r"\begin{calculo}" + r" \\ ".join(lineas) + r"\end{calculo}"
 
 
-def _cabecera_dovelas() -> list[tuple[str, str]]:
+def _cabecera_dovelas(sis: str = "tonf") -> list[tuple[str, str]]:
+    F, P = f"[{_e('fuerza', sis)}]", f"[{_e('presion', sis)}]"
     def h(a: str, u: str) -> str:
         return rf"\shortstack{{{a}\\{{}}{u}}}"
     return [("$n$", "c"), (h("$b$", "[m]"), "r"), (h(r"$\alpha$", r"[$^{\circ}$]"), "r"),
-            (h(r"$\Delta l$", "[m]"), "r"), (h("$W$", "[tonf/m]"), "r"), (h("$Q$", "[tonf/m]"), "r"),
-            (h("$c'$", "[tonf/m$^2$]"), "r"), (h(r"$\phi'$", r"[$^{\circ}$]"), "r"),
-            (h("$u$", "[tonf/m$^2$]"), "r"), (h("Actuante", "[tonf/m]"), "r"), (h("Sismo", "[tonf/m]"), "r"),
-            (h("Resistente", "[tonf/m]"), "r"), (r"$m_\alpha$", "r")]
+            (h(r"$\Delta l$", "[m]"), "r"), (h("$W$", F), "r"), (h("$Q$", F), "r"),
+            (h("$c'$", P), "r"), (h(r"$\phi'$", r"[$^{\circ}$]"), "r"),
+            (h("$u$", P), "r"), (h("Actuante", F), "r"), (h("Sismo", F), "r"),
+            (h("Resistente", F), "r"), (r"$m_\alpha$", "r")]
 
 
-def _tabla_dovelas(cond, cond_nombre: str, completo: bool) -> str:
+def _tabla_dovelas(cond, cond_nombre: str, completo: bool, sis: str = "tonf") -> str:
     crit = cond.critico("bishop")
     res = _resultado_fs(crit, "bishop")
     if crit is None or res is None or not crit.discretizacion.valida:
         return "El método de Bishop no dio solución para esta condición: no hay tabla de dovelas."
     dov = crit.discretizacion.dovelas
     suma = lambda vals: num(sum(vals), 3)  # noqa: E731
-    totales = [r"$\Sigma$", suma(d.b for d in dov), "", suma(d.largo_base for d in dov), suma(d.W for d in dov),
-               suma(d.Q for d in dov), "", "", "", suma(f.actuante for f in res.filas),
-               suma(f.sismo for f in res.filas), suma(f.resistente for f in res.filas), ""]
+    sumaf = lambda vals: _nu(sum(vals), "fuerza", sis)  # noqa: E731
+    totales = [r"$\Sigma$", suma(d.b for d in dov), "", suma(d.largo_base for d in dov), sumaf(d.W for d in dov),
+               sumaf(d.Q for d in dov), "", "", "", sumaf(f.actuante for f in res.filas),
+               sumaf(f.sismo for f in res.filas), sumaf(f.resistente for f in res.filas), ""]
     titulo = f"Dovelas del círculo crítico de Bishop - condición {cond_nombre.lower()}"
     pie = (r"Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= [c'\,b + (W' - u\,b)\tan\phi']/m_\alpha$. "
            r"Los términos son momentos divididos por el radio.")
     if completo:
         filas = []
         for dv, f in zip(dov, res.filas):
-            filas.append([str(f.numero), num(dv.b, 3), num(dv.alfa, 2), num(dv.largo_base, 3), num(dv.W, 3),
-                          num(dv.Q, 3), num(dv.c, 3), num(dv.phi, 2), num(dv.u, 3), num(f.actuante, 3),
-                          num(f.sismo, 3), num(f.resistente, 3), num(f.m_alfa, 3) if f.m_alfa is not None else "-"])
-        return tabla_larga(_cabecera_dovelas(), filas, titulo, totales, pie)
-    cols = [(r"$\Sigma b$ [m]", "r"), (r"$\Sigma\,\Delta l$ [m]", "r"), (r"$\Sigma W$ [tonf/m]", "r"),
-            (r"$\Sigma Q$ [tonf/m]", "r"), ("Actuante", "r"), ("Sismo", "r"), ("Resistente", "r")]
+            filas.append([str(f.numero), num(dv.b, 3), num(dv.alfa, 2), num(dv.largo_base, 3),
+                          _nu(dv.W, "fuerza", sis), _nu(dv.Q, "fuerza", sis), _nu(dv.c, "presion", sis),
+                          num(dv.phi, 2), _nu(dv.u, "presion", sis), _nu(f.actuante, "fuerza", sis),
+                          _nu(f.sismo, "fuerza", sis), _nu(f.resistente, "fuerza", sis),
+                          num(f.m_alfa, 3) if f.m_alfa is not None else "-"])
+        return tabla_larga(_cabecera_dovelas(sis), filas, titulo, totales, pie)
+    cols = [(r"$\Sigma b$ [m]", "r"), (r"$\Sigma\,\Delta l$ [m]", "r"), (rf"$\Sigma W$ [{_e('fuerza', sis)}]", "r"),
+            (rf"$\Sigma Q$ [{_e('fuerza', sis)}]", "r"), ("Actuante", "r"), ("Sismo", "r"), ("Resistente", "r")]
     fila = [totales[1], totales[3], totales[4], totales[5], totales[9], totales[10], totales[11]]
     return tabla(cols, [fila], f"Totales de las {len(dov)} dovelas del círculo crítico de Bishop - condición "
                                f"{cond_nombre.lower()}", pie)
@@ -783,7 +963,7 @@ def sec_resultados(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict |
         out.append(rf"\subsection{{Condición {cond_nombre.lower()}}}")
         out.append(f"{'Círculo crítico de cada método' if resultado.modo == 'busqueda' else 'Círculo definido'}; "
                    f"{sismo}; FS mínimo de la norma: {num(cond.minimo, 2)}.")
-        out.append(_tabla_critico(cond))
+        out.append(_tabla_critico(cond, proyecto.unidades))
         for met_clave, met_nombre in METODOS:
             crit = cond.critico(met_clave)
             out.append(rf"\paragraph{{{met_nombre}}}")
@@ -794,15 +974,15 @@ def sec_resultados(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict |
                 out.append(f"El círculo no es válido: {tx(crit.discretizacion.motivo)}.")
                 continue
             if opciones.completo:
-                out.append(_sustitucion(cond, met_clave))
+                out.append(_sustitucion(cond, met_clave, proyecto.unidades))
             out.append(figura(figs.get(f"critico_{cond_clave}_{met_clave}"),
-                              f"Círculo crítico de {met_nombre} - condición {cond_nombre.lower()}.", r"0.97\linewidth"))
+                              f"Círculo crítico de {met_nombre} - condición {cond_nombre.lower()}.", r"\linewidth"))
             if resultado.modo == "busqueda" and opciones.incluir_mapa:
                 out.append(figura(figs.get(f"mapa_{cond_clave}_{met_clave}"),
                                   f"Mapa de FS por centro de la grilla ({met_nombre}) - condición "
-                                  f"{cond_nombre.lower()}.", r"0.97\linewidth"))
+                                  f"{cond_nombre.lower()}.", r"\linewidth"))
         if opciones.incluir_dovelas:
-            out.append(_tabla_dovelas(cond, cond_nombre, opciones.completo))
+            out.append(_tabla_dovelas(cond, cond_nombre, False, proyecto.unidades))
     out.append(r"\subsection{Avisos del cálculo}")
     if resultado.avisos:
         out.append(lista_avisos(resultado.avisos))
@@ -811,17 +991,46 @@ def sec_resultados(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict |
     return "\n\n".join(x for x in out if x)
 
 
+# --------------------------------------------------------------------------------------------- limitaciones
+def sec_limitaciones(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
+    """Hechos del programa; sin frases legales."""
+    if resultado.norma == "CE.020":
+        sismo = ("el sismo se representa con el coeficiente horizontal $k_h$ que el profesional definió, porque la "
+                 "norma CE.020 no da una fórmula para él")
+    elif resultado.norma == "Personalizada":
+        sismo = "el sismo se representa con el coeficiente horizontal $k_h$ que definió el usuario"
+    else:
+        sismo = (f"el sismo se representa con el coeficiente horizontal $k_h$ de la norma {tx(resultado.norma)} "
+                 "(análisis pseudo-estático)")
+    items = [
+        "Solo se analizan superficies de falla circulares; no se evalúan superficies no circulares.",
+        "Se usan los métodos de Fellenius y de Bishop simplificado, por equilibrio límite en dos dimensiones y por "
+        "metro de profundidad; no se resuelve el equilibrio completo de fuerzas entre dovelas.",
+        "No se modelan grietas de tracción ni elementos de refuerzo (anclajes, geosintéticos, pilotes u otros).",
+        f"En la condición pseudo-estática, {sismo}; no se hace un análisis dinámico.",
+        "Las cargas externas se toman de servicio, sin mayorar, y no reciben fuerza sísmica.",
+        "Si el nivel freático queda sobre el terreno, se recorta a la superficie y no se considera el agua embalsada.",
+        "Los resultados dependen de la geometría, los estratos y los parámetros ingresados por el usuario; el "
+        "programa no los verifica contra ensayos ni contra el sitio.",
+        "La verificación de los datos, la interpretación de los resultados y su uso son responsabilidad del "
+        "profesional que firma esta memoria.",
+    ]
+    return "\n\n".join([r"\section{Limitaciones y responsabilidad del profesional}",
+                        r"\begin{itemize}[itemsep=2pt]" + "".join(rf"\item {i}" + "\n" for i in items)
+                        + r"\end{itemize}"])
+
+
 # --------------------------------------------------------------------------------------------- 6 resumen
 def sec_resumen(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
     cumple, fallas = veredicto(resultado)
-    out = [r"\section{Resumen y conclusiones}"]
+    out = [r"\section{Resumen y conclusiones}\label{sec:resumen}"]
     if cumple:
-        out.append(r"\noindent\colorbox{verde}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{El talud CUMPLE} los "
+        out.append(r"\noindent\colorbox{negroestado}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}\textbf{\ding{51}\ El talud CUMPLE} los "
                    r"factores de seguridad mínimos de la norma en la condición estática y en la pseudo-estática, con "
                    r"los dos métodos.}}")
     else:
-        out.append(r"\noindent\colorbox{rojo}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}\textbf{El talud NO "
-                   r"CUMPLE} los siguientes requisitos. El diseño debe corregirse antes de su presentación.}}")
+        out.append(r"{\setlength{\fboxrule}{1.4pt}\noindent\fcolorbox{black}{white}{\parbox{\dimexpr\linewidth-2\fboxsep-2.8pt}{\textbf{\ding{55}\ El talud \textcolor{rojo}{NO "
+                   r"CUMPLE}} los siguientes requisitos. El diseño debe corregirse antes de su presentación.}}}")
         out.append(r"\begin{enumerate}[itemsep=1pt]" + "".join(rf"\item {{\small {tx(f)}}}" + "\n" for f in fallas)
                    + r"\end{enumerate}")
     out.append(r"\subsection{Factores de seguridad}")
@@ -840,13 +1049,10 @@ def sec_resumen(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
     if notas:
         out.append(r"\subsection{Observaciones del calculista}")
         out.append(r" \\ ".join(tx(linea) for linea in notas.splitlines() if linea.strip()))
-    d = proyecto.datos
-    calc = " ".join(x for x in (d.get("titulo_calculista", ""), d.get("calculista", "")) if x)
-    out.append(r"\vspace{1.6cm}\noindent\begin{tabularx}{\linewidth}{@{}X@{\hspace{1.5cm}}X@{}}"
-               r"\rule{\linewidth}{0.4pt} & \rule{\linewidth}{0.4pt} \\"
-               rf"\textbf{{Elaborado por:}} {tx(calc)} & \textbf{{Revisado por:}} {tx(d.get('revisor', ''))} \\"
-               + (rf"Registro: {tx(d.get('registro', ''))} & \\" if d.get("registro", "").strip() else "")
-               + r"\end{tabularx}")
+    obs = proyecto.memoria.get("observaciones", "")
+    if obs.strip():
+        out.append(r"\subsection{Observaciones del profesional}")
+        out.append(parrafos(obs))
     return "\n\n".join(x for x in out if x)
 
 
@@ -871,18 +1077,41 @@ def _citas_de_la_norma(resultado: ResultadoCalculo) -> list[str]:
     return vistas
 
 
-def anexos(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
+def anexo_dovelas(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
+    """Tablas de dovelas completas (nivel completo), en páginas horizontales para que se lean las 13 columnas."""
+    out = [r"\begin{apaisado}", r"\section{Tablas de dovelas}",
+           "Dovelas del círculo crítico de Bishop de cada condición, con los términos de la sumatoria del FS."]
+    for cond_clave, cond_nombre in CONDICIONES:
+        out.append(_tabla_dovelas(resultado.condicion_de(cond_clave), cond_nombre, True, proyecto.unidades))
+    out.append(r"\end{apaisado}")
+    return "\n\n".join(out)
+
+
+def anexo_adjuntos(logos: Logos) -> str:
+    out = [r"\section{Documentos adjuntos}"]
+    for i, (archivo, titulo) in enumerate(logos.adjuntos, start=1):
+        pie = rf"\textbf{{Figura A{i}:}} {tx(titulo)}" if titulo.strip() else rf"\textbf{{Figura A{i}}}"
+        out.append(r"\begin{figure}[H]\centering" + rf"\includegraphics[width=\linewidth,height=0.8\textheight,"
+                   rf"keepaspectratio]{{{archivo}}}" + "\n" + rf"\caption*{{{pie}}}\end{{figure}}")
+    return "\n\n".join(out)
+
+
+def anexos(proyecto: Proyecto, resultado: ResultadoCalculo, opciones: OpcionesMemoria | None = None,
+           logos: Logos | None = None, papel: str = "A4") -> str:
+    opciones = opciones or OpcionesMemoria()
+    logos = logos or Logos()
+    sis = proyecto.unidades
+    F, P, G = _e("fuerza", sis), _e("presion", sis), _e("peso_unitario", sis)
     notacion = [
         (r"$FS$", "factor de seguridad (momento resistente / momento actuante)"),
         (r"$(x_c, y_c)$, $R$", "centro y radio del círculo de falla [m]"),
         (r"$b$, $\Delta l$", "ancho horizontal y longitud de la base de la dovela [m]"),
         (r"$\alpha$", r"inclinación de la base de la dovela [$^{\circ}$]"),
-        (r"$W$, $Q$", "peso de la dovela y carga externa sobre ella [tonf/m]"),
-        (r"$W'$", r"peso afectado por $k_v$ más la carga externa, $W(1 - k_v) + Q$ [tonf/m]"),
-        (r"$c'$, $\phi'$", "cohesión [tonf/m$^2$] y ángulo de fricción efectivos [$^{\\circ}$]"),
-        (r"$u$", "presión de poros en la base de la dovela [tonf/m$^2$]"),
-        (r"$\gamma_{\mathrm{nat}}$, $\gamma_{\mathrm{sat}}$, $\gamma_w$", "pesos unitarios natural, saturado y del agua "
-                                                                           "[tonf/m$^3$]"),
+        (r"$W$, $Q$", f"peso de la dovela y carga externa sobre ella [{F}]"),
+        (r"$W'$", rf"peso afectado por $k_v$ más la carga externa, $W(1 - k_v) + Q$ [{F}]"),
+        (r"$c'$, $\phi'$", f"cohesión [{P}] y ángulo de fricción efectivos [$^{{\\circ}}$]"),
+        (r"$u$", f"presión de poros en la base de la dovela [{P}]"),
+        (r"$\gamma_{\mathrm{nat}}$, $\gamma_{\mathrm{sat}}$, $\gamma_w$", f"pesos unitarios natural, saturado y del agua [{G}]"),
         (r"$m_\alpha$", r"factor $\cos\alpha + \sin\alpha\tan\phi'/FS$ de Bishop"),
         (r"$k_h$, $k_v$", "coeficientes sísmicos horizontal y vertical"),
         (r"$d$", "brazo vertical entre el centro del círculo y el centroide de la dovela [m]"),
@@ -894,26 +1123,38 @@ def anexos(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
         r"\begin{tabularx}{\linewidth}{@{}p{4.2cm}X@{}}" + " ".join(rf"{a} & {b} \\" for a, b in notacion)
         + r"\end{tabularx}",
         r"\section{Referencias}",
-        r"\begin{enumerate}[itemsep=1pt]" + "".join(rf"\item {r}" + "\n" for r in refs) + r"\end{enumerate}"])
+        r"\begin{enumerate}[itemsep=1pt]" + "".join(rf"\item {r}" + "\n" for r in refs) + r"\end{enumerate}",
+        anexo_adjuntos(logos) if opciones.incluir_adjuntos and logos.adjuntos else "",
+        anexo_dovelas(proyecto, resultado) if opciones.completo and opciones.incluir_dovelas else ""])
 
 
 # --------------------------------------------------------------------------------------------- documento
 def documento(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict | None = None,
-              opciones: OpcionesMemoria | None = None) -> str:
-    """Texto LaTeX completo de la memoria. No recalcula: usa el resultado dado. `figs` son rutas a PNG."""
+              opciones: OpcionesMemoria | None = None, perfil: PerfilEmpresa | None = None,
+              logos: Logos | None = None) -> str:
+    """Texto LaTeX completo de la memoria. No recalcula: usa el resultado dado. `figs` son rutas a PNG.
+
+    `perfil` (None = perfil vacío, sin leer el disco) y `logos` (nombres de las imágenes en la carpeta del documento)
+    personalizan el documento; `generar` los arma desde el disco y el proyecto."""
     if resultado.cancelado:
         raise ValueError("El cálculo se canceló y sus resultados están incompletos: calcule de nuevo antes de generar "
                          "la memoria.")
     figs = figs or {}
     opciones = opciones or OpcionesMemoria()
+    perfil = _perfil_o_defecto(perfil)
+    logos = logos or Logos()
+    papel = _papel(perfil, opciones.papel)
     titulo_doc = titulo_documento(proyecto)
-    partes = [preambulo(proyecto, titulo_doc), r"\begin{document}", portada(proyecto, resultado, titulo_doc),
-              r"\setcounter{page}{2}", r"\tableofcontents", r"\newpage",
+    listas = [r"\listoffigures", r"\listoftables"] if opciones.incluir_listas else []
+    partes = [preambulo(proyecto, titulo_doc, perfil, logos, papel), r"\begin{document}",
+              portada(proyecto, resultado, titulo_doc, perfil, logos),
+              r"\setcounter{page}{2}", r"\tableofcontents", *listas, r"\newpage",
               sec_general(proyecto, resultado, opciones), sec_datos(proyecto, resultado, figs),
               sec_sismo(proyecto, resultado), sec_analisis(proyecto, resultado),
-              sec_resultados(proyecto, resultado, figs, opciones), sec_resumen(proyecto, resultado),
-              anexos(proyecto, resultado), r"\end{document}"]
-    return re.sub(r"\n{3,}", "\n\n", "\n\n".join(partes))
+              sec_resultados(proyecto, resultado, figs, opciones),
+              sec_limitaciones(proyecto, resultado) if opciones.incluir_limitaciones else "",
+              sec_resumen(proyecto, resultado), anexos(proyecto, resultado, opciones, logos, papel), r"\end{document}"]
+    return re.sub(r"\n{3,}", "\n\n", "\n\n".join(x for x in partes if x))
 
 
 # --------------------------------------------------------------------------------------------- compilación
@@ -966,16 +1207,47 @@ def compilar_tex(ruta_tex: str) -> tuple[str, str]:
     return pdf, log
 
 
+def _extension(formato: str) -> str:
+    return "jpg" if formato == "jpeg" else "png"
+
+
+def _escribir_imagen(carpeta: str, nombre: str, entrada: dict) -> str:
+    archivo = f"{nombre}.{_extension(entrada['formato'])}"
+    with open(os.path.join(carpeta, archivo), "wb") as f:
+        f.write(base64.b64decode(entrada["datos"]))
+    return archivo
+
+
+def escribir_imagenes(proyecto: Proyecto, carpeta: str, carpeta_perfil=None) -> Logos:
+    """Copia a `carpeta` el logo de la empresa (del perfil), el del cliente y los adjuntos del proyecto."""
+    logos = Logos()
+    origen = _perfil.ruta_logo(carpeta_perfil)
+    if origen is not None:
+        logos.empresa = "logo_empresa.png"
+        shutil.copy(origen, os.path.join(carpeta, logos.empresa))
+    m = proyecto.memoria
+    if m.get("logo_cliente"):
+        logos.cliente = _escribir_imagen(carpeta, "logo_cliente", m["logo_cliente"])
+    for i, a in enumerate(m.get("adjuntos", []), start=1):
+        logos.adjuntos.append((_escribir_imagen(carpeta, f"adjunto_{i}", a), a.get("titulo", "")))
+    return logos
+
+
 def generar(proyecto: Proyecto, resultado: ResultadoCalculo, ruta_pdf: str, figs: dict | None = None,
-            opciones: OpcionesMemoria | None = None, compilar: bool = True) -> ResultadoMemoria:
-    """Escribe el .tex, el logo y las figuras en '<nombre>_archivos/' junto al PDF y lo compila con Tectonic.
+            opciones: OpcionesMemoria | None = None, compilar: bool = True, perfil: PerfilEmpresa | None = None,
+            carpeta_perfil=None) -> ResultadoMemoria:
+    """Escribe el .tex, los logos, los adjuntos y las figuras en '<nombre>_archivos/' junto al PDF y lo compila.
 
     No recalcula: usa `resultado`. Con compilar=False solo escribe el .tex (útil para revisarlo o editarlo).
+    `perfil=None` carga el perfil de empresa del disco; `carpeta_perfil` (None = la del usuario) también da el logo.
+    Las pruebas y los scripts de ejemplo inyectan ambos para no tocar el perfil real.
     """
     ruta_pdf = os.path.abspath(ruta_pdf)
     base = os.path.splitext(ruta_pdf)[0]
     carpeta = base + "_archivos"
     os.makedirs(carpeta, exist_ok=True)
+    if perfil is None:
+        perfil = _perfil.cargar(carpeta_perfil)
     figs_locales = {}
     for clave, ruta in (figs or {}).items():
         if ruta and os.path.exists(ruta):
@@ -983,8 +1255,8 @@ def generar(proyecto: Proyecto, resultado: ResultadoCalculo, ruta_pdf: str, figs
             if os.path.abspath(ruta) != os.path.abspath(destino):
                 shutil.copy(ruta, destino)
             figs_locales[clave] = destino
-    shutil.copy(RECURSOS / "logo_cota_cero.png", os.path.join(carpeta, "logo_cota_cero.png"))
-    tex = documento(proyecto, resultado, figs_locales, opciones)
+    logos = escribir_imagenes(proyecto, carpeta, carpeta_perfil)
+    tex = documento(proyecto, resultado, figs_locales, opciones, perfil, logos)
     ruta_tex = os.path.join(carpeta, os.path.basename(base) + ".tex")
     with open(ruta_tex, "w", encoding="utf-8") as fh:
         fh.write(tex)

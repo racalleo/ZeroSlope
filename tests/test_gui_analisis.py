@@ -1,4 +1,4 @@
-"""Pruebas de humo de la pestaña Análisis (Qt real, sin mostrar en pantalla; nunca QT_QPA_PLATFORM=offscreen)."""
+"""Pruebas de humo del modo Análisis (Qt real, sin mostrar en pantalla; nunca QT_QPA_PLATFORM=offscreen)."""
 
 import pytest
 
@@ -25,7 +25,7 @@ def ventana(qapp):
     w.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
     w.show()
     qapp.processEvents()
-    w.pestanas.setCurrentWidget(w.pestana_analisis)
+    w.poner_modo("analisis")
     qapp.processEvents()
     yield w
     w._preguntar = lambda *a, **k: True
@@ -33,6 +33,27 @@ def ventana(qapp):
     w.deleteLater()
     qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)       # no acumular ventanas entre pruebas
     qapp.processEvents()
+
+
+BLOQUEADAS = ("nuevo", "abrir", "datos", "materiales", "estratos", "sismo", "cargas", "def_modelo", "superficie",
+              "borrar", "opciones", "proponer", "calcular", "ver_modelo", "ver_circulo", "dovelas", "memoria",
+              "perfil", "deshacer", "rehacer")
+
+
+def _bloqueado(ventana):
+    """Durante el cálculo: menús, iconos, atajos (mismas acciones), explorador, modos y ventanas bloqueados."""
+    assert [c for c in BLOQUEADAS if ventana.acciones[c].isEnabled()] == []
+    assert ventana.acciones["cancelar"].isEnabled()
+    assert not ventana.explorador.isEnabled() and not ventana.boton_unidades.isEnabled()
+    assert not ventana.botones_modo["modelo"].isEnabled() and not ventana.botones_modo["resultados"].isEnabled()
+    assert ventana.modo == "analisis" and not ventana.poner_modo("modelo")
+    assert not any(w.isEnabled() for w in ventana.panel_resultados.ventanas())
+    abiertas = []
+    ventana._mostrar_dialogo = abiertas.append
+    ventana._mostrar_datos = lambda: abiertas.append("datos")
+    ventana.definir("materiales")                      # no abre nada mientras se calcula
+    ventana.datos_proyecto()
+    assert abiertas == []
 
 
 def _escribir(campo, texto):
@@ -61,7 +82,7 @@ def _mouse(lienzo, evento, x, y):
 
 
 def test_pestana_muestra_la_propuesta_automatica(ventana):
-    a = ventana.pestana_analisis
+    a = ventana.panel_analisis
     assert ventana.documento.proyecto.analisis["grilla"] is None
     assert a.campos["g_nx"].text() == "15" and a.campos["t_pasos"].text() == "15"
     assert a.campos["g_x_min"].text() != ""
@@ -70,7 +91,7 @@ def test_pestana_muestra_la_propuesta_automatica(ventana):
 
 
 def test_editar_un_campo_cambia_el_proyecto_y_proponer_restaura(ventana):
-    a = ventana.pestana_analisis
+    a = ventana.panel_analisis
     d = ventana.documento
     x_max_propuesto = a.campos["g_x_max"].text()
     _escribir(a.campos["g_nx"], "8")
@@ -85,7 +106,7 @@ def test_editar_un_campo_cambia_el_proyecto_y_proponer_restaura(ventana):
 
 
 def test_valor_invalido_vuelve_al_valor_y_avisa(ventana):
-    a = ventana.pestana_analisis
+    a = ventana.panel_analisis
     antes = ventana.documento.proyecto.a_dict()
     _escribir(a.campos["g_nx"], "abc")
     assert ventana.documento.proyecto.a_dict() == antes and a.campos["g_nx"].text() == "15"
@@ -99,7 +120,7 @@ def test_valor_invalido_vuelve_al_valor_y_avisa(ventana):
 
 
 def test_opciones(ventana):
-    a, d = ventana.pestana_analisis, ventana.documento
+    a, d = ventana.panel_analisis, ventana.documento
     _escribir(a.campos["n_dovelas"], "40")
     _escribir(a.campos["profundidad_min"], "1,5")
     _escribir(a.campos["peso_min"], "2")
@@ -114,7 +135,7 @@ def test_opciones(ventana):
 
 
 def test_modo_circulo_muestra_sus_campos_y_crea_un_circulo(ventana):
-    a, d = ventana.pestana_analisis, ventana.documento
+    a, d = ventana.panel_analisis, ventana.documento
     a.combo_modo.setCurrentIndex(a.combo_modo.findData("circulo"))
     a.combo_modo.activated.emit(a.combo_modo.currentIndex())
     assert d.proyecto.analisis["modo"] == "circulo" and d.proyecto.analisis["circulo"] is not None
@@ -126,10 +147,10 @@ def test_modo_circulo_muestra_sus_campos_y_crea_un_circulo(ventana):
 
 
 def test_arrastrar_el_rectangulo_en_el_dibujo_actualiza_los_campos(ventana, qapp):
-    a, d = ventana.pestana_analisis, ventana.documento
+    a, d = ventana.panel_analisis, ventana.documento
     d.editar("Grilla", lambda p: p.poner_analisis(grilla=GRILLA_CHICA, tangencias=TANG_CHICA))
     l = a.lienzo
-    a.casilla_ajuste.setChecked(False)
+    ventana.controles.casilla.setChecked(False)
     qapp.processEvents()
     # esquina superior derecha (25, 24) -> (30, 26)
     _mouse(l, "<Button-1>", 25, 24)
@@ -152,10 +173,10 @@ def test_arrastrar_el_rectangulo_en_el_dibujo_actualiza_los_campos(ventana, qapp
 
 
 def test_arrastrar_el_circulo_en_el_dibujo(ventana, qapp):
-    a, d = ventana.pestana_analisis, ventana.documento
+    a, d = ventana.panel_analisis, ventana.documento
     d.editar("Círculo", lambda p: p.poner_analisis(modo="circulo", circulo={"xc": 20.0, "yc": 25.0, "R": 15.0}))
     l = a.lienzo
-    a.casilla_ajuste.setChecked(False)
+    ventana.controles.casilla.setChecked(False)
     qapp.processEvents()
     _mouse(l, "<Button-1>", 20, 25)
     _mouse(l, "<B1-Motion>", 22, 27)
@@ -170,26 +191,27 @@ def test_arrastrar_el_circulo_en_el_dibujo(ventana, qapp):
 
 
 def test_calcular_el_ejemplo_termina_y_guarda_el_resultado(ventana, qapp):
-    a, d = ventana.pestana_analisis, ventana.documento
+    a, d = ventana.panel_analisis, ventana.documento
     d.editar("Grilla", lambda p: p.poner_analisis(grilla=GRILLA_CHICA, tangencias=TANG_CHICA, refinar=False))
     saltos = []
     a.al_resultado = lambda: saltos.append(1)
     a.calcular()
     assert a.calculando and not a.boton_calcular.isEnabled() and a.boton_cancelar.isEnabled()
     assert not a.panel_datos.isEnabled()
-    assert not ventana.pestanas.isTabEnabled(0) and ventana.pestanas.isTabEnabled(3) and not ventana.accion_datos.isEnabled()
+    _bloqueado(ventana)
     _esperar(qapp, lambda: not a.calculando)
     assert d.resultado is not None and not d.resultado.cancelado
     assert d.resultado.estatico.critico_bishop.bishop.fs > 0
     assert saltos == [1]
     assert a.boton_calcular.isEnabled() and not a.boton_cancelar.isEnabled() and a.panel_datos.isEnabled()
-    assert ventana.pestanas.isTabEnabled(0) and ventana.accion_datos.isEnabled() and a.barra.isHidden()
+    assert ventana.botones_modo["modelo"].isEnabled() and ventana.accion_datos.isEnabled() and a.barra.isHidden()
+    assert ventana.modo == "analisis"                  # al_resultado sustituido: la ventana no salta sola
     d.editar("Mover", lambda p: p.agregar_carga_puntual(3.0, 5.0))
     assert d.resultado is None
 
 
 def test_calcular_con_proyecto_invalido_muestra_el_mensaje_sin_hilo(ventana):
-    a, d = ventana.pestana_analisis, ventana.documento
+    a, d = ventana.panel_analisis, ventana.documento
     d.editar("Norma", lambda p: p.poner_norma("Personalizada"))          # sin kh ni FS mínimos
     a.calcular()
     assert not a.calculando and a._trabajo is None
@@ -198,7 +220,7 @@ def test_calcular_con_proyecto_invalido_muestra_el_mensaje_sin_hilo(ventana):
 
 
 def test_cancelar_deja_la_interfaz_usable(ventana, qapp):
-    a, d = ventana.pestana_analisis, ventana.documento
+    a, d = ventana.panel_analisis, ventana.documento
     d.editar("Grilla", lambda p: p.poner_analisis(
         grilla={"x_min": 0, "x_max": 30, "y_min": 12, "y_max": 30, "nx": 25, "ny": 25},
         tangencias={"y_min": -8, "y_max": 6, "pasos": 15}))
@@ -206,11 +228,11 @@ def test_cancelar_deja_la_interfaz_usable(ventana, qapp):
     a.cancelar()
     _esperar(qapp, lambda: not a.calculando)
     assert d.resultado is None and "cancelado" in a.estado.text()
-    assert a.boton_calcular.isEnabled() and a.panel_datos.isEnabled() and ventana.pestanas.isTabEnabled(0)
+    assert a.boton_calcular.isEnabled() and a.panel_datos.isEnabled() and ventana.botones_modo["modelo"].isEnabled()
 
 
 def test_cerrar_la_ventana_con_calculo_en_curso_lo_cancela(ventana, qapp):
-    a, d = ventana.pestana_analisis, ventana.documento
+    a, d = ventana.panel_analisis, ventana.documento
     d.editar("Grilla", lambda p: p.poner_analisis(
         grilla={"x_min": 0, "x_max": 30, "y_min": 12, "y_max": 30, "nx": 25, "ny": 25},
         tangencias={"y_min": -8, "y_max": 6, "pasos": 15}))
@@ -223,7 +245,7 @@ def test_cerrar_la_ventana_con_calculo_en_curso_lo_cancela(ventana, qapp):
 
 
 def test_no_se_deshace_mientras_se_calcula(ventana, qapp):
-    a, d = ventana.pestana_analisis, ventana.documento
+    a, d = ventana.panel_analisis, ventana.documento
     d.editar("Grilla", lambda p: p.poner_analisis(grilla=GRILLA_CHICA, tangencias=TANG_CHICA, refinar=False))
     a.calcular()
     assert not ventana.accion_deshacer.isEnabled()
