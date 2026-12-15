@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
 
 from .. import unidades
 from ..formato import fs_texto
+from ..motor.analisis import NOMBRES_METODOS
 from . import tema, tramas
 from .tablas import fmt, fmt_u
 
@@ -119,7 +120,8 @@ class Explorador(QTreeWidget):
 
             self._nodo(None, f"Norma y sismo: {p.norma}, {p.condicion}", ("norma",))
             modo = "búsqueda del círculo crítico" if p.analisis["modo"] == "busqueda" else "círculo definido"
-            self._nodo(None, f"Análisis: {modo}", ("analisis",))
+            metodos = ", ".join(NOMBRES_METODOS[m] for m in p.analisis["metodos"])
+            self._nodo(None, f"Análisis: {modo} ({metodos})", ("analisis",))
             r = self.documento.resultado
             if r is None:
                 estado = "desactualizados" if self.documento.resultado_desactualizado else "sin calcular"

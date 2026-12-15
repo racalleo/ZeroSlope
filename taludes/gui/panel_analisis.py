@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineE
 
 from .. import calculo
 from ..formato import a_numero, num_corto
+from ..motor.analisis import METODOS
 from ..motor.busqueda import grilla_propuesta
 from .. import unidades
 from . import estilo
@@ -96,10 +97,21 @@ class PanelAnalisis(QWidget):
                                  "derecha cambia el radio."), 3, 0, 1, 2)
         lay.addWidget(self.grupo_circulo)
 
+        g, gl = estilo.grupo("Métodos")
+        self.casillas_metodos: dict[str, QCheckBox] = {}
+        for k, (clave, nombre) in enumerate(METODOS):
+            c = QCheckBox(nombre)
+            c.clicked.connect(lambda _v=False, m=clave: self._metodo_cambiado(m))
+            gl.addWidget(c, k, 0)
+            self.casillas_metodos[clave] = c
+        gl.addWidget(estilo.nota("Janbu, Spencer y Morgenstern-Price satisfacen más condiciones de equilibrio y "
+                                 "tardan más. El veredicto usa solo los métodos marcados."), len(METODOS), 0)
+        lay.addWidget(g)
+
         g, gl = estilo.grupo("Opciones")
         gl.addWidget(QLabel("Dovelas"), 0, 0)
         self.campos["n_dovelas"] = self._linea("n_dovelas", gl, 0, entero=True)
-        gl.addWidget(QLabel("Fellenius"), 1, 0)
+        gl.addWidget(QLabel("Variante de Fellenius"), 1, 0)
         self.combo_variante = QComboBox()
         for clave, texto in VARIANTES:
             self.combo_variante.addItem(texto, clave)
@@ -257,6 +269,17 @@ class PanelAnalisis(QWidget):
         v = self.combo_variante.currentData()
         self._editar("Cambiar variante de Fellenius", lambda p: p.poner_analisis(variante=v))
 
+    def _metodo_cambiado(self, clave: str):
+        """Marca o desmarca un método; al menos uno debe quedar elegido."""
+        if self._refrescando:
+            return
+        elegidos = [m for m, c in self.casillas_metodos.items() if c.isChecked()]
+        if not elegidos:
+            self.mensaje("Elija al menos un método de cálculo.")
+            self._refrescar(forzar=True)
+            return
+        self._editar("Cambiar métodos de cálculo", lambda p: p.poner_analisis(metodos=elegidos))
+
     def _refinar_cambiado(self, valor: bool):
         self._editar("Cambiar refinamiento", lambda p: p.poner_analisis(refinar=bool(valor)))
 
@@ -311,6 +334,9 @@ class PanelAnalisis(QWidget):
                 self.campos[clave].setText(texto)
                 self._texto_puesto[clave] = texto
             self.combo_variante.setCurrentIndex(self.combo_variante.findData(a["variante"]))
+            for clave, c in self.casillas_metodos.items():
+                c.setChecked(clave in a["metodos"])
+            self.combo_variante.setEnabled("fellenius" in a["metodos"])
             self.casilla_refinar.setChecked(a["refinar"])
             self.casilla_refinar.setEnabled(busqueda)
         finally:

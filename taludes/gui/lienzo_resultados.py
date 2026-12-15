@@ -143,7 +143,7 @@ class LienzoMapaFS(LienzoPerezoso):
             self._colocador.ocupar((self.vista.ancho - 106.0 * e, 26.0, self.vista.ancho - 4.0, 40.0 + 162.0 * e))
 
     def _fs(self, m):
-        return m.fs_bishop if self.metodo == "bishop" else m.fs_fellenius
+        return m.valor(self.metodo)
 
     def _caja_vista(self):
         x0, y0, x1, y1 = super()._caja_vista()

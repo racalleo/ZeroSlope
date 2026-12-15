@@ -1,10 +1,13 @@
 """Capa de cálculo: Proyecto -> ResultadoCalculo (estático y pseudo-estático, verificación normativa)."""
 
+from dataclasses import asdict, replace
+
 import pytest
 
 from casos_geometria import ACADS_1A, ACADS_1D, proyecto_desde_modelo
 from taludes import calculo
 from taludes.formato import fs_texto
+from taludes.motor import grilla_propuesta
 from taludes.motor.normas import NORMAS
 from taludes.proyecto import Proyecto, proyecto_ejemplo, proyecto_nuevo
 
@@ -117,6 +120,8 @@ def test_proyecto_invalido_lanza_con_el_mensaje():
 
 def test_terreno_plano_no_lanza_y_cumple():
     p = _personalizada(proyecto_nuevo(), 0.1, fs_est=1.5, fs_pse=1.0)
+    g, t = grilla_propuesta(p.a_modelo())
+    p.poner_analisis(grilla=asdict(replace(g, nx=4, ny=4)), tangencias=asdict(replace(t, pasos=4)), refinar=False)
     r = calculo.ejecutar(p)                      # con kh > 0 el FS pseudo-estático es finito: solo no debe lanzar
     assert r.pseudoestatico.verificacion_bishop.estado in ("cumple", "no cumple", "inestable", "sin resultado")
     for cond in (r.estatico,):
