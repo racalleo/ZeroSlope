@@ -90,9 +90,9 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | 6 | Interfaz: Sismo, Análisis, Resultados | **Aprobada (30/11/2026)**, unida a `main` |
 | 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | **Aprobada (01/12/2026)**, unida a `main` |
 | 8 | PDFs de validación + menú Ayuda + autoprueba | **Aprobada (10/12/2026)**, unida a `main` |
-| 9 | Pulido para la venta, tanda 1: tema claro/oscuro, tramas y leyenda, etiquetas sin superponer, Resultados rediseñado, unidades tonf/kN/kgf, PDF sobrios con logo monocromático, manual de inicio rápido | **Lista para revisión del autor**, en la rama `fase9-pulido` (plan: `docs/superpowers/plans/2026-12-10-fase9-pulido.md`) |
-| - | Interfaz de una sola área de trabajo (menús Definir, Dibujar y Analizar, barra de iconos, explorador, ventanas emergentes, sin pestañas) | **Lista para revisión del autor**, en la rama `interfaz-csi` (plan: `docs/superpowers/plans/2026-12-14-interfaz-csi.md`) |
-| - | Memoria adaptable por usuario (perfil de empresa, textos propios, adjuntos, Carta y A4, cuatro subpestañas en Memoria) | **Lista para revisión del autor**, sobre la rama `fase9-pulido` (plan: `docs/superpowers/plans/2026-12-11-memoria-adaptable.md`) |
+| 9 | Pulido para la venta, tanda 1: tema claro/oscuro, tramas y leyenda, etiquetas sin superponer, Resultados rediseñado, unidades tonf/kN/kgf, PDF sobrios con logo monocromático, manual de inicio rápido | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-10-fase9-pulido.md`) |
+| - | Interfaz de una sola área de trabajo (menús Definir, Dibujar y Analizar, barra de iconos, explorador, ventanas emergentes, sin pestañas) | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-14-interfaz-csi.md`) |
+| - | Memoria adaptable por usuario (perfil de empresa, textos propios, adjuntos, Carta y A4, cuatro subpestañas en Memoria) | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-11-memoria-adaptable.md`) |
 | 10 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente: **siguiente** (incluir `taludes/ayuda/*.pdf` y la caché de Tectonic) |
 | 11 | Licencias, activación, protección, firma | Aplazable |
 | - | Janbu y Morgenstern-Price | Pendiente, sin número |
@@ -169,7 +169,7 @@ Resultados no se dibujan mientras están ocultos (`LienzoPerezoso`).
 | `docs/fuentes/revision_normativa.py` | no | contenido del PDF de normas, generado desde `NORMAS[...]`; de `bases_de_calculo.md` solo lee fechas y URL |
 | `docs/fuentes/generar_ayuda.py`, `validacion_fase8.py` | no | ver "Ejecutar" |
 
-## Mapa de la memoria adaptable (`taludes/`, sobre la rama `fase9-pulido`)
+## Mapa de la memoria adaptable (`taludes/`)
 La memoria del usuario no lleva nada de COTA CERO ni verde (marca solo en la interfaz); es de la empresa del usuario,
 con una línea discreta "Calculado con ZeroSlope" en el pie (desactivable). Los PDF propios (validación, revisión
 normativa, manual) usan un perfil explícito de COTA CERO (`PERFIL_COTA_CERO` en `docs/fuentes/latex_doc.py`).
