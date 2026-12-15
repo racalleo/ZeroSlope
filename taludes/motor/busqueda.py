@@ -1,7 +1,7 @@
 """Búsqueda del círculo crítico: grilla de centros y radios definidos por niveles de tangencia.
 
 Para cada centro (xc, yc) y cada nivel de tangencia y_t, el círculo tiene R = yc - y_t (tangente a la recta y = y_t).
-El crítico se guarda por separado para Fellenius y para Bishop.
+El crítico y el mapa de FS se guardan por separado para cada método elegido (`OpcionesBusqueda.metodos`).
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from .analisis import AnalisisCirculo, analizar_circulo
+from .analisis import METODOS_DEFECTO, NOMBRES_CORTOS, AnalisisCirculo, analizar_circulo, validar_metodos
 from .metodos import Aviso
 from .modelo import Circulo, Modelo, _exigir
 
@@ -79,22 +79,35 @@ class OpcionesBusqueda:
     profundidad_min: float = 0.5
     peso_min: float = 0.0
     refinar: bool = True
+    metodos: tuple[str, ...] = METODOS_DEFECTO
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "metodos", validar_metodos(self.metodos))
 
 
 @dataclass(frozen=True)
 class FsCentro:
-    """Menor FS de cada método entre los radios válidos de un centro (None si ninguno es válido)."""
+    """Menor FS de cada método elegido entre los radios válidos de un centro (None si ninguno es válido)."""
 
     xc: float
     yc: float
-    fs_fellenius: float | None
-    fs_bishop: float | None
+    fs: dict[str, float | None]
+
+    def valor(self, metodo: str) -> float | None:
+        return self.fs.get(metodo)
+
+    @property
+    def fs_fellenius(self) -> float | None:
+        return self.fs.get("fellenius")
+
+    @property
+    def fs_bishop(self) -> float | None:
+        return self.fs.get("bishop")
 
 
 @dataclass(frozen=True)
 class ResultadoBusqueda:
-    critico_fellenius: AnalisisCirculo | None
-    critico_bishop: AnalisisCirculo | None
+    criticos: dict[str, AnalisisCirculo | None]   # un crítico por método elegido
     mapa: tuple[FsCentro, ...]          # de la grilla principal (no la refinada)
     evaluados: int                      # círculos analizados, incluidos los del refinamiento
     validos: int
@@ -102,29 +115,44 @@ class ResultadoBusqueda:
     cancelada: bool
     avisos: tuple[Aviso, ...] = ()
 
+    def critico(self, metodo: str) -> AnalisisCirculo | None:
+        return self.criticos.get(metodo)
+
+    @property
+    def critico_fellenius(self) -> AnalisisCirculo | None:
+        return self.criticos.get("fellenius")
+
+    @property
+    def critico_bishop(self) -> AnalisisCirculo | None:
+        return self.criticos.get("bishop")
+
 
 @dataclass
 class _Estado:
     modelo: Modelo
     opciones: OpcionesBusqueda
-    critico_f: AnalisisCirculo | None = None
-    critico_b: AnalisisCirculo | None = None
+    criticos: dict[str, AnalisisCirculo | None] = field(default_factory=dict)
     evaluados: int = 0
     validos: int = 0
     descartados: dict[str, int] = field(default_factory=dict)
 
+    def __post_init__(self) -> None:
+        self.criticos = {m: None for m in self.opciones.metodos}
+
     def descartar(self, motivo: str) -> None:
         self.descartados[motivo] = self.descartados.get(motivo, 0) + 1
 
-    def evaluar(self, circulo: Circulo) -> tuple[float | None, float | None]:
-        """Analiza un círculo, aplica los filtros y actualiza los críticos. Devuelve (FS Fellenius, FS Bishop)."""
+    def evaluar(self, circulo: Circulo) -> dict[str, float | None]:
+        """Analiza un círculo, aplica los filtros y actualiza los críticos. Devuelve el FS de cada método."""
         op, modelo = self.opciones, self.modelo
         self.evaluados += 1
-        a = analizar_circulo(modelo, circulo, n=op.n_dovelas, kh=op.kh, kv=op.kv, variante=op.variante)
+        sin_fs: dict[str, float | None] = {m: None for m in op.metodos}
+        a = analizar_circulo(modelo, circulo, n=op.n_dovelas, kh=op.kh, kv=op.kv, variante=op.variante,
+                             metodos=op.metodos)
         d = a.discretizacion
         if not d.valida:
             self.descartar(d.motivo)
-            return None, None
+            return sin_fs
         sup, xc, yc, R = modelo.superficie, circulo.xc, circulo.yc, circulo.R
         profundidad = 0.0
         for x0, x1 in zip(d.bordes, d.bordes[1:]):
@@ -133,22 +161,20 @@ class _Estado:
             profundidad = max(profundidad, sup.y_en(xm) - y_base)
         if profundidad < op.profundidad_min:
             self.descartar("muy superficial")
-            return None, None
+            return sin_fs
         if sum(dv.W for dv in d.dovelas) < op.peso_min:
             self.descartar("peso menor al mínimo")
-            return None, None
+            return sin_fs
         self.validos += 1
-        fs_f = a.fellenius.fs if a.fellenius is not None else None
-        fs_b = a.bishop.fs if a.bishop is not None else None
-        if fs_f is None:
-            self.descartar("Fellenius sin solución")
-        elif self.critico_f is None or fs_f < self.critico_f.fellenius.fs:
-            self.critico_f = a
-        if fs_b is None:
-            self.descartar("Bishop sin solución")
-        elif self.critico_b is None or fs_b < self.critico_b.bishop.fs:
-            self.critico_b = a
-        return fs_f, fs_b
+        fs: dict[str, float | None] = {}
+        for m in op.metodos:
+            res = a.resultado(m)
+            fs[m] = res.fs if res is not None else None
+            if fs[m] is None:
+                self.descartar(f"{NOMBRES_CORTOS[m]} sin solución")
+            elif self.criticos[m] is None or fs[m] < self.criticos[m].resultado(m).fs:
+                self.criticos[m] = a
+        return fs
 
 
 def _menor(a: float | None, b: float | None) -> float | None:
@@ -181,17 +207,18 @@ def _bordes_alcanzados(c: Circulo, grilla: GrillaCentros, tangencias: Tangencias
     return bordes
 
 
-def _avisos_de_borde(critico_f: AnalisisCirculo | None, critico_b: AnalisisCirculo | None,
-                     grilla: GrillaCentros, tangencias: Tangencias) -> tuple[Aviso, ...]:
+def _avisos_de_borde(criticos: dict[str, AnalisisCirculo | None], grilla: GrillaCentros,
+                     tangencias: Tangencias) -> tuple[Aviso, ...]:
     avisos = []
-    for nombre, critico in (("Fellenius", critico_f), ("Bishop", critico_b)):
+    for metodo, critico in criticos.items():
         if critico is None:
             continue
         bordes = _bordes_alcanzados(critico.circulo, grilla, tangencias)
         if bordes:
             avisos.append(Aviso("critico_en_borde",
-                                f"El círculo crítico de {nombre} está en el borde de la grilla ({', '.join(bordes)}): "
-                                "conviene ampliar la grilla de centros o el rango de tangencias y volver a buscar."))
+                                f"El círculo crítico de {NOMBRES_CORTOS[metodo]} está en el borde de la grilla "
+                                f"({', '.join(bordes)}): conviene ampliar la grilla de centros o el rango de "
+                                "tangencias y volver a buscar."))
     return tuple(avisos)
 
 
@@ -202,7 +229,7 @@ _N_REFINO = 5
 def buscar(modelo: Modelo, grilla: GrillaCentros, tangencias: Tangencias,
            opciones: OpcionesBusqueda = OpcionesBusqueda(),
            progreso: Callable[[float], bool] | None = None) -> ResultadoBusqueda:
-    """Busca el círculo de menor FS de cada método.
+    """Busca el círculo de menor FS de cada método elegido.
 
     progreso(fraccion) se llama al terminar cada centro de la grilla principal y de la grilla fina del refinamiento;
     la fracción no decrece y la última llamada es 1.0. Si devuelve False la búsqueda se cancela y se devuelve lo mejor
@@ -216,28 +243,29 @@ def buscar(modelo: Modelo, grilla: GrillaCentros, tangencias: Tangencias,
     centros = grilla.centros()
     niveles = tangencias.niveles()
     paso_refino = _N_REFINO * _N_REFINO
-    peso_principal = len(centros) / (len(centros) + 2 * paso_refino) if opciones.refinar else 1.0
+    peso_principal = (len(centros) / (len(centros) + len(opciones.metodos) * paso_refino)
+                      if opciones.refinar else 1.0)
     mapa: list[FsCentro] = []
     cancelada = False
     for i, (xc, yc) in enumerate(centros):
-        mejor_f = mejor_b = None
+        mejores: dict[str, float | None] = {m: None for m in opciones.metodos}
         for yt in niveles:
             if yt >= yc:
                 continue
-            fs_f, fs_b = est.evaluar(Circulo(xc, yc, yc - yt))
-            mejor_f, mejor_b = _menor(mejor_f, fs_f), _menor(mejor_b, fs_b)
-        mapa.append(FsCentro(xc, yc, mejor_f, mejor_b))
+            fs = est.evaluar(Circulo(xc, yc, yc - yt))
+            mejores = {m: _menor(mejores[m], fs[m]) for m in opciones.metodos}
+        mapa.append(FsCentro(xc, yc, mejores))
         if progreso is not None and not progreso(peso_principal * (i + 1) / len(centros)):
             cancelada = True
             break
 
-    avisos = _avisos_de_borde(est.critico_f, est.critico_b, grilla, tangencias)
+    avisos = _avisos_de_borde(est.criticos, grilla, tangencias)
 
     if opciones.refinar and not cancelada:
-        # Los dos críticos se fijan antes de refinar; cada refinamiento puede mejorar a ambos métodos. Si son el
-        # mismo círculo se refina una sola vez.
+        # Los críticos se fijan antes de refinar; cada refinamiento puede mejorar a varios métodos. Los círculos
+        # críticos iguales se refinan una sola vez.
         circulos: list[Circulo] = []
-        for critico in (est.critico_f, est.critico_b):
+        for critico in tuple(est.criticos.values()):
             if critico is not None and critico.circulo not in circulos:
                 circulos.append(critico.circulo)
         hechos = 0
@@ -258,7 +286,7 @@ def buscar(modelo: Modelo, grilla: GrillaCentros, tangencias: Tangencias,
         if not circulos and progreso is not None:
             progreso(1.0)
 
-    return ResultadoBusqueda(est.critico_f, est.critico_b, tuple(mapa), est.evaluados, est.validos,
+    return ResultadoBusqueda(dict(est.criticos), tuple(mapa), est.evaluados, est.validos,
                              dict(est.descartados), cancelada, avisos)
 
 

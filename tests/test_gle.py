@@ -157,3 +157,13 @@ def test_valida_argumentos(d1c):
             f(d1c, 0.0)
         with pytest.raises(ValueError):
             f(d1c, 10.0, kh=1.2)
+
+
+def test_spencer_no_toma_la_raiz_espuria_lejana():
+    """ACADS 1(d): la secante en λ salta a una raíz con F = 0.94 y m_α casi nulo; la correcta está entre 0 y esa."""
+    c = Circulo(35.9978463747308, 50.0, 25.68035714285714)
+    d = dovelas(ACADS_1D, c)
+    r = spencer(d, c.R, kh=0.15)
+    assert 0.99 < r.fs < 1.03 and 0.4 < r.lam < 0.6
+    assert not r.avisos
+    assert abs(morgenstern_price(d, c.R, kh=0.15).fs - r.fs) < 0.03

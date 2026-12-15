@@ -164,3 +164,30 @@ def test_critico_en_el_borde_genera_aviso():
 def test_critico_interior_no_genera_aviso():
     r = buscar(ACADS_1A["modelo"], G, T, SIN_REFINAR)
     assert not [a for a in r.avisos if a.codigo == "critico_en_borde"]
+
+
+def test_busqueda_con_todos_los_metodos_guarda_un_critico_y_un_mapa_por_metodo():
+    from taludes.motor import METODOS
+    claves = tuple(c for c, _ in METODOS)
+    r = buscar(ACADS_1C["modelo"], G, T, OpcionesBusqueda(refinar=False, metodos=claves))
+    assert set(r.criticos) == set(claves)
+    for m in claves:
+        valores = [c.valor(m) for c in r.mapa if c.valor(m) is not None]
+        assert r.critico(m).resultado(m).fs == pytest.approx(min(valores))
+        assert set(r.mapa[0].fs) == set(claves)
+
+
+def test_los_metodos_elegidos_no_cambian_fellenius_ni_bishop():
+    base = buscar(ACADS_1C["modelo"], G, T, OpcionesBusqueda())
+    todos = buscar(ACADS_1C["modelo"], G, T, OpcionesBusqueda(metodos=("bishop", "mp", "fellenius")))
+    assert todos.critico("bishop").bishop.fs == base.critico_bishop.bishop.fs
+    assert todos.critico("fellenius").fellenius.fs == base.critico_fellenius.fellenius.fs
+    assert todos.mapa[3].fs_bishop == base.mapa[3].fs_bishop
+    assert "mp" not in base.criticos
+
+
+def test_solo_los_elegidos_y_borde_por_metodo():
+    r = buscar(ACADS_1A["modelo"], G, T, OpcionesBusqueda(refinar=False, metodos=("mp",)))
+    assert set(r.criticos) == {"mp"} and r.critico_bishop is None
+    for a in r.avisos:
+        assert "Morgenstern-Price" in a.mensaje

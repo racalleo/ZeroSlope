@@ -43,25 +43,25 @@ def ordenar_cabeza_pie(dovelas: Sequence[Dovela]) -> list[Dovela]:
 
 
 def _barrido_raiz(g: Callable[[float], float | None], puntos: list[float], tol: float,
-                  mejor: Callable[[float, float], float] | None = None) -> float | None:
-    """Raíz de g en la grilla `puntos`: primer cambio de signo entre dos valores consecutivos definidos, por
-    bisección. Con `mejor(x0, x1)` (clave de orden) se elige entre todos los intervalos el de menor clave."""
+                  cercania: Callable[[float, float], float] | None = None) -> float | None:
+    """Raíz de g en la grilla `puntos`: un cambio de signo entre dos valores consecutivos definidos, refinado por
+    bisección. Sin `cercania` se toma el primero; con `cercania(x0, x1)` (clave de orden) el de menor clave."""
     valores = [g(x) for x in puntos]
     candidatos = []
     for (x0, g0), (x1, g1) in zip(zip(puntos, valores), zip(puntos[1:], valores[1:])):
         if g0 is None or g1 is None:
             continue
         if g0 == 0.0:
-            candidatos.append((x0, x0, g0, g0))
+            candidatos.append((x0, x0, g0))
         elif (g0 > 0) != (g1 > 0):
-            candidatos.append((x0, x1, g0, g1))
-        if mejor is None and candidatos:
+            candidatos.append((x0, x1, g0))
+        if cercania is None and candidatos:
             break
     if not candidatos:
         return None
-    if mejor is not None:
-        candidatos.sort(key=lambda c: mejor(c[0], c[1]))
-    x0, x1, g0, _ = candidatos[0]
+    if cercania is not None:
+        candidatos.sort(key=lambda c: cercania(c[0], c[1]))
+    x0, x1, g0 = candidatos[0]
     if x0 == x1:
         return x0
     positivo_abajo = g0 > 0
@@ -187,11 +187,13 @@ class _Problema:
                 g1 = r1[0] - x1
                 if abs(g1) <= tol * max(1.0, abs(x1)):
                     return x1, r1[1]
-                if g1 == g0:
-                    break
-                x2 = x1 - g1 * (x1 - x0) / (g1 - g0)
+                x2 = r1[0]                           # paso de punto fijo (estable)
+                if g1 != g0:
+                    sec = x1 - g1 * (x1 - x0) / (g1 - g0)
+                    if math.isfinite(sec) and 0.5 * x1 <= sec <= 2.0 * x1:   # secante, sin saltos grandes
+                        x2 = sec
                 x0, g0, x1 = x1, g1, x2
-        # Barrido: menor raíz de calc(F) - F en (fs_lim, FS_MAXIMO]
+        # Barrido: raíz de calc(F) - F en (fs_lim, FS_MAXIMO] más cercana al arranque (la solución continua)
         bajo = suelo if suelo > 0 else 1e-3
         razon = (FS_MAXIMO / bajo) ** (1 / (PUNTOS_BARRIDO - 1))
         puntos = [bajo * razon ** k for k in range(PUNTOS_BARRIDO)]
@@ -200,7 +202,7 @@ class _Problema:
             r = calc(F)
             return None if r is None else r[0] - F
 
-        F = _barrido_raiz(g, puntos, tol)
+        F = _barrido_raiz(g, puntos, tol, cercania=lambda a, b: abs(math.log((a + b) / 2 / max(F0, 1e-6))))
         if F is None:
             return None
         r = calc(F)
@@ -274,16 +276,21 @@ def _gle(nombre: str, funcion: str, dovelas, R, kh, kv, M_externo, fs_inicial, t
         F0 = 1.0
 
     evaluaciones = 0
-    ultimo = {"F": F0}
+
+    cache: dict[float, float | None] = {}
 
     def h(lam: float):
         """Fm(λ) - Ff(λ), o None."""
+        if lam not in cache:
+            cache[lam] = _h(lam)
+        return cache[lam]
+
+    def _h(lam: float):
         nonlocal evaluaciones
         evaluaciones += 1
-        r = p.evaluar(lam, ultimo["F"])
+        r = p.evaluar(lam, F0)           # siempre el mismo arranque: el resultado no depende del camino seguido
         if r is None:
             return None
-        ultimo["F"] = r[0]
         return r[0] - r[1]
 
     lam = None
@@ -306,14 +313,20 @@ def _gle(nombre: str, funcion: str, dovelas, R, kh, kv, M_externo, fs_inicial, t
                 break
             l0, h0, l1 = l1, h1, l2
             h1 = h(l1)
+    if lam is not None and lam != 0.0:
+        # La secante puede saltar a una raíz lejana y espuria (cerca de m_α = 0). Si entre 0 y esa raíz h cambia de
+        # signo antes, la solución es la primera raíz que se encuentra al alejarse de λ = 0.
+        previos = _barrido_raiz(h, [lam * k / 4 for k in range(4)] + [lam], tol_lambda / 10)
+        if previos is not None:
+            lam = previos
     if lam is None:
         puntos = [-LAMBDA_MAXIMO + 2 * LAMBDA_MAXIMO * k / (LAMBDA_PUNTOS - 1) for k in range(LAMBDA_PUNTOS)]
-        lam = _barrido_raiz(h, puntos, tol_lambda / 10, mejor=lambda a, b: abs((a + b) / 2))
+        lam = _barrido_raiz(h, puntos, tol_lambda / 10, cercania=lambda a, b: abs((a + b) / 2))
     if lam is None:
         return _sin_fs(nombre, p, Aviso("sin_convergencia",
                                         f"{nombre}: no se encontró un λ que equilibre fuerzas y momentos; no se "
                                         "informa un FS para este círculo."))
-    r = p.evaluar(lam, ultimo["F"])
+    r = p.evaluar(lam, F0)
     if r is None:
         return _sin_fs(nombre, p, Aviso("sin_convergencia", f"{nombre}: el cálculo no convergió."))
     Fm, Ff, (N, E, X), _ = r
