@@ -59,7 +59,7 @@ def proyecto_de_la_prueba() -> Proyecto:
 
 
 def _fs_de(res) -> list:
-    return [v.fs for c in (res.estatico, res.pseudoestatico) for v in (c.verificacion_bishop, c.verificacion_fellenius)]
+    return [v.fs for c in (res.estatico, res.pseudoestatico) for v in c.verificaciones.values()]
 
 
 def ejecutar(carpeta: str | None = None, extra: dict | None = None) -> list[ResultadoPaso]:
@@ -95,7 +95,8 @@ def ejecutar(carpeta: str | None = None, extra: dict | None = None) -> list[Resu
         if not all(f is not None and math.isfinite(f) and f > 0 for f in fs):
             raise RuntimeError(f"algún FS no es finito: {fs}")
         ctx["p"], ctx["res"] = p, res
-        return "FS Bishop estático %.3f, pseudo-estático %.3f" % (fs[0], fs[2])
+        return "FS %s estático %.3f, pseudo-estático %.3f" % (res.nombres_metodos[0][1], fs[0],
+                                                              fs[len(res.metodos)])
 
     def referencia():
         res = calculo.ejecutar(proyecto_acads_1c())

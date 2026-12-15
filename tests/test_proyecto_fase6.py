@@ -40,7 +40,7 @@ def test_abrir_archivo_de_la_fase_5_da_valores_por_omision(tmp_path):
     ruta.write_text(json.dumps(d), encoding="utf-8")
     q = Proyecto.abrir(str(ruta))
     assert q.sismo == {"datos": {}, "kv": 0.0}
-    assert q.analisis == proyecto_ejemplo().analisis
+    assert q.analisis == {**proyecto_ejemplo().analisis, "metodos": ["bishop", "fellenius"]}   # archivo antiguo
 
 
 def test_archivo_con_analisis_invalido_se_rechaza(tmp_path):

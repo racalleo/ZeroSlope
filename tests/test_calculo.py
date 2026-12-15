@@ -120,7 +120,7 @@ def test_terreno_plano_no_lanza_y_cumple():
     r = calculo.ejecutar(p)                      # con kh > 0 el FS pseudo-estático es finito: solo no debe lanzar
     assert r.pseudoestatico.verificacion_bishop.estado in ("cumple", "no cumple", "inestable", "sin resultado")
     for cond in (r.estatico,):
-        for metodo in ("bishop", "fellenius"):
+        for metodo in r.metodos:
             v = cond.verificacion(metodo)
             fs = v.fs
             if fs is None:

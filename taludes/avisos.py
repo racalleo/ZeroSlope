@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .calculo import CONDICIONES, METODOS
+from .calculo import CONDICIONES
 from .motor.busqueda import _bordes_alcanzados
 
 SUGERENCIA_BORDE = "conviene ampliar la grilla de centros o el rango de tangencias y volver a buscar."
@@ -89,7 +89,7 @@ def lados_alcanzados(resultado, grilla, tangencias) -> list[str]:
     lados: list[str] = []
     for cond_clave, _ in CONDICIONES:
         cond = resultado.condicion_de(cond_clave)
-        for met_clave, _n in METODOS:
+        for met_clave, _n in cond.nombres_metodos:
             crit = cond.critico(met_clave)
             if crit is None:
                 continue

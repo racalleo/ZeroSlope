@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .formato import a_numero
-from .motor.analisis import AnalisisCirculo, analizar_circulo
+from .motor.analisis import METODOS, NOMBRES_METODOS, AnalisisCirculo, analizar_circulo
 from .motor.busqueda import (GrillaCentros, OpcionesBusqueda, ResultadoBusqueda, Tangencias, buscar,
                              grilla_propuesta)
 from .motor.metodos import Aviso
@@ -20,7 +20,7 @@ from .motor.normas import NORMAS, CoeficienteSismico, FsMinimos, Verificacion, v
 from .proyecto import Proyecto
 
 CONDICIONES = (("estatico", "Estática"), ("pseudoestatico", "Pseudo-estática"))
-METODOS = (("bishop", "Bishop simplificado"), ("fellenius", "Fellenius"))
+METODOS_ANTIGUOS = ("bishop", "fellenius")      # lo que calculaban los archivos anteriores a Janbu, Spencer y M-P
 
 
 @dataclass(frozen=True)
@@ -42,6 +42,7 @@ class Configuracion:
     profundidad_min: float
     peso_min: float
     refinar: bool
+    metodos: tuple[str, ...] = METODOS_ANTIGUOS
 
 
 @dataclass(frozen=True)
@@ -52,22 +53,41 @@ class ResultadoCondicion:
     minimo: float
     busqueda: ResultadoBusqueda | None           # modo búsqueda
     analisis: AnalisisCirculo | None             # modo círculo definido
-    verificacion_fellenius: Verificacion
-    verificacion_bishop: Verificacion
+    verificaciones: dict[str, Verificacion]      # solo los métodos elegidos
+
+    @property
+    def metodos(self) -> tuple[str, ...]:
+        return tuple(self.verificaciones)
+
+    @property
+    def nombres_metodos(self) -> tuple[tuple[str, str], ...]:
+        """(clave, nombre) de los métodos calculados, en el orden del registro."""
+        return tuple((c, n) for c, n in METODOS if c in self.verificaciones)
+
+    def critico(self, metodo: str) -> AnalisisCirculo | None:
+        """Círculo crítico del método (o el círculo definido); None si el método no se calculó."""
+        if self.busqueda is not None:
+            return self.busqueda.critico(metodo)
+        return self.analisis if metodo in self.verificaciones else None
+
+    def verificacion(self, metodo: str) -> Verificacion:
+        return self.verificaciones[metodo]
 
     @property
     def critico_fellenius(self) -> AnalisisCirculo | None:
-        return self.busqueda.critico_fellenius if self.busqueda is not None else self.analisis
+        return self.critico("fellenius")
 
     @property
     def critico_bishop(self) -> AnalisisCirculo | None:
-        return self.busqueda.critico_bishop if self.busqueda is not None else self.analisis
+        return self.critico("bishop")
 
-    def critico(self, metodo: str) -> AnalisisCirculo | None:
-        return self.critico_bishop if metodo == "bishop" else self.critico_fellenius
+    @property
+    def verificacion_fellenius(self) -> Verificacion | None:
+        return self.verificaciones.get("fellenius")
 
-    def verificacion(self, metodo: str) -> Verificacion:
-        return self.verificacion_bishop if metodo == "bishop" else self.verificacion_fellenius
+    @property
+    def verificacion_bishop(self) -> Verificacion | None:
+        return self.verificaciones.get("bishop")
 
     @property
     def avisos(self) -> tuple[Aviso, ...]:
@@ -81,11 +101,12 @@ class ResultadoCondicion:
 
         if self.busqueda is not None:
             agregar(self.busqueda.avisos)
-        for crit, metodo in ((self.critico_fellenius, "fellenius"), (self.critico_bishop, "bishop")):
+        for metodo in self.verificaciones:
+            crit = self.critico(metodo)
             if crit is None:
                 continue
             agregar(crit.discretizacion.avisos)
-            res = getattr(crit, metodo)
+            res = crit.resultado(metodo)
             if res is not None:
                 agregar(res.avisos)
         return tuple(vistos)
@@ -105,6 +126,12 @@ class ResultadoCalculo:
     modo: str = "busqueda"
     n_dovelas: int = 30
     variante: str = "clasica"
+    metodos: tuple[str, ...] = METODOS_ANTIGUOS
+
+    @property
+    def nombres_metodos(self) -> tuple[tuple[str, str], ...]:
+        """(clave, nombre) de los métodos calculados, en el orden del registro."""
+        return tuple((c, n) for c, n in METODOS if c in self.metodos)
 
     def condicion_de(self, nombre: str) -> ResultadoCondicion:
         return self.pseudoestatico if nombre == "pseudoestatico" else self.estatico
@@ -157,7 +184,7 @@ def configurar(proyecto: Proyecto) -> Configuracion:
         grilla, tangencias = grilla_efectiva(proyecto, modelo)
     return Configuracion(modelo, proyecto.norma, proyecto.condicion, coeficiente, minimos, proyecto.sismo["kv"],
                          a["modo"], circulo, grilla, tangencias, a["n_dovelas"], a["variante"],
-                         a["profundidad_min"], a["peso_min"], a["refinar"])
+                         a["profundidad_min"], a["peso_min"], a["refinar"], tuple(a["metodos"]))
 
 
 # ---------------------------------------------------------------------------------------------- ejecución
@@ -173,17 +200,16 @@ def _verificar(fs: float | None, minimo: float) -> Verificacion:
 def _fs(a: AnalisisCirculo | None, metodo: str) -> float | None:
     if a is None:
         return None
-    r = a.fellenius if metodo == "fellenius" else a.bishop
+    r = a.resultado(metodo)
     return r.fs if r is not None else None
 
 
 def _condicion(nombre: str, cfg: Configuracion, kh: float, kv: float, minimo: float,
                busqueda: ResultadoBusqueda | None, analisis: AnalisisCirculo | None) -> ResultadoCondicion:
-    r = ResultadoCondicion(nombre, kh, kv, minimo, busqueda, analisis,
-                           _verificar(None, minimo), _verificar(None, minimo))
+    vacia = ResultadoCondicion(nombre, kh, kv, minimo, busqueda, analisis,
+                               {m: _verificar(None, minimo) for m in cfg.metodos})
     return ResultadoCondicion(nombre, kh, kv, minimo, busqueda, analisis,
-                              _verificar(_fs(r.critico_fellenius, "fellenius"), minimo),
-                              _verificar(_fs(r.critico_bishop, "bishop"), minimo))
+                              {m: _verificar(_fs(vacia.critico(m), m), minimo) for m in cfg.metodos})
 
 
 def _pasada(nombre: str, cfg: Configuracion, kh: float, kv: float, minimo: float,
@@ -191,11 +217,13 @@ def _pasada(nombre: str, cfg: Configuracion, kh: float, kv: float, minimo: float
     if cfg.modo == "circulo":
         if not progreso(0.0):
             return _condicion(nombre, cfg, kh, kv, minimo, None, None)
-        analisis = analizar_circulo(cfg.modelo, cfg.circulo, n=cfg.n_dovelas, kh=kh, kv=kv, variante=cfg.variante)
+        analisis = analizar_circulo(cfg.modelo, cfg.circulo, n=cfg.n_dovelas, kh=kh, kv=kv, variante=cfg.variante,
+                                    metodos=cfg.metodos)
         progreso(1.0)
         return _condicion(nombre, cfg, kh, kv, minimo, None, analisis)
     opciones = OpcionesBusqueda(n_dovelas=cfg.n_dovelas, kh=kh, kv=kv, variante=cfg.variante,
-                                profundidad_min=cfg.profundidad_min, peso_min=cfg.peso_min, refinar=cfg.refinar)
+                                profundidad_min=cfg.profundidad_min, peso_min=cfg.peso_min, refinar=cfg.refinar,
+                                metodos=cfg.metodos)
     busqueda = buscar(cfg.modelo, cfg.grilla, cfg.tangencias, opciones, progreso)
     return _condicion(nombre, cfg, kh, kv, minimo, busqueda, None)
 
@@ -213,7 +241,7 @@ def _avisos_de_capa(estatico: ResultadoCondicion, pseudo: ResultadoCondicion, cf
     for cond, etiqueta in ((estatico, "Estática"), (pseudo, "Pseudo-estática")):
         for a in cond.avisos:
             agregar(f"{etiqueta}: {a.mensaje}")
-        for metodo, nombre in METODOS:
+        for metodo, nombre in ((c, NOMBRES_METODOS[c]) for c in cfg.metodos):
             crit = cond.critico(metodo)
             fs = _fs(crit, metodo)
             if crit is not None and not crit.discretizacion.valida:
@@ -256,4 +284,4 @@ def ejecutar(proyecto: Proyecto, progreso: Callable[[float], bool] | None = None
             cancelado = True
     return ResultadoCalculo(cfg.modelo, cfg.norma, cfg.condicion, cfg.coeficiente, cfg.minimos, estatico, pseudo,
                             cancelado, _avisos_de_capa(estatico, pseudo, cfg, cancelado), cfg.modo,
-                            cfg.n_dovelas, cfg.variante)
+                            cfg.n_dovelas, cfg.variante, cfg.metodos)

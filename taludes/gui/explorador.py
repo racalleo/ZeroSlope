@@ -124,9 +124,10 @@ class Explorador(QTreeWidget):
             if r is None:
                 estado = "desactualizados" if self.documento.resultado_desactualizado else "sin calcular"
             else:
-                v = r.estatico.verificacion_bishop
-                w = r.pseudoestatico.verificacion_bishop
-                estado = f"FS {fs_texto(v.fs)} / {fs_texto(w.fs)} (Bishop)"
+                clave, nombre = r.nombres_metodos[0]
+                v = r.estatico.verificacion(clave)
+                w = r.pseudoestatico.verificacion(clave)
+                estado = f"FS {fs_texto(v.fs)} / {fs_texto(w.fs)} ({nombre})"
             self._nodo(None, f"Resultados: {estado}", ("resultados",))
 
             for it in self.elementos():

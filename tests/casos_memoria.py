@@ -32,7 +32,8 @@ def proyecto_de(norma: str = "NEC", modo: str = "busqueda", cargas: bool = True,
     if cargas:
         p.agregar_carga_distribuida(1.0, 9.0, 5.0)
         p.agregar_carga_puntual(11.0, 20.0, 1.0)
-    p.poner_analisis(grilla=GRILLA, tangencias=TANG, refinar=False, variante=variante)
+    p.poner_analisis(grilla=GRILLA, tangencias=TANG, refinar=False, variante=variante,
+                      metodos=["bishop", "fellenius"])
     if modo == "circulo":
         p.poner_analisis(modo="circulo", circulo=CIRCULO)
     return p

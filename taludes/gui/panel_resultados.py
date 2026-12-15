@@ -398,7 +398,7 @@ class PanelResultados(QWidget):
             cond = r.condicion_de(cond_clave)
             tarjeta = {}
             estados = []
-            for met_clave, met_nombre in METODOS:
+            for met_clave, met_nombre in cond.nombres_metodos:
                 v = cond.verificacion(met_clave)
                 crit = cond.critico(met_clave)
                 fg, bg = estado_color(v.estado, t_ui)
@@ -511,7 +511,7 @@ class PanelResultados(QWidget):
     def _llenar_dovelas(self, r):
         cond = r.condicion_de(self.condicion)
         crit = cond.critico(self.metodo)
-        res = None if crit is None else (crit.bishop if self.metodo == "bishop" else crit.fellenius)
+        res = None if crit is None else crit.resultado(self.metodo)
         t = self.tabla_dovelas
         for tabla in (t, self.tabla_totales):
             tabla.setHorizontalHeaderLabels(encabezados_dovelas(self.documento.proyecto.unidades))

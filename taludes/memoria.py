@@ -256,7 +256,7 @@ def veredicto(resultado: ResultadoCalculo) -> tuple[bool, list[str]]:
     fallas: list[str] = []
     for cond_clave, cond_nombre in CONDICIONES:
         cond = resultado.condicion_de(cond_clave)
-        for met_clave, met_nombre in METODOS:
+        for met_clave, met_nombre in cond.nombres_metodos:
             v = cond.verificacion(met_clave)
             if v.cumple:
                 continue
@@ -856,15 +856,15 @@ def estado_tex(v) -> str:
 def _resultado_fs(crit, metodo: str):
     if crit is None:
         return None
-    return crit.bishop if metodo == "bishop" else crit.fellenius
+    return crit.resultado(metodo)
 
 
 def _tabla_critico(cond, sis: str = "tonf") -> str:
     """Círculo crítico, sumas y verificación de los dos métodos de una condición."""
-    cols = [("Concepto", "l")] + [(NOMBRE_METODO[m], "r") for m, _ in METODOS]
+    cols = [("Concepto", "l")] + [(NOMBRE_METODO[m], "r") for m, _ in cond.nombres_metodos]
     celdas: dict[str, list[str]] = {k: [] for k in ("xc", "yc", "R", "xe", "xs", "n", "res", "act", "fs", "min",
                                                      "margen", "estado")}
-    for met, _ in METODOS:
+    for met, _ in cond.nombres_metodos:
         crit = cond.critico(met)
         v = cond.verificacion(met)
         res = _resultado_fs(crit, met)
@@ -964,7 +964,7 @@ def sec_resultados(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict |
         out.append(f"{'Círculo crítico de cada método' if resultado.modo == 'busqueda' else 'Círculo definido'}; "
                    f"{sismo}; FS mínimo de la norma: {num(cond.minimo, 2)}.")
         out.append(_tabla_critico(cond, proyecto.unidades))
-        for met_clave, met_nombre in METODOS:
+        for met_clave, met_nombre in cond.nombres_metodos:
             crit = cond.critico(met_clave)
             out.append(rf"\paragraph{{{met_nombre}}}")
             if crit is None:
@@ -1037,7 +1037,7 @@ def sec_resumen(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
     filas = []
     for cond_clave, cond_nombre in CONDICIONES:
         cond = resultado.condicion_de(cond_clave)
-        for met_clave, met_nombre in METODOS:
+        for met_clave, met_nombre in cond.nombres_metodos:
             v = cond.verificacion(met_clave)
             filas.append([cond_nombre, met_nombre, rf"\textbf{{{tx(fs_texto(v.fs))}}}", num(v.minimo, 2),
                           tx(margen_texto(v.margen)), estado_tex(v)])

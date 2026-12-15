@@ -31,7 +31,7 @@ def test_resultados_por_condicion_y_metodo_con_los_fs_mostrados():
     assert "Condición estática" in s and "Condición pseudo-estática" in s
     for c, _ in CONDICIONES:
         cond = r.condicion_de(c)
-        for m, nombre in METODOS:
+        for m, nombre in cond.nombres_metodos:
             v = cond.verificacion(m)
             assert memoria.tx(fs_texto(v.fs)) in s and nombre in s
             crit = cond.critico(m)
@@ -47,8 +47,8 @@ def test_estados_con_cumple_nocumple_inestable():
 
 def _que_cumple(r):
     def cond(c):
-        return dataclasses.replace(c, verificacion_fellenius=verificar(2.0, c.minimo),
-                                   verificacion_bishop=verificar(2.1, c.minimo))
+        return dataclasses.replace(c, verificaciones={"bishop": verificar(2.1, c.minimo),
+                                                         "fellenius": verificar(2.0, c.minimo)})
     return dataclasses.replace(r, estatico=cond(r.estatico), pseudoestatico=cond(r.pseudoestatico))
 
 

@@ -15,6 +15,7 @@ import math
 from dataclasses import asdict, dataclass, field
 
 from . import unidades as _unidades
+from .motor.analisis import validar_metodos as _validar_metodos_motor
 from .motor.busqueda import GrillaCentros, Tangencias
 from .motor.geometria import Polilinea, cruces
 from .motor.metodos import VARIANTES_FELLENIUS
@@ -190,7 +191,11 @@ def _sismo_defecto() -> dict:
 
 def _analisis_defecto() -> dict:
     return {"modo": "busqueda", "circulo": None, "grilla": None, "tangencias": None, "n_dovelas": 30,
-            "variante": "clasica", "profundidad_min": 0.5, "peso_min": 0.0, "refinar": True}
+            "variante": "clasica", "profundidad_min": 0.5, "peso_min": 0.0, "refinar": True,
+            "metodos": ["bishop", "mp"]}
+
+
+METODOS_ARCHIVO_ANTIGUO = ["bishop", "fellenius"]   # un .talud sin la clave "metodos" se calculaba con estos dos
 
 
 _CAMPOS_GRILLA = ("x_min", "x_max", "y_min", "y_max", "nx", "ny")
@@ -207,6 +212,12 @@ def _entero(valor, nombre: str) -> int:
     if isinstance(valor, bool) or not isinstance(valor, int):
         raise ValueError(f"{nombre} debe ser un número entero (se recibió {valor!r})")
     return valor
+
+
+def _validar_metodos(metodos) -> tuple[str, ...]:
+    """Métodos elegidos, sin repetir y en el orden del registro (ValueError en español si hay uno desconocido o
+    ninguno)."""
+    return _validar_metodos_motor(metodos)
 
 
 def _validar_analisis(a: dict) -> dict:
@@ -249,7 +260,19 @@ def _validar_analisis(a: dict) -> dict:
         r[k] = float(r[k])
     if not isinstance(r["refinar"], bool):
         raise ValueError("refinar debe ser verdadero o falso")
+    if not isinstance(r["metodos"], (list, tuple)) or not all(isinstance(m, str) for m in r["metodos"]):
+        raise ValueError("los métodos deben ser una lista de claves")
+    r["metodos"] = list(_validar_metodos(r["metodos"]))
     return r
+
+
+def _analisis_de_archivo(a) -> dict:
+    """Copia el análisis de un archivo. Si no trae `metodos` (archivo anterior a Janbu, Spencer y M-P) se calcula con
+    Fellenius y Bishop, como antes, para que su resultado no cambie."""
+    a = copy.deepcopy(a)
+    if isinstance(a, dict) and "metodos" not in a:
+        a["metodos"] = list(METODOS_ARCHIVO_ANTIGUO)
+    return a
 
 
 def _validar_unidades(u) -> str:
@@ -321,7 +344,7 @@ class Proyecto:
             cargas_distribuidas=copy.deepcopy(d.get("cargas_distribuidas", [])),
             gamma_w=d.get("gamma_w", base.gamma_w),
             sismo=_validar_sismo(copy.deepcopy(d.get("sismo", {}))),
-            analisis=_validar_analisis(copy.deepcopy(d.get("analisis", {}))),
+            analisis=_validar_analisis(_analisis_de_archivo(d.get("analisis", {}))),
             unidades=_validar_unidades(d.get("unidades", base.unidades)),
             memoria=_validar_memoria(d.get("memoria", {})))
 
@@ -756,7 +779,7 @@ class Proyecto:
     @_atomica
     def poner_analisis(self, **campos) -> None:
         """Cambia campos del análisis (modo, circulo, grilla, tangencias, n_dovelas, variante, profundidad_min,
-        peso_min, refinar). None en circulo, grilla o tangencias borra el valor explícito."""
+        peso_min, refinar, metodos). None en circulo, grilla o tangencias borra el valor explícito."""
         self.analisis = _validar_analisis({**self.analisis, **campos})
 
     # ------------------------------------------------------------------ consulta

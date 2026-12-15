@@ -19,7 +19,7 @@ TANG = {"y_min": -6, "y_max": 4, "pasos": 4}
 def _proyecto(modo="busqueda"):
     p = proyecto_ejemplo()
     p.poner_sismo_dato("zona", "IV")
-    p.poner_analisis(grilla=GRILLA, tangencias=TANG, refinar=False)
+    p.poner_analisis(grilla=GRILLA, tangencias=TANG, refinar=False, metodos=["bishop", "fellenius"])
     if modo == "circulo":
         p.poner_analisis(modo="circulo", circulo={"xc": 15.0, "yc": 18.0, "R": 18.0})
     return p

@@ -36,6 +36,7 @@ CASOS = [
 def proyecto_del_caso(caso: dict, kh: float, fs_est: float, fs_pse: float) -> Proyecto:
     """Proyecto con norma Personalizada (kh y FS mínimos a mano) equivalente al modelo del caso."""
     p = Proyecto.desde_modelo(caso["modelo"])
+    p.poner_analisis(metodos=["bishop", "fellenius"])
     p.poner_norma("Personalizada")
     p.poner_sismo_dato("kh", kh)
     p.poner_sismo_dato("fs_estatico", fs_est)
