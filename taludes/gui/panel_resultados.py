@@ -1,25 +1,27 @@
-"""Pestaña Resultados: resumen con la verificación normativa, círculo crítico, tabla de dovelas y mapa de FS."""
+"""Modo Resultados: el panel derecho (veredicto, tarjetas, selectores y avisos), la vista central (círculo crítico o
+mapa de FS) y las ventanas no modales del resumen completo y de la tabla de dovelas."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QColor, QFont
-from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QPushButton, QScrollArea,
-                               QSplitter, QStackedWidget, QTabWidget, QTableWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QComboBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
+                               QPushButton, QStackedWidget, QTableWidget, QVBoxLayout, QWidget)
 
 from .. import avisos as _avisos, memoria, unidades
 from ..calculo import CONDICIONES, METODOS
 from ..formato import estado_color, estado_global, estado_texto, fs_texto, kh_texto, margen_texto, num, num_u
-from . import estilo, tema
+from . import estilo, marca, tema
 from .lienzo_resultados import LienzoCirculoCritico, LienzoMapaFS
 from .qtk import mensajes
 from .tablas import crear_tabla, poner_celda
 
-TEXTO_DESACTUALIZADO = "Resultados desactualizados: calcule de nuevo en la pestaña Análisis"
-TEXTO_SIN_RESULTADOS = "Aún no hay resultados: calcule en la pestaña Análisis"
+TEXTO_DESACTUALIZADO = "Resultados desactualizados: calcule de nuevo (F5)"
+TEXTO_SIN_RESULTADOS = "Aún no hay resultados: calcule con F5"
 SUGERENCIA_BORDE = "Conviene ampliar la grilla de centros o el rango de tangencias y volver a buscar."
 VEREDICTO = {"cumple": "CUMPLE", "no cumple": "NO CUMPLE", "inestable": "INESTABLE", "sin resultado": "SIN RESULTADO"}
 CAJA_ESTADO = {"cumple": "cumple", "no cumple": "nocumple", "inestable": "nocumple", "sin resultado": "info"}
+VISTAS = (("circulo", "Círculo crítico"), ("mapa", "Mapa de FS"))
 COLUMNAS_RESUMEN = ("Condición", "Método", "FS", "Mínimo", "Margen", "Estado", "k<sub>h</sub>", "Círculo crítico")
 # encabezados con {fuerza} y {presion} según el sistema de unidades, y la magnitud de cada columna (None = sin unidad
 # que convertir)
@@ -86,53 +88,59 @@ class TarjetaCondicion(QFrame):
                                        f"{estado_texto(est).lower()}")
 
 
-class PestanaResultados(QWidget):
-    def __init__(self, documento, mensaje):
-        super().__init__()
+class VentanaResultados(QDialog):
+    """Ventana no modal y redimensionable (resumen completo y tabla de dovelas)."""
+
+    def __init__(self, titulo: str, padre, ancho: int, alto: int):
+        super().__init__(padre)
+        self.setWindowTitle(titulo)
+        self.setWindowFlags(Qt.WindowType.Window)
+        self.setWindowIcon(marca.icono())
+        self.setModal(False)
+        self.resize(ancho, alto)
+        self.lay = QVBoxLayout(self)
+        self.lay.setContentsMargins(8, 8, 8, 8)
+        self.lay.setSpacing(6)
+
+    def mostrar(self):
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
+
+def _cartel() -> QLabel:
+    e = QLabel(TEXTO_SIN_RESULTADOS)
+    e.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    e.setWordWrap(True)
+    e.setFont(QFont("Segoe UI", 13))
+    e.setProperty("nota", "true")
+    return e
+
+
+class PanelResultados(QWidget):
+    def __init__(self, documento, mensaje, ventana=None):
+        super().__init__(None)
         self.documento = documento
         self.mensaje = mensaje
         self._pedir_guardar = mensajes.guardar                 # se puede sustituir en las pruebas
         self._ultimo = None                                    # resultado que muestran las vistas
         self._unidades = "tonf"                                # sistema de unidades con que se llenaron las vistas
         self.al_ampliar = None                                 # () tras ampliar la grilla: lanza el cálculo
+        self.al_vista = None                                   # () al cambiar entre círculo crítico y mapa
+        self.vista_elegida = "circulo"
+        self._ventana_padre = ventana
 
         raiz = QVBoxLayout(self)
-        raiz.setContentsMargins(8, 6, 8, 6)
-        barra = QHBoxLayout()
-        barra.addWidget(QLabel("Condición"))
-        self.combo_condicion = QComboBox()
-        for clave, texto in CONDICIONES:
-            self.combo_condicion.addItem(texto, clave)
-        self.combo_condicion.activated.connect(lambda _i: self._cambio_seleccion())
-        barra.addWidget(self.combo_condicion)
-        barra.addSpacing(12)
-        barra.addWidget(QLabel("Método"))
-        self.combo_metodo = QComboBox()
-        for clave, texto in METODOS:
-            self.combo_metodo.addItem(texto, clave)
-        self.combo_metodo.activated.connect(lambda _i: self._cambio_seleccion())
-        barra.addWidget(self.combo_metodo)
-        barra.addStretch(1)
-        self.etiqueta_info = estilo.nota("")
-        self.etiqueta_info.setWordWrap(False)
-        barra.addWidget(self.etiqueta_info)
-        raiz.addLayout(barra)
-
+        raiz.setContentsMargins(0, 0, 0, 0)
         self.pila = QStackedWidget()
         raiz.addWidget(self.pila, 1)
-        self.cartel = QLabel(TEXTO_SIN_RESULTADOS)
-        self.cartel.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        f = QFont("Segoe UI", 14)
-        self.cartel.setFont(f)
-        self.cartel.setProperty("nota", "true")
+        self.cartel = _cartel()
         self.pila.addWidget(self.cartel)
 
-        self.subpestanas = QTabWidget()
-        self.pila.addWidget(self.subpestanas)
+        self._crear_vista()
+        self._crear_panel()
         self._crear_resumen()
-        self._crear_circulo()
         self._crear_dovelas()
-        self._crear_mapa()
 
         documento.suscribir(self._refrescar)
         tema.suscribir(self._al_tema)
@@ -142,30 +150,61 @@ class PestanaResultados(QWidget):
         if self._ultimo is not None:
             self._actualizar_vistas(self._ultimo)
 
-    # ------------------------------------------------------------------ construcción de las subpestañas
-    def _crear_resumen(self):
-        w = QWidget()
-        raiz = QHBoxLayout(w)
-        raiz.setContentsMargins(0, 0, 0, 0)
-        divisor = QSplitter(Qt.Orientation.Horizontal)
-        divisor.setChildrenCollapsible(False)
-        raiz.addWidget(divisor)
+    # ------------------------------------------------------------------ construcción
+    def _crear_vista(self):
+        """Área central: cartel, círculo crítico y mapa de FS."""
+        self.vista = QStackedWidget()
+        self.cartel_vista = _cartel()
+        self.lienzo_circulo = LienzoCirculoCritico(self.documento, self.mensaje)
+        self.lienzo_mapa = LienzoMapaFS(self.documento, self.mensaje)
+        for w in (self.cartel_vista, self.lienzo_circulo, self.lienzo_mapa):
+            self.vista.addWidget(w)
 
-        area = QScrollArea()
-        area.setWidgetResizable(True)
-        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        cont = QWidget()
-        cont.setObjectName("columna")
-        cont.setStyleSheet("QWidget#columna { background: transparent; }")
-        lay = QVBoxLayout(cont)
-        lay.setContentsMargins(6, 8, 10, 6)
-        lay.setSpacing(8)
-        area.setWidget(cont)
-        divisor.addWidget(area)
+    def _crear_panel(self):
+        area, lay = estilo.columna_izquierda(None)
+        lay.setContentsMargins(6, 2, 6, 6)
+        lay.setSpacing(6)
+        self.contenido = area
+        self.pila.addWidget(area)
+
+        self.etiqueta_info = estilo.nota("")
+        self.etiqueta_info.setWordWrap(True)
+        lay.addWidget(self.etiqueta_info)
+
+        sel = QGridLayout()
+        sel.setContentsMargins(0, 0, 0, 0)
+        sel.addWidget(QLabel("Condición"), 0, 0)
+        self.combo_condicion = QComboBox()
+        for clave, texto in CONDICIONES:
+            self.combo_condicion.addItem(texto, clave)
+        self.combo_condicion.activated.connect(lambda _i: self._cambio_seleccion())
+        sel.addWidget(self.combo_condicion, 0, 1, 1, 2)
+        sel.addWidget(QLabel("Método"), 1, 0)
+        self.combo_metodo = QComboBox()
+        for clave, texto in METODOS:
+            self.combo_metodo.addItem(texto, clave)
+        self.combo_metodo.activated.connect(lambda _i: self._cambio_seleccion())
+        sel.addWidget(self.combo_metodo, 1, 1, 1, 2)
+        sel.addWidget(QLabel("Vista"), 2, 0)
+        grupo = QButtonGroup(self)
+        grupo.setExclusive(True)
+        self.botones_vista: dict[str, QPushButton] = {}
+        for k, (clave, texto) in enumerate(VISTAS):
+            b = QPushButton(texto)
+            b.setCheckable(True)
+            b.setChecked(clave == self.vista_elegida)
+            b.clicked.connect(lambda _c=False, v=clave: self.ver(v))
+            grupo.addButton(b)
+            sel.addWidget(b, 2, 1 + k)
+            self.botones_vista[clave] = b
+        sel.setColumnStretch(1, 1)
+        sel.setColumnStretch(2, 1)
+        lay.addLayout(sel)
 
         self.etiqueta_veredicto = QLabel("")
         self.etiqueta_veredicto.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        f = QFont("Segoe UI", 15)
+        self.etiqueta_veredicto.setWordWrap(True)
+        f = QFont("Segoe UI", 13)
         f.setBold(True)
         self.etiqueta_veredicto.setFont(f)
         estilo.poner_caja(self.etiqueta_veredicto, "info")
@@ -175,26 +214,11 @@ class PestanaResultados(QWidget):
         self.etiqueta_datos.setWordWrap(True)
         lay.addWidget(self.etiqueta_datos)
 
-        fila = QHBoxLayout()
-        fila.setSpacing(8)
         self.tarjetas = {}
         for clave, nombre in CONDICIONES:
             t = TarjetaCondicion(nombre)
-            fila.addWidget(t, 1)
+            lay.addWidget(t)
             self.tarjetas[clave] = t
-        lay.addLayout(fila)
-
-        self.tabla_resumen = crear_tabla(COLUMNAS_RESUMEN, 150)
-        self.tabla_resumen.setMaximumHeight(34 + 4 * 30)
-        self.tabla_resumen.setMinimumHeight(34 + 4 * 30)
-        self.tabla_resumen.verticalHeader().setDefaultSectionSize(30)
-        cab = self.tabla_resumen.horizontalHeader()
-        for col, ancho in ((0, 112), (1, 124), (2, 64), (3, 58), (4, 70), (5, 84), (6, 52)):
-            cab.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
-            self.tabla_resumen.setColumnWidth(col, ancho)
-        cab.setSectionResizeMode(7, QHeaderView.ResizeMode.Stretch)
-        self.tabla_resumen.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
-        lay.addWidget(self.tabla_resumen)
 
         self.zona_avisos = QVBoxLayout()
         self.zona_avisos.setSpacing(5)
@@ -206,45 +230,48 @@ class PestanaResultados(QWidget):
         self.boton_ampliar.setMinimumHeight(30)
         self.boton_ampliar.clicked.connect(self.ampliar_y_calcular)
         lay.addWidget(self.boton_ampliar)
-        self.caja_busqueda = estilo.nota("")
-        lay.addWidget(self.caja_busqueda)
+
+        self.boton_resumen = QPushButton("Resumen completo...")
+        self.boton_resumen.clicked.connect(lambda: self.abrir_resumen())
+        lay.addWidget(self.boton_resumen)
+        self.boton_dovelas = QPushButton("Tabla de dovelas...")
+        self.boton_dovelas.clicked.connect(lambda: self.abrir_dovelas())
+        lay.addWidget(self.boton_dovelas)
+        self.boton_imagen = QPushButton("Guardar imagen...")
+        self.boton_imagen.clicked.connect(lambda: self.guardar_imagen())
+        lay.addWidget(self.boton_imagen)
         lay.addStretch(1)
 
-        self.lienzo_resumen = LienzoCirculoCritico(self.documento, self.mensaje)
-        divisor.addWidget(estilo.tarjeta(self.lienzo_resumen))
-        estilo.repartir(divisor, 640, 560)
-        self.subpestanas.addTab(w, "Resumen")
-
-    def _crear_circulo(self):
-        w = QWidget()
-        lay = QVBoxLayout(w)
-        lay.setContentsMargins(6, 6, 6, 6)
-        self.lienzo_circulo = LienzoCirculoCritico(self.documento, self.mensaje)
-        lay.addWidget(estilo.tarjeta(self.lienzo_circulo), 1)
-        fila = QHBoxLayout()
-        self.boton_imagen_circulo = QPushButton("Guardar imagen")
-        self.boton_imagen_circulo.clicked.connect(lambda: self._guardar_imagen(self.lienzo_circulo,
-                                                                              "circulo_critico.png"))
-        fila.addWidget(self.boton_imagen_circulo)
-        fila.addStretch(1)
-        lay.addLayout(fila)
-        self.subpestanas.addTab(w, "Círculo crítico")
+    def _crear_resumen(self):
+        w = self.ventana_resumen = VentanaResultados("Resumen de resultados", self._ventana_padre, 940, 270)
+        self.tabla_resumen = crear_tabla(COLUMNAS_RESUMEN, 150)
+        self.tabla_resumen.setMaximumHeight(34 + 4 * 30)
+        self.tabla_resumen.setMinimumHeight(34 + 4 * 30)
+        self.tabla_resumen.verticalHeader().setDefaultSectionSize(30)
+        cab = self.tabla_resumen.horizontalHeader()
+        for col, ancho in ((0, 112), (1, 124), (2, 64), (3, 58), (4, 70), (5, 84), (6, 52)):
+            cab.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
+            self.tabla_resumen.setColumnWidth(col, ancho)
+        cab.setSectionResizeMode(7, QHeaderView.ResizeMode.Stretch)
+        self.tabla_resumen.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
+        w.lay.addWidget(self.tabla_resumen)
+        self.caja_busqueda = estilo.nota("")
+        w.lay.addWidget(self.caja_busqueda)
+        w.lay.addStretch(1)
 
     def _crear_dovelas(self):
-        w = QWidget()
-        lay = QVBoxLayout(w)
-        lay.setContentsMargins(6, 6, 6, 6)
+        w = self.ventana_dovelas = VentanaResultados("Tabla de dovelas", self._ventana_padre, 1040, 560)
         self.etiqueta_dovelas = QLabel("")
         self.etiqueta_dovelas.setTextFormat(Qt.TextFormat.RichText)
         self.etiqueta_dovelas.setWordWrap(True)
-        lay.addWidget(self.etiqueta_dovelas)
+        w.lay.addWidget(self.etiqueta_dovelas)
         self.tabla_dovelas = crear_tabla(tuple(encabezados_dovelas("tonf")), 200)
         self.tabla_dovelas.setMaximumHeight(16777215)
         self.tabla_dovelas.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
         self.tabla_dovelas.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.tabla_dovelas.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.tabla_dovelas.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
-        lay.addWidget(self.tabla_dovelas, 1)
+        w.lay.addWidget(self.tabla_dovelas, 1)
         # los totales van en una fila fija bajo la tabla (siempre visible); la barra vertical está siempre para que
         # las columnas de las dos tablas coincidan
         self.tabla_totales = crear_tabla(tuple(encabezados_dovelas("tonf")), 34)
@@ -257,25 +284,49 @@ class PestanaResultados(QWidget):
         self.tabla_totales.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
         self.tabla_totales.setRowCount(1)
         self.tabla_totales.verticalHeader().setDefaultSectionSize(28)
-        lay.addWidget(self.tabla_totales)
-        self.subpestanas.addTab(w, "Dovelas")
+        w.lay.addWidget(self.tabla_totales)
 
-    def _crear_mapa(self):
-        w = QWidget()
-        lay = QVBoxLayout(w)
-        lay.setContentsMargins(6, 6, 6, 6)
-        self.lienzo_mapa = LienzoMapaFS(self.documento, self.mensaje)
-        lay.addWidget(estilo.tarjeta(self.lienzo_mapa), 1)
-        fila = QHBoxLayout()
-        self.boton_imagen_mapa = QPushButton("Guardar imagen")
-        self.boton_imagen_mapa.clicked.connect(lambda: self._guardar_imagen(self.lienzo_mapa, "mapa_fs.png"))
-        fila.addWidget(self.boton_imagen_mapa)
-        n = estilo.nota("Cada punto es un centro de la grilla; el color es el menor FS entre sus radios.")
-        n.setWordWrap(False)
-        fila.addWidget(n)
-        fila.addStretch(1)
-        lay.addLayout(fila)
-        self.indice_mapa = self.subpestanas.addTab(w, "Mapa de FS")
+    # ------------------------------------------------------------------ vistas y ventanas
+    @property
+    def hay_mapa(self) -> bool:
+        r = self.documento.resultado
+        return r is not None and r.modo == "busqueda"
+
+    def ver(self, vista: str) -> None:
+        """Elige lo que muestra el área central: "circulo" o "mapa" (solo en modo búsqueda)."""
+        if vista == "mapa" and not self.hay_mapa:
+            vista = "circulo"
+        self.vista_elegida = vista
+        self.botones_vista[vista].setChecked(True)
+        if self.documento.resultado is None:
+            self.vista.setCurrentWidget(self.cartel_vista)
+        else:
+            self.vista.setCurrentWidget(self.lienzo_mapa if vista == "mapa" else self.lienzo_circulo)
+        if self.al_vista:
+            self.al_vista()
+
+    def lienzo_actual(self):
+        w = self.vista.currentWidget()
+        return None if w is self.cartel_vista else w
+
+    def abrir_resumen(self) -> None:
+        if self.documento.resultado is not None:
+            self.ventana_resumen.mostrar()
+
+    def abrir_dovelas(self) -> None:
+        if self.documento.resultado is not None:
+            self.ventana_dovelas.mostrar()
+
+    def ventanas(self) -> tuple:
+        return self.ventana_resumen, self.ventana_dovelas
+
+    def guardar_imagen(self) -> None:
+        """Guarda en PNG lo que muestra el área central."""
+        lienzo = self.lienzo_actual()
+        if lienzo is None:
+            return
+        nombre = "mapa_fs.png" if lienzo is self.lienzo_mapa else "circulo_critico.png"
+        self._guardar_imagen(lienzo, nombre)
 
     # ------------------------------------------------------------------ selección
     @property
@@ -295,17 +346,22 @@ class PestanaResultados(QWidget):
         r = self.documento.resultado
         if r is None:
             self._ultimo = None
-            self.cartel.setText(TEXTO_DESACTUALIZADO if self.documento.resultado_desactualizado
-                                else TEXTO_SIN_RESULTADOS)
+            texto = TEXTO_DESACTUALIZADO if self.documento.resultado_desactualizado else TEXTO_SIN_RESULTADOS
+            self.cartel.setText(texto)
+            self.cartel_vista.setText(texto)
             self.pila.setCurrentWidget(self.cartel)
+            self.vista.setCurrentWidget(self.cartel_vista)
             self.etiqueta_info.setText("")
+            for w in self.ventanas():                       # no dejar a la vista cifras que ya no valen
+                w.hide()
             return
         sistema = self.documento.proyecto.unidades
         nuevo = r is not self._ultimo or sistema != self._unidades        # otro resultado u otro sistema de unidades
         self._ultimo = r
         self._unidades = sistema
-        self.pila.setCurrentWidget(self.subpestanas)
-        self.subpestanas.setTabVisible(self.indice_mapa, r.modo == "busqueda")
+        self.pila.setCurrentWidget(self.contenido)
+        self.botones_vista["mapa"].setVisible(r.modo == "busqueda")
+        self.ver(self.vista_elegida)
         if nuevo:
             self._actualizar_vistas(r)
 
@@ -437,10 +493,9 @@ class PestanaResultados(QWidget):
         else:
             texto += "\nsin círculo crítico"
         self.lienzo_circulo.mostrar(crit, texto, v.estado)
-        self.lienzo_resumen.mostrar(crit, texto, v.estado)
 
     def _guardar_imagen(self, lienzo, nombre: str):
-        ruta = self._pedir_guardar(self, "Guardar imagen", "Imagen PNG (*.png)", nombre)
+        ruta = self._pedir_guardar(self._ventana_padre, "Guardar imagen", "Imagen PNG (*.png)", nombre)
         if not ruta:
             return
         if not ruta.lower().endswith(".png"):
@@ -448,7 +503,7 @@ class PestanaResultados(QWidget):
         try:
             lienzo.exportar_png(ruta)
         except OSError as e:
-            mensajes.showerror("No se pudo guardar", str(e), parent=self)
+            mensajes.showerror("No se pudo guardar", str(e), parent=self._ventana_padre)
             return
         self.mensaje(f"Imagen guardada: {ruta}")
 

@@ -1,4 +1,4 @@
-"""Pestaña Sismo: datos de la norma, componente vertical, coeficiente kh paso a paso y FS mínimos con su cita."""
+"""Norma y sismo: datos de la norma, componente vertical, coeficiente kh paso a paso y FS mínimos con su cita."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def _etiqueta_error() -> QLabel:
     return e
 
 
-class PestanaSismo(QWidget):
+class PanelSismo(QWidget):
     def __init__(self, documento, mensaje):
         super().__init__()
         self.documento = documento
@@ -41,8 +41,8 @@ class PestanaSismo(QWidget):
         self.notas_campo: dict[str, QLabel] = {}
 
         raiz = QHBoxLayout(self)
-        raiz.setContentsMargins(6, 6, 6, 6)
-        izq, lay = estilo.columna_izquierda(430)
+        raiz.setContentsMargins(0, 0, 0, 0)
+        izq, lay = estilo.columna_izquierda(390)
         raiz.addWidget(izq)
 
         g, gl = estilo.grupo("Norma y condición")
@@ -98,7 +98,7 @@ class PestanaSismo(QWidget):
         self.tabla_pasos.setWordWrap(True)
         cab = self.tabla_pasos.horizontalHeader()
         cab.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for col, ancho in ((1, 190), (2, 70), (3, 250)):
+        for col, ancho in ((1, 160), (2, 60), (3, 200)):
             cab.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
             self.tabla_pasos.setColumnWidth(col, ancho)
         gl.addWidget(self.tabla_pasos, 2, 0)

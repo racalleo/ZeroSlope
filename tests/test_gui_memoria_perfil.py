@@ -13,7 +13,7 @@ from taludes import memoria, perfil  # noqa: E402
 from taludes.documento import Documento  # noqa: E402
 from taludes.gui import tema  # noqa: E402
 from taludes.gui.app import crear_aplicacion  # noqa: E402
-from taludes.gui.pestana_memoria import PestanaMemoria  # noqa: E402
+from taludes.gui.panel_memoria import PanelMemoria  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -25,7 +25,7 @@ def qapp():
 def pest(qapp, tmp_path):
     doc = Documento(proyecto_de())
     mensajes = []
-    p = PestanaMemoria(doc, mensajes.append, carpeta_perfil=tmp_path / "perfil")
+    p = PanelMemoria(doc, mensajes.append, carpeta_perfil=tmp_path / "perfil")
     p.errores = []
     p._mostrar_error = lambda t, x, padre=None: p.errores.append(x)
     p.mensajes = mensajes
@@ -109,7 +109,7 @@ def test_el_perfil_se_guarda_al_instante_y_no_marca_el_proyecto(pest, tmp_path):
 def test_el_perfil_guardado_se_carga_al_abrir(qapp, tmp_path):
     carpeta = tmp_path / "perfil"
     perfil.guardar(perfil.PerfilEmpresa(nombre="Guardada", papel="Carta", color_acento="#6B2D3C"), carpeta)
-    p = PestanaMemoria(Documento(proyecto_de()), lambda *_: None, carpeta_perfil=carpeta)
+    p = PanelMemoria(Documento(proyecto_de()), lambda *_: None, carpeta_perfil=carpeta)
     assert p.sub_empresa.campos["nombre"].text() == "Guardada" and p.sub_empresa.combo_papel.currentData() == "Carta"
     assert p.sub_empresa.campo_color.text() == "#6B2D3C"
     p.deleteLater()

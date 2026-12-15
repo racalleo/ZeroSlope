@@ -1,13 +1,12 @@
-"""Lienzos del talud: dibujo del modelo (base compartida), edición con el mouse y barra de herramientas."""
+"""Lienzos del talud: dibujo del modelo (base compartida) y edición con el mouse."""
 
 from __future__ import annotations
 
 import math
 import textwrap
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout,
-                               QWidget)
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtWidgets import QMenu
 
 from .. import unidades
 from . import estilo, herramientas as h, tema as _tema
@@ -35,8 +34,9 @@ def _num(v: float) -> str:
 
 
 class LienzoModelo(Lienzo):
-    """Dibuja el modelo (estratos, líneas, agua, cargas, cuadrícula). Zoom con la rueda y desplazamiento con el botón
-    central. No edita nada: lo hereda `LienzoTalud`."""
+    """Dibuja el modelo (estratos, líneas, agua, cargas, cuadrícula). Zoom con la rueda (hacia el cursor),
+    desplazamiento con el botón central, doble clic central para ajustar la vista y menú con el clic derecho.
+    No edita nada: lo hereda `LienzoTalud`."""
 
     def __init__(self, documento, mensaje=None):
         super().__init__()
@@ -53,6 +53,12 @@ class LienzoModelo(Lienzo):
         self._ajustado = False
         self._manual = False                   # el usuario hizo zoom o desplazó: ya no se reencuadra solo
         self._pan = None
+        self.al_coordenadas = None             # (x, y) al mover el cursor; (None, None) al salir
+        self.acciones_extra: list = []         # [(texto, fn)] que se añaden al menú del clic derecho
+        self.bind("<Motion>", self._coordenadas)
+        self.bind("<Leave>", self._sin_coordenadas)
+        self.bind("<Double-Button-2>", lambda _e: self.ajustar_vista())
+        self.bind("<Button-3>", self._clic_derecho)
         self.bind("<Configure>", self._al_redimensionar)
         self.bind("<MouseWheel>", self._rueda)
         self.bind("<ButtonPress-2>", self._pan_inicio)
@@ -96,6 +102,45 @@ class LienzoModelo(Lienzo):
         self._manual = False
         if redibujar:
             self.redibujar()
+
+    def _coordenadas(self, ev):
+        if self.al_coordenadas:
+            self.al_coordenadas(*self.vista.a_mundo(ev.x, ev.y))
+
+    def _sin_coordenadas(self, _ev):
+        if self.al_coordenadas:
+            self.al_coordenadas(None, None)
+
+    def acercar(self, factor: float):
+        """Acerca (factor > 1) o aleja manteniendo fijo el centro del lienzo."""
+        self._manual = True
+        self.vista.zoom(self.vista.ancho / 2, self.vista.alto / 2, factor)
+        self.redibujar()
+
+    # ------------------------------------------------------------------ menú del clic derecho
+    def menu_contextual(self, ev) -> list:
+        """Entradas del clic derecho: (texto, fn), (texto, [entradas]) para un submenú o None para un separador."""
+        return [("Ajustar vista", self.ajustar_vista), *self.acciones_extra]
+
+    def _clic_derecho(self, ev):
+        entradas = self.menu_contextual(ev)
+        if entradas:
+            self._mostrar_menu(entradas, ev)
+
+    def _mostrar_menu(self, entradas: list, ev):
+        def llenar(menu, lista):
+            for entrada in lista:
+                if entrada is None:
+                    menu.addSeparator()
+                elif isinstance(entrada[1], list):
+                    llenar(menu.addMenu(entrada[0]), entrada[1])
+                else:
+                    menu.addAction(entrada[0]).triggered.connect(lambda _c=False, f=entrada[1]: f())
+
+        menu = QMenu(self)
+        llenar(menu, entradas)
+        menu.exec(self.mapToGlobal(QPoint(int(ev.x), int(ev.y))))
+        menu.deleteLater()
 
     def _rueda(self, ev):
         self._manual = True
@@ -455,13 +500,12 @@ class LienzoTalud(LienzoModelo):
 
     HERRAMIENTAS = ("seleccionar", "superficie", "contacto", "freatico", "carga_puntual", "carga_distribuida")
     AYUDA = {
-        "seleccionar": "Clic: seleccionar. Arrastrar: mover. Doble clic en una línea seleccionada: insertar vértice. "
-                       "Supr: borrar.",
-        "superficie": "Clic: agregar puntos de izquierda a derecha. Enter o doble clic: terminar. Esc: cancelar.",
-        "contacto": "Clic: agregar puntos de izquierda a derecha. Enter o doble clic: terminar. Esc: cancelar.",
-        "freatico": "Clic: agregar puntos de izquierda a derecha. Enter o doble clic: terminar. Esc: cancelar.",
-        "carga_puntual": "Clic sobre el terreno para colocar una carga puntual (P se edita en la tabla).",
-        "carga_distribuida": "Dos clics (inicio y fin) para colocar una carga distribuida (q se edita en la tabla).",
+        "seleccionar": "Clic: elegir. Arrastrar: mover. Supr: borrar. Clic derecho: menú.",
+        "superficie": "Puntos de izquierda a derecha. Enter: terminar. Esc: cancelar.",
+        "contacto": "Puntos de izquierda a derecha. Enter: terminar. Esc: cancelar.",
+        "freatico": "Puntos de izquierda a derecha. Enter: terminar. Esc: cancelar.",
+        "carga_puntual": "Clic en el terreno: carga puntual. P: Definir > Cargas.",
+        "carga_distribuida": "Clic en el inicio y en el fin de la carga. q: Definir > Cargas.",
     }
 
     def __init__(self, documento, mensaje=None):
@@ -478,15 +522,13 @@ class LienzoTalud(LienzoModelo):
         self.al_seleccionar = None             # (ref, indice) al seleccionar una línea o un vértice
         self.al_seleccionar_estrato = None     # (estrato)
         self.al_seleccionar_carga = None       # (("puntual"|"distribuida", i))
-        self.al_coordenadas = None             # (x, y) o None al salir
         self.al_cambiar_herramienta = None     # (nombre)
+        self.al_definir = None                 # (ventana, dato) para abrir una ventana de definición
         self.bind("<Button-1>", self._presionar)
-        self.bind("<Button-3>", self._clic_derecho)
         self.bind("<Motion>", self._mover_cursor)
         self.bind("<B1-Motion>", self._arrastrar)
         self.bind("<ButtonRelease-1>", self._soltar)
         self.bind("<Double-Button-1>", self._doble_clic)
-        self.bind("<Leave>", self._salir)
         self.bind("<Key>", self._tecla)
 
     # ------------------------------------------------------------------ propiedades
@@ -605,19 +647,13 @@ class LienzoTalud(LienzoModelo):
         self.documento.cortar_fusion()
 
     def _mover_cursor(self, ev):
-        x, y = self.vista.a_mundo(ev.x, ev.y)
-        if self.al_coordenadas:
-            self.al_coordenadas(x, y)
         if self.trazado.puntos or self._x_ini_carga is not None:
             self._cursor = self._punto_mundo(ev)
             self.redibujar()
 
-    def _salir(self, _ev):
-        if self.al_coordenadas:
-            self.al_coordenadas(None, None)
-
-    def _clic_derecho(self, _ev):
+    def _clic_derecho(self, ev):
         if self.herramienta == "seleccionar":
+            super()._clic_derecho(ev)
             return
         if self.trazado.puntos or self._x_ini_carga is not None:
             self.cancelar_trazado()
@@ -637,8 +673,60 @@ class LienzoTalud(LienzoModelo):
         if seg is None:
             return
         ref, i, (x, y) = seg
-        if self._editar("Insertar punto", lambda q: q.insertar_punto(ref, i + 1, round(x, 3), round(y, 3))):
-            self.seleccionar(ref=ref, punto=i + 1)
+        self.insertar_vertice(ref, i, x, y)
+
+    # ------------------------------------------------------------------ menú del clic derecho
+    def menu_contextual(self, ev) -> list:
+        """Según lo que haya bajo el cursor (vértice, carga, línea o estrato); lo elegido queda seleccionado."""
+        p, v = self.documento.proyecto, self.vista
+        definir = self.al_definir
+        entradas: list = []
+        vertice = h.punto_mas_cercano(p, v, ev.x, ev.y, TOL_VERTICE)
+        carga = None if vertice else h.carga_mas_cercana(p, v, ev.x, ev.y, TOL_LINEA)
+        segmento = None if vertice or carga else h.segmento_mas_cercano(p, v, ev.x, ev.y, TOL_LINEA)
+        if vertice:
+            self.seleccionar(ref=vertice[0], punto=vertice[1])
+            entradas.append(("Borrar punto", self.borrar_seleccion))
+        elif carga:
+            self.seleccionar(carga=carga)
+            if definir:
+                entradas.append(("Editar cargas...", lambda: definir("cargas", carga)))
+            entradas.append(("Borrar carga", self.borrar_seleccion))
+        elif segmento:
+            ref, i, (x, y) = segmento
+            self.seleccionar(ref=ref)
+            entradas.append(("Insertar vértice aquí", lambda: self.insertar_vertice(ref, i, x, y)))
+            if ref[0] != "superficie":
+                entradas.append(("Borrar línea", lambda: self.borrar_linea(ref)))
+        else:
+            e = h.estrato_en_punto(p, v, ev.x, ev.y)
+            if e is not None:
+                self.seleccionar(estrato=e)
+                actual = p.asignacion[e]
+                materiales = [(f"{m.nombre}{' (actual)' if i == actual else ''}",
+                               lambda i=i: self._editar("Asignar material", lambda q: q.asignar_material(e, i)))
+                              for i, m in enumerate(p.materiales)]
+                entradas.append((f"Material del estrato {e + 1}", materiales))
+                if definir:
+                    entradas.append(("Definir materiales...", lambda: definir("materiales", actual)))
+                    entradas.append(("Asignar estratos...", lambda: definir("estratos", e)))
+        if entradas:
+            entradas.append(None)
+        return entradas + super().menu_contextual(ev)
+
+    def insertar_vertice(self, ref, segmento: int, x: float, y: float) -> None:
+        if self._editar("Insertar punto", lambda q: q.insertar_punto(ref, segmento + 1, round(x, 3), round(y, 3))):
+            self.seleccionar(ref=ref, punto=segmento + 1)
+
+    def borrar_linea(self, ref) -> None:
+        if ref[0] == "contacto":
+            ok = self._editar("Borrar contacto", lambda p: p.borrar_contacto(ref[1]))
+        elif ref[0] == "freatico":
+            ok = self._editar("Borrar nivel freático", lambda p: p.poner_freatico(None))
+        else:
+            return
+        if ok:
+            self.seleccionar()
 
     # ------------------------------------------------------------------ dibujo con el mouse
     def _presionar_dibujo(self, ev):
@@ -740,85 +828,3 @@ class LienzoTalud(LienzoModelo):
                 self.create_line(qx, 0, qx, self.vista.alto, fill=self.tema.bloque, width=1.5, dash=(5, 4))
 
 
-class EditorTalud(QWidget):
-    """Lienzo editable con su barra de herramientas arriba y su barra de estado abajo."""
-
-    NOMBRES = (("seleccionar", "Seleccionar"), ("superficie", "Superficie"), ("contacto", "Contacto"),
-               ("freatico", "Nivel freático"), ("carga_puntual", "Carga puntual"),
-               ("carga_distribuida", "Carga distribuida"))
-
-    def __init__(self, documento, mensaje=None):
-        super().__init__()
-        self.lienzo = LienzoTalud(documento, mensaje)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(4)
-
-        barra = QHBoxLayout()
-        barra.setSpacing(4)
-        self.botones: dict[str, QPushButton] = {}
-        grupo = QButtonGroup(self)
-        grupo.setExclusive(True)
-        for clave, texto in self.NOMBRES:
-            b = QPushButton(texto)
-            b.setCheckable(True)
-            b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            b.clicked.connect(lambda _c=False, k=clave: self.lienzo.set_herramienta(k))
-            grupo.addButton(b)
-            barra.addWidget(b)
-            self.botones[clave] = b
-        barra.addStretch(1)
-        lay.addLayout(barra)
-        self.ayuda = estilo.nota("")
-        self.ayuda.setWordWrap(False)
-        lay.addWidget(self.ayuda)
-        lay.addWidget(self.lienzo, 1)
-
-        pie = QHBoxLayout()
-        pie.setSpacing(8)
-        self.etiqueta_coord = QLabel("")
-        self.etiqueta_coord.setMinimumWidth(190)
-        pie.addWidget(self.etiqueta_coord)
-        self.casilla = QCheckBox("Ajustar a grilla")
-        self.casilla.setChecked(True)
-        self.casilla.toggled.connect(self._ajuste)
-        pie.addWidget(self.casilla)
-        pie.addWidget(QLabel("Paso"))
-        self.campo_paso = QLineEdit("0.5")
-        self.campo_paso.setFixedWidth(52)
-        self.campo_paso.setAlignment(Qt.AlignmentFlag.AlignRight)
-        self.campo_paso.editingFinished.connect(self._paso)
-        pie.addWidget(self.campo_paso)
-        pie.addWidget(QLabel("m"))
-        ajustar = QPushButton("Ajustar vista")
-        ajustar.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        ajustar.clicked.connect(self.lienzo.ajustar_vista)
-        pie.addWidget(ajustar)
-        pie.addStretch(1)
-        lay.addLayout(pie)
-
-        self.lienzo.al_coordenadas = self._coordenadas
-        self.lienzo.al_cambiar_herramienta = self._herramienta
-        self._herramienta("seleccionar")
-
-    def _herramienta(self, nombre: str):
-        self.botones[nombre].setChecked(True)
-        self.ayuda.setText(LienzoTalud.AYUDA[nombre])
-
-    def _coordenadas(self, x, y):
-        self.etiqueta_coord.setText("" if x is None else f"x = {x:.2f} m   y = {y:.2f} m")
-
-    def _ajuste(self, activo: bool):
-        self.lienzo.ajuste = activo
-
-    def _paso(self):
-        try:
-            v = float(self.campo_paso.text().replace(",", "."))
-            if not (math.isfinite(v) and v > 0):
-                raise ValueError
-        except ValueError:
-            self.campo_paso.setText(f"{self.lienzo.paso:g}")
-            self.lienzo.mensaje("El paso debe ser un número mayor que 0.")
-            return
-        self.lienzo.paso = v
-        self.lienzo.redibujar()

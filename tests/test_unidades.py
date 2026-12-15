@@ -93,7 +93,7 @@ def test_gui_boton_unidades_y_edicion_en_kn(qapp):
     w.poner_unidades("kN")
     qapp.processEvents()
     assert w.boton_unidades.text() == "kN, m"
-    g = w.pestana_geometria
+    g = w.dialogo_cargas
     assert "kN/m" in g.tabla_puntuales.horizontalHeaderItem(1).text()
     # editar P = 98.0665 kN guarda 10.0 tonf
     g.agregar_carga("puntual")

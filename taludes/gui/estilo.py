@@ -41,15 +41,17 @@ QTabBar::tab:selected {{ background: {t.pestana_activa}; color: {t.texto}; font-
                          border-bottom: 3px solid {VERDE}; }}
 QTabBar::tab:hover:!selected {{ background: {t.pestana_hover}; }}
 QTabBar::tab:disabled {{ color: {t.texto_deshab}; }}
-QGroupBox {{ background: {t.tarjeta}; border: 1px solid {t.borde}; border-radius: 8px; margin-top: 14px;
-             padding: 10px 8px 8px 8px; font-weight: 600; color: {t.texto}; }}
-QGroupBox::title {{ subcontrol-origin: margin; left: 10px; padding: 0 4px; }}
+QGroupBox {{ background: transparent; border: none; border-top: 1px solid {t.borde}; margin-top: 16px;
+             padding: 6px 0 0 0; font-weight: 600; color: {t.texto}; }}
+QGroupBox::title {{ subcontrol-origin: margin; left: 0px; padding: 0 4px 0 0; }}
 QGroupBox QLabel, QGroupBox QCheckBox, QGroupBox QRadioButton {{ font-weight: normal; }}
 QLineEdit, QComboBox, QSpinBox {{ background: {t.campo}; border: 1px solid {t.borde}; border-radius: 4px;
                                   padding: 3px 6px; min-height: 18px; }}
+QStatusBar QLineEdit {{ padding: 0 4px; min-height: 16px; }}
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus {{ border: 1px solid {VERDE_OSC}; }}
 QLineEdit:disabled, QComboBox:disabled {{ background: {t.campo_deshab}; color: {t.texto_deshab}; }}
-QPushButton {{ background: {t.tarjeta}; border: 1px solid {t.borde}; border-radius: 5px; padding: 5px 12px; }}
+QPushButton {{ background: {t.tarjeta}; border: 1px solid {t.borde}; border-radius: 4px; padding: 4px 12px;
+               min-height: 16px; }}
 QPushButton:hover {{ background: {t.boton_hover}; border-color: {VERDE_OSC}; }}
 QPushButton:pressed {{ background: {t.boton_presionado}; }}
 QPushButton:checked {{ background: {VERDE}; color: #000000; border: 1px solid {VERDE_OSC}; font-weight: 600; }}
@@ -70,7 +72,26 @@ QTableWidget {{ background: {t.campo}; border: 1px solid {t.borde}; border-radiu
 QTableWidget::item {{ padding: 1px 3px; }}
 QHeaderView::section {{ background: {t.encabezado}; border: none; border-right: 1px solid {t.borde};
                         border-bottom: 1px solid {t.borde}; padding: 5px; font-weight: 600; color: {t.texto}; }}
-QTreeWidget::item {{ padding: 3px 2px; }}
+QTreeWidget::item {{ padding: 2px 2px; }}
+QToolBar {{ background: {t.tarjeta}; border: none; border-bottom: 1px solid {t.borde_suave}; spacing: 2px;
+            padding: 3px 6px; }}
+QToolBar#barra_dibujo {{ border-bottom: none; border-right: 1px solid {t.borde_suave}; padding: 6px 3px; }}
+QToolBar::separator:horizontal {{ width: 1px; background: {t.borde}; margin: 4px 4px; }}
+QToolBar::separator:vertical {{ height: 1px; background: {t.borde}; margin: 4px 4px; }}
+QToolButton {{ background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 0px;
+               min-width: 28px; min-height: 28px; }}
+QToolButton:hover {{ background: {t.boton_hover}; border-color: {VERDE_OSC}; }}
+QToolButton:pressed {{ background: {t.boton_presionado}; }}
+QToolButton:checked {{ background: {VERDE}; color: #000000; border-color: {VERDE_OSC}; font-weight: 600; }}
+QToolBar#barra_dibujo QToolButton:checked:disabled {{ background: transparent; border-color: {t.borde}; }}
+QToolButton#calcular {{ background: {VERDE}; color: #000000; border-color: {VERDE_OSC}; font-weight: 700;
+                        padding: 0 10px; margin: 0 4px; }}
+QToolButton#calcular:hover {{ background: #3DFF94; }}
+QToolButton#calcular:disabled {{ background: {t.boton_presionado}; border-color: {t.boton_presionado};
+                                 color: {t.texto_deshab}; }}
+QToolButton[modo="true"] {{ border-color: {t.borde}; border-radius: 0px; padding: 0 12px; margin: 0px; }}
+QToolButton[modo="true"]:disabled {{ color: {t.texto_deshab}; }}
+QToolButton[modo="true"]:checked:disabled {{ background: {VERDE}; color: #000000; }}
 QRadioButton::indicator {{ width: 13px; height: 13px; border-radius: 7px; border: 1px solid {t.check_borde};
                           background: {t.campo}; }}
 QRadioButton::indicator:checked {{ border: 4px solid {VERDE_OSC}; background: {t.campo}; width: 7px; height: 7px; }}
@@ -154,11 +175,12 @@ def grupo(titulo: str) -> tuple[QGroupBox, QGridLayout]:
     return g, lay
 
 
-def columna_izquierda(ancho: int = 370) -> tuple[QScrollArea, QVBoxLayout]:
-    """Panel de datos a la izquierda, con desplazamiento vertical si no cabe."""
+def columna_izquierda(ancho: int | None = 370) -> tuple[QScrollArea, QVBoxLayout]:
+    """Columna de datos con desplazamiento vertical si no cabe; `ancho=None` la deja al ancho de su contenedor."""
     area = QScrollArea()
     area.setWidgetResizable(True)
-    area.setFixedWidth(ancho)
+    if ancho is not None:
+        area.setFixedWidth(ancho)
     area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     cont = QWidget()
     cont.setObjectName("columna")

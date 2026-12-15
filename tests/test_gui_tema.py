@@ -47,7 +47,7 @@ def test_menu_ver_tema_tiene_claro_y_oscuro_excluyentes(ventana):
 
 def test_cambiar_el_tema_actualiza_hoja_lienzos_y_configuracion(ventana, qapp):
     assert tema.CLARO.ventana in qapp.styleSheet()
-    lienzo = ventana.pestana_geometria.editor.lienzo
+    lienzo = ventana.lienzo_modelo
     assert lienzo.tema is tema.CLARO
     ventana.acciones_tema["oscuro"].trigger()
     qapp.processEvents()
@@ -65,17 +65,17 @@ def test_cambiar_el_tema_actualiza_hoja_lienzos_y_configuracion(ventana, qapp):
 def test_tema_oscuro_pinta_el_lienzo_oscuro(ventana, qapp):
     ventana.acciones_tema["oscuro"].trigger()
     qapp.processEvents()
-    img = ventana.pestana_geometria.editor.lienzo.grab().toImage()
+    img = ventana.lienzo_modelo.grab().toImage()
     assert img.pixelColor(2, 2).name() == tema.OSCURO.lienzo
 
 
 def test_los_lienzos_de_analisis_y_resultados_siguen_al_tema(ventana, qapp):
     ventana.acciones_tema["oscuro"].trigger()
     qapp.processEvents()
-    assert ventana.pestana_analisis.lienzo.tema is tema.OSCURO
-    assert ventana.pestana_resultados.lienzo_circulo.tema is tema.OSCURO
-    assert ventana.pestana_resultados.lienzo_mapa.tema is tema.OSCURO
-    assert ventana.pestana_materiales.lienzo.tema is tema.OSCURO
+    assert ventana.panel_analisis.lienzo.tema is tema.OSCURO
+    assert ventana.panel_resultados.lienzo_circulo.tema is tema.OSCURO
+    assert ventana.panel_resultados.lienzo_mapa.tema is tema.OSCURO
+    assert ventana.dialogo_estratos.lienzo.tema is tema.OSCURO
 
 
 def test_figuras_de_memoria_salen_claras_con_la_ventana_en_oscuro(ventana, qapp, tmp_path):
@@ -90,7 +90,7 @@ def test_figuras_de_memoria_salen_claras_con_la_ventana_en_oscuro(ventana, qapp,
 
 def test_guardar_imagen_sale_clara_y_la_pantalla_vuelve_a_oscuro(ventana, qapp, tmp_path):
     ventana.acciones_tema["oscuro"].trigger()
-    lienzo = ventana.pestana_geometria.editor.lienzo
+    lienzo = ventana.lienzo_modelo
     ruta = str(tmp_path / "x.png")
     lienzo.exportar_png(ruta)
     assert QImage(ruta).pixelColor(2, 2).name() == "#ffffff"

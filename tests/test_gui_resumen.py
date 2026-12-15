@@ -1,4 +1,4 @@
-"""Fase 9, T5: pestaña Resultados rediseñada (tarjetas de veredicto, avisos con jerarquía, ampliar la grilla)."""
+"""Fase 9, T5: Resultados rediseñado (tarjetas de veredicto, avisos con jerarquía, ampliar la grilla)."""
 
 from dataclasses import replace
 
@@ -47,7 +47,7 @@ def _con_fs(resultado, estatico, pseudo):
 def test_tarjetas_muestran_el_estado_global_en_los_cuatro_casos(ventana, fs, texto):
     r = _con_fs(resultado_de(), fs, 2.5)
     ventana.documento.poner_resultado(r)
-    t = ventana.pestana_resultados.tarjetas
+    t = ventana.panel_resultados.tarjetas
     assert t["estatico"].etiqueta_estado.text() == texto
     assert t["pseudoestatico"].etiqueta_estado.text() == "CUMPLE"
     caja = {"CUMPLE": "cumple", "NO CUMPLE": "nocumple", "INESTABLE": "nocumple", "SIN RESULTADO": "info"}[texto]
@@ -57,7 +57,7 @@ def test_tarjetas_muestran_el_estado_global_en_los_cuatro_casos(ventana, fs, tex
 def test_tarjeta_trae_fs_minimo_margen_y_kh(ventana):
     r = resultado_de()
     ventana.documento.poner_resultado(r)
-    t = ventana.pestana_resultados.tarjetas["pseudoestatico"]
+    t = ventana.panel_resultados.tarjetas["pseudoestatico"]
     v = r.pseudoestatico.verificacion_bishop
     linea = t.lineas["bishop"].text()
     assert f"{v.fs:.3f}" in linea and f"{v.minimo:.2f}" in linea and f"{v.margen * 100:+.1f} %" in linea
@@ -67,23 +67,24 @@ def test_tarjeta_trae_fs_minimo_margen_y_kh(ventana):
 
 def test_veredicto_general_como_la_memoria(ventana):
     ventana.documento.poner_resultado(_con_fs(resultado_de(), 2.5, 2.5))
-    e = ventana.pestana_resultados.etiqueta_veredicto
+    e = ventana.panel_resultados.etiqueta_veredicto
     assert e.text() == "Veredicto: CUMPLE" and e.property("caja") == "cumple"
     ventana.documento.poner_resultado(_con_fs(resultado_de(), 1.2, 0.9))
     assert e.text() == "Veredicto: NO CUMPLE: 4 observaciones" and e.property("caja") == "nocumple"
     assert "Estática" in e.toolTip()
 
 
-def test_el_resumen_tiene_dibujo_del_circulo_a_la_derecha(ventana):
+def test_el_resumen_convive_con_el_dibujo_del_circulo(ventana):
     ventana.documento.poner_resultado(resultado_de())
-    r = ventana.pestana_resultados
-    assert r.lienzo_resumen.analisis is r.lienzo_circulo.analisis
-    assert r.lienzo_resumen.analisis is resultado_de().estatico.critico_bishop
+    ventana.poner_modo("resultados")
+    r = ventana.panel_resultados
+    assert ventana.lienzo_actual() is r.lienzo_circulo and ventana.pila_panel.currentWidget() is r
+    assert r.lienzo_circulo.analisis is resultado_de().estatico.critico_bishop
 
 
 def test_avisos_con_jerarquia_info_gris_y_atencion_ambar_sin_rojo(ventana):
     ventana.documento.poner_resultado(resultado_de())
-    r = ventana.pestana_resultados
+    r = ventana.panel_resultados
     cajas = []
     for k in range(r.zona_avisos.count()):
         fila = r.zona_avisos.itemAt(k).widget()
@@ -96,7 +97,7 @@ def test_avisos_con_jerarquia_info_gris_y_atencion_ambar_sin_rojo(ventana):
 
 def test_boton_ampliar_amplia_el_lado_alcanzado_y_calcula(ventana):
     ventana.documento.poner_resultado(resultado_de())
-    r = ventana.pestana_resultados
+    r = ventana.panel_resultados
     assert not r.boton_ampliar.isHidden()
     g0 = dict(ventana.documento.proyecto.analisis["grilla"])
     llamadas = []
@@ -111,13 +112,12 @@ def test_boton_ampliar_amplia_el_lado_alcanzado_y_calcula(ventana):
 def test_boton_ampliar_de_la_ventana_pasa_a_analisis_y_calcula(ventana, qapp):
     from test_gui_analisis import _esperar
     ventana.documento.poner_resultado(resultado_de())
-    ventana.pestanas.setCurrentWidget(ventana.pestana_resultados)
-    ventana.pestana_resultados.boton_ampliar.click()
-    assert ventana.pestana_analisis.calculando
-    assert ventana.pestanas.currentWidget() is ventana.pestana_analisis
-    _esperar(qapp, lambda: not ventana.pestana_analisis.calculando)
+    ventana.poner_modo("resultados")
+    ventana.panel_resultados.boton_ampliar.click()
+    assert ventana.panel_analisis.calculando and ventana.modo == "analisis"
+    _esperar(qapp, lambda: not ventana.panel_analisis.calculando)
     assert ventana.documento.resultado is not None
-    assert ventana.pestanas.currentWidget() is ventana.pestana_resultados
+    assert ventana.modo == "resultados"
 
 
 def test_sin_borde_no_hay_boton_ni_nota(ventana):
@@ -125,13 +125,13 @@ def test_sin_borde_no_hay_boton_ni_nota(ventana):
     ventana.documento.nuevo()
     ventana.documento.editar("Cargar", lambda q: q.__dict__.update(p.copia().__dict__))
     ventana.documento.poner_resultado(resultado_de(modo="circulo"))
-    r = ventana.pestana_resultados
+    r = ventana.panel_resultados
     assert r.boton_ampliar.isHidden() and r.nota_borde.isHidden()
 
 
 def test_totales_en_fila_fija_bajo_la_tabla(ventana):
     ventana.documento.poner_resultado(resultado_de())
-    r = ventana.pestana_resultados
+    r = ventana.panel_resultados
     crit = resultado_de().estatico.critico_bishop
     n = len(crit.discretizacion.dovelas)
     assert r.tabla_dovelas.rowCount() == n                # la tabla ya no lleva el total como última fila

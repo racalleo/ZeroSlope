@@ -1,35 +1,33 @@
-"""Diálogo Datos del proyecto: datos generales, país, norma y condición. Los cambios van en vivo al documento."""
+"""Diálogo Datos del proyecto: datos generales, país, norma y condición. Los cambios se ven en vivo; Aceptar deja un
+solo paso de deshacer y Cancelar los descarta."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
-                               QVBoxLayout)
+from PySide6.QtWidgets import QComboBox, QLabel, QLineEdit, QPlainTextEdit
 
 from .. import unidades
 from ..motor.normas import NORMAS
 from ..proyecto import NORMAS_POR_PAIS
 from . import estilo
+from .dialogos.base import DialogoDefinir
 
 PAISES = NORMAS_POR_PAIS
 CONDICIONES = {"Permanente": "permanente", "Temporal": "temporal"}
 ETIQUETAS = (("proyecto", "Proyecto"), ("ubicacion", "Ubicación"), ("cliente", "Cliente"),
              ("calculista", "Calculista"), ("fecha", "Fecha"))
-UNIDADES = "Sistema: {sistema}. Se cambia con el botón de la esquina inferior derecha de la ventana."
+UNIDADES = "Sistema: {sistema}. Se cambia en Ver > Unidades o con el botón de la barra de estado."
 
 
-class DialogoProyecto(QDialog):
+class DialogoProyecto(DialogoDefinir):
+    TAMANO = (580, 500)
+
     def __init__(self, documento, mensaje, parent=None):
-        super().__init__(parent)
-        self.setWindowTitle("Datos del proyecto")
+        super().__init__(documento, "Datos del proyecto", parent, mensaje)
         self.setMinimumWidth(560)
-        self.documento = documento
-        self.mensaje = mensaje
         self._refrescando = False
         self.campos: dict[str, QLineEdit] = {}
-
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(12, 10, 12, 10)
+        lay = self.cuerpo
 
         g, gl = estilo.grupo("Datos del proyecto")
         for fila, (clave, titulo) in enumerate(ETIQUETAS):
@@ -69,15 +67,8 @@ class DialogoProyecto(QDialog):
         gl.addWidget(self.nota_unidades, 0, 0)
         lay.addWidget(g)
 
-        fila = QHBoxLayout()
-        fila.addStretch(1)
-        self.boton_aceptar = QPushButton("Aceptar")
-        self.boton_aceptar.setProperty("primario", True)
-        self.boton_aceptar.setMinimumWidth(100)
+        lay.addStretch(1)
         self.boton_aceptar.setDefault(True)
-        self.boton_aceptar.clicked.connect(self.accept)
-        fila.addWidget(self.boton_aceptar)
-        lay.addLayout(fila)
 
         documento.suscribir(self._refrescar)
         self._refrescar()

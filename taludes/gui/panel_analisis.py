@@ -1,4 +1,5 @@
-"""Pestaña Análisis: modo (búsqueda o círculo definido), grilla, tangencias, opciones, y el botón Calcular."""
+"""Panel del modo Análisis: búsqueda o círculo definido, grilla, tangencias, opciones y los botones Calcular y
+Cancelar. Su lienzo (`lienzo`) lo coloca la ventana en el área central."""
 
 from __future__ import annotations
 
@@ -39,7 +40,7 @@ def _entero(texto: str, nombre: str) -> int:
     return int(v)
 
 
-class PestanaAnalisis(QWidget):
+class PanelAnalisis(QWidget):
     def __init__(self, documento, mensaje):
         super().__init__()
         self.documento = documento
@@ -49,20 +50,17 @@ class PestanaAnalisis(QWidget):
         self._saltar = False
         self._enviado = None                                  # copia del proyecto que se está calculando
         self.al_resultado = None                              # () al terminar un cálculo útil (salta a Resultados)
+        self.al_ayuda = None                                  # (texto) ayuda del dibujo según el modo
+        self.texto_ayuda = ""
         self.al_calculo_cambia = None                         # (bool) al empezar y terminar un cálculo
         self.campos: dict[str, QLineEdit] = {}
         self._texto_puesto: dict[str, str] = {}
 
-        raiz = QHBoxLayout(self)
-        raiz.setContentsMargins(6, 6, 6, 6)
-
-        col = QWidget()
-        col.setFixedWidth(400)
-        cl = QVBoxLayout(col)
+        cl = QVBoxLayout(self)
         cl.setContentsMargins(0, 0, 0, 0)
-        izq, lay = estilo.columna_izquierda(400)
+        cl.setSpacing(4)
+        izq, lay = estilo.columna_izquierda(None)
         cl.addWidget(izq, 1)
-        raiz.addWidget(col)
         self.panel_datos = izq
 
         g, gl = estilo.grupo("Modo de análisis")
@@ -121,15 +119,15 @@ class PestanaAnalisis(QWidget):
 
         acciones = QWidget()
         al = QVBoxLayout(acciones)
-        al.setContentsMargins(8, 4, 10, 0)
+        al.setContentsMargins(6, 0, 6, 6)
         al.setSpacing(4)
         fila = QHBoxLayout()
         self.boton_calcular = QPushButton("Calcular")
         self.boton_calcular.setProperty("primario", True)
-        self.boton_calcular.setMinimumHeight(32)
+        self.boton_calcular.setMinimumHeight(30)
         self.boton_calcular.clicked.connect(self.calcular)
         self.boton_cancelar = QPushButton("Cancelar")
-        self.boton_cancelar.setMinimumHeight(32)
+        self.boton_cancelar.setMinimumHeight(30)
         self.boton_cancelar.setEnabled(False)
         self.boton_cancelar.clicked.connect(self.cancelar)
         fila.addWidget(self.boton_calcular, 2)
@@ -147,39 +145,7 @@ class PestanaAnalisis(QWidget):
         al.addWidget(self.estado)
         cl.addWidget(acciones)
 
-        # derecha: el dibujo
-        der = QWidget()
-        dl = QVBoxLayout(der)
-        dl.setContentsMargins(0, 0, 0, 0)
-        dl.setSpacing(4)
-        self.ayuda = estilo.nota("")
-        self.ayuda.setWordWrap(False)
-        dl.addWidget(self.ayuda)
         self.lienzo = LienzoAnalisis(documento, mensaje)
-        dl.addWidget(estilo.tarjeta(self.lienzo), 1)
-        pie = QHBoxLayout()
-        self.etiqueta_coord = QLabel("")
-        self.etiqueta_coord.setMinimumWidth(190)
-        pie.addWidget(self.etiqueta_coord)
-        self.casilla_ajuste = QCheckBox("Ajustar a grilla")
-        self.casilla_ajuste.setChecked(True)
-        self.casilla_ajuste.toggled.connect(lambda v: setattr(self.lienzo, "ajuste", v))
-        pie.addWidget(self.casilla_ajuste)
-        pie.addWidget(QLabel("Paso"))
-        self.campo_paso = QLineEdit("0.5")
-        self.campo_paso.setFixedWidth(52)
-        self.campo_paso.setAlignment(Qt.AlignmentFlag.AlignRight)
-        self.campo_paso.editingFinished.connect(self._paso)
-        pie.addWidget(self.campo_paso)
-        pie.addWidget(QLabel("m"))
-        boton_vista = QPushButton("Ajustar vista")
-        boton_vista.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        boton_vista.clicked.connect(self.lienzo.ajustar_vista)
-        pie.addWidget(boton_vista)
-        pie.addStretch(1)
-        dl.addLayout(pie)
-        raiz.addWidget(der, 1)
-        self.lienzo.al_coordenadas = self._coordenadas
 
         documento.suscribir(self._refrescar)
         self._refrescar()
@@ -188,7 +154,7 @@ class PestanaAnalisis(QWidget):
     def _linea(self, clave: str, gl, fila: int, entero: bool = False, col: int = 1) -> QLineEdit:
         e = QLineEdit()
         e.setAlignment(Qt.AlignmentFlag.AlignRight)
-        e.setFixedWidth(84)
+        e.setFixedWidth(72)
         e.editingFinished.connect(lambda k=clave, i=entero: self._campo_terminado(k, i))
         gl.addWidget(e, fila, col)
         return e
@@ -298,21 +264,6 @@ class PestanaAnalisis(QWidget):
         """Borra los valores explícitos de grilla y tangencias: vuelve a la propuesta automática."""
         self._editar("Proponer grilla", lambda p: p.poner_analisis(grilla=None, tangencias=None))
 
-    def _paso(self):
-        try:
-            v = a_numero(self.campo_paso.text(), "El paso")
-            if v <= 0:
-                raise ValueError("El paso debe ser mayor que 0")
-        except ValueError as e:
-            self.campo_paso.setText(f"{self.lienzo.paso:g}")
-            self.mensaje(str(e))
-            return
-        self.lienzo.paso = v
-        self.lienzo.redibujar()
-
-    def _coordenadas(self, x, y):
-        self.etiqueta_coord.setText("" if x is None else f"x = {x:.2f} m   y = {y:.2f} m")
-
     # ------------------------------------------------------------------ refresco
     def _refrescar(self, forzar: bool = False):
         if self._refrescando:
@@ -327,10 +278,12 @@ class PestanaAnalisis(QWidget):
             self.grupo_tang.setVisible(busqueda)
             self.fila_proponer.setVisible(busqueda)
             self.grupo_circulo.setVisible(not busqueda)
-            self.ayuda.setText(
-                "Arrastre las esquinas de la grilla de centros para cambiar su tamaño, o su interior para moverla."
+            self.texto_ayuda = (
+                "Arrastre la grilla de centros o sus esquinas."
                 if busqueda else
-                "Arrastre el centro del círculo; el cuadro verde de la derecha cambia el radio.")
+                "Arrastre el centro del círculo o el cuadro del radio.")
+            if self.al_ayuda:
+                self.al_ayuda(self.texto_ayuda)
             valores: dict[str, str] = {}
             explicito = a["grilla"] is not None or a["tangencias"] is not None
             if busqueda:
@@ -376,7 +329,7 @@ class PestanaAnalisis(QWidget):
         try:
             calculo.configurar(p)                               # valida antes de abrir el hilo
         except ValueError as e:
-            texto = str(e)
+            texto = str(e).replace("en la pestaña Análisis", "en el modo Análisis")
             self._mostrar_estado("No se puede calcular: " + texto[0].lower() + texto[1:], "error")
             self.mensaje(texto)
             return
@@ -405,7 +358,6 @@ class PestanaAnalisis(QWidget):
         self.lienzo.bloqueado = activo
         self.boton_calcular.setEnabled(not activo)
         self.boton_cancelar.setEnabled(activo)
-        self.campo_paso.setEnabled(not activo)
         if self.al_calculo_cambia:
             self.al_calculo_cambia(activo)
 
@@ -422,7 +374,7 @@ class PestanaAnalisis(QWidget):
             return
         self.documento.poner_resultado(resultado)
         self._mostrar_estado("Cálculo terminado.", "ok")
-        self._saltar = True                                     # se salta a Resultados al reactivar las pestañas
+        self._saltar = True                                     # se salta a Resultados al desbloquear la ventana
 
     def _al_fallar(self, mensaje: str):
         self._mostrar_estado(mensaje, "error")

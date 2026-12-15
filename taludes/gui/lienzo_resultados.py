@@ -1,4 +1,4 @@
-"""Lienzos de la pestaña Resultados: círculo crítico con la masa deslizante y las dovelas, y mapa de FS por centro."""
+"""Lienzos del modo Resultados: círculo crítico con la masa deslizante y las dovelas, y mapa de FS por centro."""
 
 from __future__ import annotations
 

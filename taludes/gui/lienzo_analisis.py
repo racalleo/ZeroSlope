@@ -1,4 +1,4 @@
-"""Lienzo de la pestaña Análisis: el talud con la grilla de centros, las tangencias y el círculo definido, editables."""
+"""Lienzo del modo Análisis: el talud con la grilla de centros, las tangencias y el círculo definido, editables."""
 
 from __future__ import annotations
 
@@ -73,12 +73,9 @@ class LienzoAnalisis(LienzoPerezoso):
         self.ajuste = True
         self.bloqueado = False                 # True mientras corre el cálculo
         self._arrastre = None
-        self.al_coordenadas = None
         self.bind("<Button-1>", self._presionar)
         self.bind("<B1-Motion>", self._arrastrar)
         self.bind("<ButtonRelease-1>", self._soltar)
-        self.bind("<Motion>", self._mover_cursor)
-        self.bind("<Leave>", lambda _e: self.al_coordenadas and self.al_coordenadas(None, None))
 
     @property
     def paso(self) -> float:
@@ -233,11 +230,6 @@ class LienzoAnalisis(LienzoPerezoso):
     def _soltar(self, _ev):
         self._arrastre = None
         self.documento.cortar_fusion()
-
-    def _mover_cursor(self, ev):
-        if self.al_coordenadas:
-            x, y = self.vista.a_mundo(ev.x, ev.y)
-            self.al_coordenadas(x, y)
 
 
 def _n(v: float) -> str:

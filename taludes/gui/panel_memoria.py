@@ -1,4 +1,4 @@
-"""Pestaña Memoria: cuatro subpestañas (Empresa, Documento, Textos y adjuntos, Contenido) y la generación del PDF.
+"""Memoria: cuatro subpestañas (Empresa, Documento, Textos y adjuntos, Contenido) y la generación del PDF.
 
 Las figuras se generan en el hilo de la interfaz (son widgets) y la compilación LaTeX corre en un hilo aparte que
 nunca toca widgets: solo emite señales (mismo patrón que `trabajo.py`).
@@ -17,7 +17,7 @@ from . import estilo
 from .qtk import mensajes
 from .subpestanas_memoria import SubContenido, SubDocumento, SubEmpresa, SubTextos
 
-TEXTO_SIN_RESULTADO = "Calcule primero en la pestaña Análisis."
+TEXTO_SIN_RESULTADO = "Calcule primero: menú Analizar > Calcular (F5)."
 
 
 class TrabajoMemoria(QObject):
@@ -58,7 +58,7 @@ class TrabajoMemoria(QObject):
             self._hilo.quit()
 
 
-class PestanaMemoria(QWidget):
+class PanelMemoria(QWidget):
     def __init__(self, documento, mensaje, carpeta_perfil=None):
         super().__init__()
         self.documento = documento
@@ -76,7 +76,7 @@ class PestanaMemoria(QWidget):
         self._pendiente_abrir: str | None = None
 
         raiz = QVBoxLayout(self)
-        raiz.setContentsMargins(6, 6, 6, 6)
+        raiz.setContentsMargins(0, 0, 0, 0)
         self.subpestanas = QTabWidget()
         self.sub_empresa = SubEmpresa(carpeta_perfil, mensaje, self._error)
         self.sub_documento = SubDocumento(documento, self._error)

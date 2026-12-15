@@ -187,25 +187,31 @@ def ventana(qapp):
     qapp.processEvents()
 
 
-def test_pestana_materiales_tiene_columna_trama_con_combo_y_muestra(ventana):
-    pm = ventana.pestana_materiales
-    assert pm.tabla.horizontalHeaderItem(6).text() == "Trama"
-    assert len(pm.celdas_trama) == 2
-    c0 = pm.celdas_trama[0]
-    assert c0.combo.currentData() == "relleno"
-    assert c0.muestra.pixmap() is not None and c0.muestra.pixmap().width() == 28 and c0.muestra.pixmap().height() == 18
-    k = c0.combo.findData("roca")
-    c0.combo.setCurrentIndex(k)
-    c0.combo.activated.emit(k)
+def test_la_lista_de_materiales_muestra_color_y_trama(ventana):
+    d = ventana.dialogo_materiales
+    assert d.tabla.horizontalHeaderItem(5).text() == "Trama"
+    assert d.tabla.rowCount() == 2 and d.tabla.item(0, 5).text() == "Relleno"
+    assert not d.tabla.item(0, 0).icon().isNull()
+
+
+def test_datos_del_material_cambia_la_trama_con_vista(ventana):
+    d = ventana.dialogo_materiales.dialogo_material
+    d.preparar(0)
+    assert d.combo_trama.currentData() == "relleno"
+    pm = d.muestra.pixmap()
+    assert pm is not None and (pm.width(), pm.height()) == (150, 90)
+    antes = pm.toImage()
+    d.combo_trama.setCurrentIndex(d.combo_trama.findData("roca"))
+    assert d.muestra.pixmap().toImage() != antes                 # la vista sigue al combo
+    d.boton_aceptar.click()
     assert ventana.documento.proyecto.materiales[0].trama == "roca"
     ventana.documento.deshacer()
-    assert pm.celdas_trama[0].combo.currentData() == "relleno"
+    assert ventana.dialogo_materiales.tabla.item(0, 5).text() == "Relleno"
 
 
-def test_agregar_y_borrar_material_mantiene_las_celdas(ventana):
-    pm = ventana.pestana_materiales
-    pm.agregar()
-    assert len(pm.celdas_trama) == 3 and pm.celdas_trama[2].combo.currentData() == "ninguna"
-    pm.tabla.selectRow(2)
-    pm.borrar()
-    assert len(pm.celdas_trama) == 2
+def test_un_material_nuevo_no_tiene_trama(ventana):
+    d = ventana.dialogo_materiales.dialogo_material
+    d.preparar()
+    assert d.combo_trama.currentData() == "ninguna"
+    d.boton_aceptar.click()
+    assert ventana.documento.proyecto.materiales[2].trama == "ninguna"

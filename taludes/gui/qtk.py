@@ -147,9 +147,10 @@ class Lienzo(QWidget):
         self._disparar(f"<ButtonRelease-{n}>", Evento(p.x(), p.y(), modificadores=e.modifiers()))
 
     def mouseDoubleClickEvent(self, e):  # noqa: N802
-        if e.button() == Qt.MouseButton.LeftButton:
+        n = self._BOTONES.get(e.button())
+        if n in ("1", "2"):
             p = e.position()
-            self._disparar("<Double-Button-1>", Evento(p.x(), p.y(), modificadores=e.modifiers()))
+            self._disparar(f"<Double-Button-{n}>", Evento(p.x(), p.y(), modificadores=e.modifiers()))
 
     def wheelEvent(self, e):  # noqa: N802
         p = e.position()

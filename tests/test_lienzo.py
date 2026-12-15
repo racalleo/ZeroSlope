@@ -7,7 +7,8 @@ from PySide6.QtCore import Qt  # noqa: E402
 
 from taludes.documento import Documento  # noqa: E402
 from taludes.gui.app import crear_aplicacion  # noqa: E402
-from taludes.gui.lienzo_talud import EditorTalud, LienzoTalud  # noqa: E402
+from taludes.gui.controles_estado import ControlesLienzo  # noqa: E402
+from taludes.gui.lienzo_talud import LienzoTalud  # noqa: E402
 from taludes.gui.qtk import Evento  # noqa: E402
 from taludes.proyecto import proyecto_ejemplo  # noqa: E402
 
@@ -21,16 +22,15 @@ def qapp():
 def lienzo(qapp):
     doc = Documento(proyecto_ejemplo())
     mensajes = []
-    editor = EditorTalud(doc, mensajes.append)
-    editor.resize(1000, 700)
-    editor.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
-    editor.show()
+    lz = LienzoTalud(doc, mensajes.append)
+    lz.resize(1000, 640)
+    lz.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+    lz.show()
     qapp.processEvents()
-    lz = editor.lienzo
     lz.vista.escala, lz.vista.x0, lz.vista.y0 = 10.0, -5.0, -12.0
     lz.vista.redimensionar(lz.width(), lz.height())
     lz.mensajes = mensajes
-    lz._editor = editor
+    lz._editor = ControlesLienzo((lz,), mensajes.append)        # coordenadas y ajuste de la barra de estado
     lz._preguntar = lambda *a, **k: True
     return lz
 
