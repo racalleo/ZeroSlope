@@ -14,8 +14,8 @@ TOL_ASA = 9.0
 
 
 class LienzoPerezoso(LienzoModelo):
-    """Lienzo del modelo que no se dibuja mientras su pestaña está oculta: se dibuja al mostrarla (las ediciones de
-    otras pestañas son muchas y estos dibujos son los más costosos)."""
+    """Lienzo del modelo que no se dibuja mientras está oculto: se dibuja al mostrarla (las ediciones de
+    otros modos son muchas y estos dibujos son los más costosos)."""
 
     reservar_leyenda = False         # True en las figuras de la memoria: el encuadre deja sitio a la leyenda (arriba)
 

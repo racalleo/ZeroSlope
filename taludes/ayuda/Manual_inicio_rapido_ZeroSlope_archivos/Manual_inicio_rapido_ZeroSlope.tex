@@ -96,6 +96,23 @@ El programa analiza la estabilidad de un talud en dos dimensiones por equilibrio
 \item Métodos con equilibrio completo de fuerzas entre dovelas (Janbu, Morgenstern-Price): están previstos para una versión posterior.
 \end{itemize}
 
+\section{La ventana de trabajo}
+
+Todo se hace en una sola área de trabajo:
+
+
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item \textbf{Menús}: Archivo, Definir, Dibujar, Analizar, Resultados, Memoria, Ver y Ayuda.
+\item \textbf{Barra de iconos}: archivo, deshacer y rehacer, materiales, sismo, opciones de análisis, \textbf{CALCULAR}, resultados, memoria y zoom. A la derecha está el selector de modo: \textbf{Modelo}, \textbf{Análisis} y \textbf{Resultados}.
+\item \textbf{Barra de dibujo} (izquierda): las herramientas de trazado. Solo está activa en el modo Modelo.
+\item \textbf{Explorador} (arriba a la derecha): el árbol del proyecto. Un clic selecciona el elemento en el dibujo y un doble clic abre su ventana.
+\item \textbf{Panel} (abajo a la derecha): cambia con el modo.
+\item \textbf{Barra de estado}: la ayuda de la herramienta activa, las coordenadas del cursor, el ajuste a la grilla y las unidades.
+\end{itemize}
+
+Las ventanas de definición tienen \textbf{Aceptar} y \textbf{Cancelar}. Cancelar (o Esc) deja el proyecto como estaba; Aceptar deja un solo paso de deshacer.
+
+
 \section{Primer proyecto en 7 pasos}
 
 El programa abre con un proyecto de ejemplo. Conviene recorrerlo una vez antes de ingresar un talud propio.
@@ -103,60 +120,64 @@ El programa abre con un proyecto de ejemplo. Conviene recorrerlo una vez antes d
 
 \subsection{Datos del proyecto}
 
-Al iniciar, y con \textbf{Archivo > Datos del proyecto} (Ctrl+D), se abre el diálogo con el nombre, la ubicación, el cliente y el calculista, además del país, la norma y la condición de diseño (permanente o temporal). Los cambios se aplican de inmediato.
+Al iniciar, y con \textbf{Archivo > Datos del proyecto} (Ctrl+D), se abre la ventana con el nombre, la ubicación, el cliente y el calculista, además del país, la norma y la condición de diseño (permanente o temporal).
 
 
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_1_manual_datos.png}\caption{Diálogo Datos del proyecto}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_1_manual_datos.png}\caption{Ventana Datos del proyecto}\end{figure}
 
 \subsection{Geometría}
 
-En la pestaña \textbf{Geometría} se dibuja el terreno con el mouse y se edita en la tabla de coordenadas: ambas vistas están sincronizadas. Con las herramientas de la barra se trazan la superficie, los contactos entre estratos, el nivel freático y las cargas puntuales o distribuidas. El ajuste a la grilla (casilla inferior, con su paso) ayuda a colocar los puntos; \textbf{Ctrl+Z} deshace y \textbf{Ctrl+Y} rehace.
+En el modo \textbf{Modelo} se dibuja el terreno con el mouse y se edita en la tabla de coordenadas del panel: ambas vistas están sincronizadas. Con la barra de dibujo (o el menú \textbf{Dibujar}) se trazan la superficie, los contactos entre estratos, el nivel freático y las cargas puntuales o distribuidas. El ajuste a la grilla (barra de estado, con su paso) ayuda a colocar los puntos; \textbf{Ctrl+Z} deshace y \textbf{Ctrl+Y} rehace. El clic derecho muestra las acciones de lo que hay bajo el cursor. \textbf{Definir > Modelo} fija el fondo del modelo y el peso unitario del agua.
 
 
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_2_manual_geometria.png}\caption{Pestaña Geometría: dibujo y tablas}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_2_manual_geometria.png}\caption{Modo Modelo: dibujo, explorador y coordenadas de la línea activa}\end{figure}
 
-\subsection{Materiales}
+\subsection{Materiales y estratos}
 
-En \textbf{Materiales} se define cada suelo: pesos unitarios natural y saturado, cohesión efectiva c' y ángulo de fricción efectivo $\phi$'. Cada material tiene un color y una trama (arena, arcilla, limo, grava, relleno, roca o turba) que se dibuja sobre el estrato y en la leyenda del dibujo. Se asigna un material a cada estrato, de arriba hacia abajo.
-
-
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_3_manual_materiales.png}\caption{Pestaña Materiales con colores y tramas}\end{figure}
-
-\subsection{Sismo y norma}
-
-La pestaña \textbf{Sismo} muestra los datos que pide la norma (zona, perfil de suelo y otros), calcula el coeficiente sísmico horizontal kh con el paso a paso y la cita de la norma, permite fijar el coeficiente vertical kv y presenta los FS mínimos de cada condición.
+\textbf{Definir > Materiales} (Ctrl+M) lista los suelos, con los botones Agregar, Copiar, Modificar (o doble clic) y Borrar. Cada material tiene pesos unitarios natural y saturado, cohesión efectiva c', ángulo de fricción efectivo $\phi$', color y trama (arena, arcilla, limo, grava, relleno, roca o turba). \textbf{Definir > Estratos} asigna un material a cada estrato, de arriba hacia abajo.
 
 
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_4_manual_sismo.png}\caption{Pestaña Sismo}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_3_manual_materiales.png}\caption{Ventana Definir materiales}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_4_manual_estratos.png}\caption{Ventana de asignación de estratos}\end{figure}
+
+\subsection{Sismo, norma y cargas}
+
+\textbf{Definir > Norma y sismo} muestra los datos que pide la norma (zona, perfil de suelo y otros), calcula el coeficiente sísmico horizontal kh con el paso a paso y la cita de la norma, permite fijar el coeficiente vertical kv y presenta los FS mínimos de cada condición. \textbf{Definir > Cargas} edita las cargas en tablas.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_5_manual_sismo.png}\caption{Ventana Norma y sismo}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_6_manual_cargas.png}\caption{Ventana Cargas}\end{figure}
 
 \subsection{Análisis}
 
-En \textbf{Análisis} se elige entre buscar el círculo crítico o analizar un círculo definido. En la búsqueda se ajustan la grilla de centros y los niveles de tangencia, que también se arrastran en el dibujo. Las opciones incluyen el número de dovelas, la variante de Fellenius, la profundidad mínima, el peso mínimo y el refinamiento alrededor del crítico. El botón \textbf{Calcular} corre el análisis en segundo plano; se puede cancelar.
+En el modo \textbf{Análisis} (o \textbf{Analizar > Opciones de análisis}) se elige entre buscar el círculo crítico o analizar un círculo definido. En la búsqueda se ajustan la grilla de centros y los niveles de tangencia, que también se arrastran en el dibujo. Las opciones incluyen el número de dovelas, la variante de Fellenius, la profundidad mínima, el peso mínimo y el refinamiento alrededor del crítico. \textbf{Calcular} (F5, desde cualquier modo) corre el análisis en segundo plano; se puede cancelar.
 
 
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_5_manual_analisis.png}\caption{Pestaña Análisis con la grilla de centros}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_7_manual_analisis.png}\caption{Modo Análisis con la grilla de centros}\end{figure}
 
 \subsection{Resultados}
 
-\textbf{Resultados} tiene cuatro vistas: el \textbf{Resumen} con el veredicto, el estado de cada condición y los avisos; el \textbf{Círculo crítico}, con el arco de falla dibujado sobre el talud y la opción de guardar la imagen; las \textbf{Dovelas}, con la tabla completa y sus totales; y el \textbf{Mapa de FS}, que muestra el FS de cada centro de la grilla (solo en modo búsqueda).
+Al terminar el cálculo se pasa al modo \textbf{Resultados}: en el dibujo se ve el \textbf{círculo crítico} o el \textbf{mapa de FS} (el FS de cada centro de la grilla, solo en modo búsqueda) y en el panel el veredicto, las tarjetas de cada condición y los avisos. \textbf{Resultados > Resumen} abre la tabla de condiciones y métodos, y \textbf{Tabla de dovelas} la tabla completa con sus totales. Esas dos ventanas no bloquean el trabajo. \textbf{Guardar imagen} exporta en PNG la vista que se está viendo.
 
 
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_6_manual_resumen.png}\caption{Resumen de resultados con el veredicto}\end{figure}
-
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_7_manual_circulo.png}\caption{Círculo crítico}\end{figure}
-
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_8_manual_dovelas.png}\caption{Tabla de dovelas}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_8_manual_circulo.png}\caption{Modo Resultados: círculo crítico}\end{figure}
 
 \begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_9_manual_mapa.png}\caption{Mapa de FS por centro de la grilla}\end{figure}
 
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_10_manual_resumen.png}\caption{Ventana Resumen}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_11_manual_dovelas.png}\caption{Tabla de dovelas}\end{figure}
+
 \subsection{Memoria de cálculo}
 
-En \textbf{Memoria} se genera el PDF con \textbf{Generar memoria}, que queda siempre visible bajo las cuatro subpestañas (se describen en el capítulo siguiente). La memoria usa los resultados ya calculados: si cambió el proyecto, calcule de nuevo antes de generarla. El PDF incluye los datos, las fórmulas, las figuras y las tablas, y se compila con Tectonic.
+\textbf{Memoria > Generar memoria} abre la ventana de la memoria, con el botón \textbf{Generar memoria} siempre visible bajo las cuatro subpestañas (se describen en el capítulo siguiente). La memoria usa los resultados ya calculados: si cambió el proyecto, calcule de nuevo antes de generarla. El PDF incluye los datos, las fórmulas, las figuras y las tablas, y se compila con Tectonic.
 
 
 \section{Personalice su memoria}
 
-La memoria es un documento suyo: lleva el logo, los datos y el color de su empresa, y nada del programa salvo una línea discreta en el pie («Calculado con ZeroSlope»), que se puede quitar. La personalización tiene tres niveles:
+La memoria es un documento suyo: lleva el logo, los datos y el color de su empresa, y nada del programa salvo una línea discreta en el pie («Calculado con ZeroSlope»), que se puede quitar. Los cambios de esta ventana se guardan al momento (se cierra con \textbf{Cerrar}) y \textbf{Memoria > Perfil de empresa} la abre directamente en la subpestaña Empresa. La personalización tiene tres niveles:
 
 
 \begin{itemize}[itemsep=1pt,topsep=2pt]
@@ -170,35 +191,35 @@ La memoria es un documento suyo: lleva el logo, los datos y el color de su empre
 Escriba el nombre, la dirección, el teléfono, el correo y el sitio web. Con \textbf{Elegir logo...} cargue un PNG, JPG o SVG de al menos 100 x 100 px y hasta 8 MB; el programa lo convierte a PNG y lo reduce a 2000 px de ancho como máximo. Sin logo, la memoria usa el nombre de la empresa en texto. El \textbf{color de acento} se elige de la paleta o se escribe como \#RRGGBB; los colores demasiado claros se rechazan porque el texto blanco sobre ellos no se leería. El \textbf{pie de página} admite las variables \{empresa\}, \{proyecto\}, \{fecha\} y \{anio\}. El papel puede ser A4 o Carta.
 
 
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_10_manual_mem_empresa.png}\caption{Subpestaña Empresa}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_12_manual_mem_empresa.png}\caption{Subpestaña Empresa}\end{figure}
 
 \subsection{Documento}
 
 Aquí van el código, el número y la revisión de la memoria, el plano de referencia, el título y el registro del calculista y el revisor. El \textbf{logo del cliente} sale arriba a la derecha de la portada. La \textbf{tabla de revisiones} (hasta 12 filas) aparece en la portada; si queda vacía, la portada lleva una sola fila de emisión para revisión.
 
 
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_11_manual_mem_documento.png}\caption{Subpestaña Documento}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_13_manual_mem_documento.png}\caption{Subpestaña Documento}\end{figure}
 
 \subsection{Textos y adjuntos}
 
 El texto de \textbf{Objeto y alcance} viene cargado con el texto base del programa y se puede reescribir; \textbf{Restaurar texto base} lo recupera. Una línea en blanco separa párrafos y las líneas que empiezan con «- » forman una lista. Las \textbf{observaciones y conclusiones del profesional} salen en la sección de resumen. Los \textbf{adjuntos} son imágenes (planos, croquis, fotos) que se agregan, se renombran con doble clic, se reordenan y salen al final como Figura A1, A2... Las imágenes se reducen a 1600 px de ancho, y el logo del cliente y los adjuntos no pueden sumar más de 8 MB.
 
 
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_12_manual_mem_textos.png}\caption{Subpestaña Textos y adjuntos}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_14_manual_mem_textos.png}\caption{Subpestaña Textos y adjuntos}\end{figure}
 
 \subsection{Contenido y generación}
 
 Elija el nivel (completo o resumido), si lleva mapa de FS, tablas de dovelas, lista de figuras y de tablas, limitaciones y adjuntos, y el papel de esta memoria (por omisión el del perfil). El nivel completo agrega al final las tablas de dovelas de cada condición, en páginas horizontales.
 
 
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_13_manual_mem_contenido.png}\caption{Subpestaña Contenido y generación}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_15_manual_mem_contenido.png}\caption{Subpestaña Contenido y generación}\end{figure}
 
 \subsection{Un ejemplo}
 
 La portada lleva el logo de la empresa, el del cliente, los datos de la empresa, el bloque de firmas y la tabla de revisiones. Esta portada es de una empresa ficticia y se generó con el script de la memoria de ejemplo; el PDF completo está en el menú Ayuda.
 
 
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_14_manual_mem_ejemplo.png}\caption{Portada de la memoria de ejemplo}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_16_manual_mem_ejemplo.png}\caption{Portada de la memoria de ejemplo}\end{figure}
 
 \section{Atajos y trucos}
 
@@ -215,9 +236,12 @@ La portada lleva el logo de la empresa, el del cliente, los datos de la empresa,
 Nuevo, abrir, guardar & Ctrl+N, Ctrl+O, Ctrl+S \\
 Guardar como, salir & Ctrl+Shift+S, Ctrl+Q \\
 Deshacer y rehacer & Ctrl+Z, Ctrl+Y \\
-Datos del proyecto & Ctrl+D \\
-Acercar o alejar el dibujo & Rueda del mouse \\
+Datos del proyecto, materiales & Ctrl+D, Ctrl+M \\
+Calcular & F5 \\
+Acercar o alejar el dibujo & Rueda del mouse, Ctrl++ y Ctrl+- \\
 Desplazar el dibujo & Botón central arrastrando \\
+Ajustar la vista & Doble clic con el botón central, Ctrl+0 \\
+Acciones de lo que hay bajo el cursor & Clic derecho \\
 Terminar un trazo & Enter o doble clic \\
 Cancelar un trazo o volver a Seleccionar & Esc \\
 Borrar lo seleccionado & Supr \\
@@ -225,13 +249,13 @@ Insertar un vértice & Doble clic sobre la línea seleccionada \\
 \end{longtable}
 \endgroup
 
-\textbf{Unidades.} El botón de la esquina inferior derecha de la ventana cambia entre tonf, kN y kgf (siempre con longitudes en m). Solo cambia la presentación: los datos se guardan y se calculan siempre en tonf y m. El cambio se puede deshacer.
+\textbf{Unidades.} \textbf{Ver > Unidades}, o el botón de la barra de estado, cambia entre tonf, kN y kgf (siempre con longitudes en m). Solo cambia la presentación: los datos se guardan y se calculan siempre en tonf y m. El cambio se puede deshacer.
 
 
 \textbf{Tema.} \textbf{Ver > Tema} alterna entre claro y oscuro. Las figuras de la memoria y las imágenes guardadas salen siempre en claro.
 
 
-\textbf{Guardar imagen.} En la vista Círculo crítico, el botón Guardar imagen exporta el dibujo en PNG.
+\textbf{Paneles.} \textbf{Ver > Explorador} y \textbf{Ver > Panel derecho} los ocultan para ver más grande el dibujo.
 
 
 \section{Cómo leer los resultados}
@@ -242,13 +266,13 @@ Insertar un vértice & Doble clic sobre la línea seleccionada \\
 \item \textbf{Estados}: «cumple» (FS mayor o igual al mínimo), «no cumple» (FS menor que el mínimo pero no menor que 1) e «inestable» (FS menor que 1). «Sin resultado» indica que el método no encontró solución.
 \item \textbf{Veredicto}: el talud cumple solo si los dos métodos cumplen en las dos condiciones.
 \item \textbf{kh}: coeficiente sísmico horizontal de la condición pseudo-estática. En la condición temporal se aplica el porcentaje que fija cada norma.
-\item \textbf{Crítico en el borde de la grilla}: el círculo de menor FS quedó en el límite de la grilla de centros, así que puede haber uno peor fuera de ella. El Resumen ofrece \textbf{Ampliar grilla y calcular de nuevo}.
+\item \textbf{Crítico en el borde de la grilla}: el círculo de menor FS quedó en el límite de la grilla de centros, así que puede haber uno peor fuera de ella. El panel de Resultados ofrece \textbf{Ampliar grilla y calcular de nuevo}.
 \end{itemize}
 
 \section{Solución de problemas}
 
 \begin{itemize}[itemsep=1pt,topsep=2pt]
-\item \textbf{El crítico queda en el borde.} Amplíe la grilla (botón del Resumen o en la pestaña Análisis) y calcule de nuevo.
+\item \textbf{El crítico queda en el borde.} Amplíe la grilla (botón del panel de Resultados o en el modo Análisis) y calcule de nuevo.
 \item \textbf{Un método dice "sin resultado".} El círculo no es válido o Bishop no convergió. Pruebe otra grilla, más tangencias o menos exigencia en la profundidad y el peso mínimos.
 \item \textbf{Aviso de agua sobre el terreno.} El nivel freático estaba por encima de la superficie; el programa lo recortó a la superficie. Revise la línea del nivel freático.
 \item \textbf{La memoria no se genera.} Necesita Tectonic. Si falta, el programa lo indica; el error completo queda en el registro del documento.

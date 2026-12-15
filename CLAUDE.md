@@ -27,7 +27,11 @@ marca y forma de trabajo.
   - logo y la leyenda "© año COTA CERO INGENIERÍA. Todos los derechos reservados.";
   - nunca " · " como separador (usar " - "); el "·" de multiplicación en fórmulas sí se mantiene;
   - nada con aspecto de IA (azul marino, textos genéricos).
-- Las funciones nuevas van como **pestañas o subpestañas de una sola ventana**, nunca en ventanas nuevas.
+- **Una sola área de trabajo, como ETABS y SAP2000** (desde el 14/12/2026): sin pestañas principales y sin menú Editar.
+  Las funciones nuevas entran por un menú y, si tienen icono, por la barra; los datos se definen en **ventanas emergentes**
+  (menú Definir, con Aceptar y Cancelar) y lo que se ve sobre el dibujo entra como **modo** o en el panel derecho.
+  Deshacer y Rehacer son iconos y Ctrl+Z / Ctrl+Y. El verde #08FE75 va solo en la herramienta activa, el modo, Calcular
+  y la selección.
 - **Ningún valor normativo sin verificarlo en el documento oficial.** La cita se guarda junto al valor.
 - Validar todo contra casos publicados y reportar las diferencias en %.
 - El motor (`taludes/motor/`) es **Python puro**: no importa Qt ni numpy.
@@ -59,8 +63,8 @@ marca y forma de trabajo.
 
 ## Ejecutar
 ```
-python main.py                            # abre el programa (pestañas Geometría, Materiales, Sismo, Análisis, Resultados; Datos del proyecto es un diálogo)
-python -m pytest -q                       # 709 pruebas (~3 a 4 min según la máquina)
+python main.py                            # abre el programa (una sola área de trabajo: modos Modelo, Análisis y Resultados)
+python -m pytest -q                       # 811 pruebas (~4 a 14 min según la máquina)
 python docs/fuentes/validacion_fase1.py   # Maple y PUCE con dovelas dadas -> docs/validacion/fase1.md
 python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Slide2 -> fase2.md (~2 min)
 python docs/fuentes/dibujo_fase2.py       # PNG del modelo, el círculo y las dovelas (~2 min)
@@ -69,11 +73,7 @@ python docs/fuentes/dibujo_fase3.py       # mapas de FS y círculo crítico -> f
 python main.py --autoprueba <carpeta>     # prueba sin ventanas (cálculo, ACADS 1(c), archivo, figuras, memoria); reporte en <carpeta>/autoprueba.txt, código de salida 0 si todo OK
 python docs/fuentes/validacion_fase8.py   # ruta completa (Proyecto -> calculo.ejecutar) frente a Slide2 -> fase8_ruta_completa.md (~20 s)
 python docs/fuentes/generar_ayuda.py      # regenera los 3 PDF de taludes/ayuda/ (corre validaciones, suite y memoria; ~2.5 min; --rapido las omite)
-python docs/fuentes/captura_fase7.py      # captura de la pestaña Memoria -> docs/validacion/fase7_pestana_memoria.png
-python docs/fuentes/captura_fase5.py      # capturas de la interfaz -> docs/validacion/fase5_*.png
-python docs/fuentes/captura_fase6.py      # capturas con el ejemplo calculado -> docs/validacion/fase6_*.png (~10 s)
-python docs/fuentes/captura_fase9.py      # 5 pestañas en claro y 2 en oscuro -> docs/validacion/fase9_*.png (~15 s)
-python docs/fuentes/captura_memoria.py    # 4 subpestañas de Memoria en claro y una en oscuro -> docs/validacion/memoria_*.png (perfil ficticio, ~15 s)
+python docs/fuentes/captura_interfaz.py   # 3 modos (1400x850 y 1100x680, claro y oscuro) y cada ventana -> docs/validacion/interfaz_*.png (~30 s)
 python docs/fuentes/memoria_ejemplo.py    # docs/Memoria_ejemplo.pdf con empresa ficticia, logo, adjunto y textos (--papel A4|Carta; no toca el perfil real)
 python docs/fuentes/manual.py             # Manual de inicio rápido -> taludes/ayuda/Manual_inicio_rapido_ZeroSlope.pdf (capturas docs/validacion/manual_*.png; necesita Tectonic)
 ```
@@ -91,6 +91,7 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | **Aprobada (01/12/2026)**, unida a `main` |
 | 8 | PDFs de validación + menú Ayuda + autoprueba | **Aprobada (10/12/2026)**, unida a `main` |
 | 9 | Pulido para la venta, tanda 1: tema claro/oscuro, tramas y leyenda, etiquetas sin superponer, Resultados rediseñado, unidades tonf/kN/kgf, PDF sobrios con logo monocromático, manual de inicio rápido | **Lista para revisión del autor**, en la rama `fase9-pulido` (plan: `docs/superpowers/plans/2026-12-10-fase9-pulido.md`) |
+| - | Interfaz de una sola área de trabajo (menús Definir, Dibujar y Analizar, barra de iconos, explorador, ventanas emergentes, sin pestañas) | **Lista para revisión del autor**, en la rama `interfaz-csi` (plan: `docs/superpowers/plans/2026-12-14-interfaz-csi.md`) |
 | - | Memoria adaptable por usuario (perfil de empresa, textos propios, adjuntos, Carta y A4, cuatro subpestañas en Memoria) | **Lista para revisión del autor**, sobre la rama `fase9-pulido` (plan: `docs/superpowers/plans/2026-12-11-memoria-adaptable.md`) |
 | 10 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente: **siguiente** (incluir `taludes/ayuda/*.pdf` y la caché de Tectonic) |
 | 11 | Licencias, activación, protección, firma | Aplazable |
@@ -112,14 +113,20 @@ trampas del entorno Qt están en el CLAUDE.md de ZeroBeam: modo oscuro de Window
 | `proyecto.py` | no | `Proyecto` (datos editables, JSON, `a_modelo()`, `problemas()`, operaciones atómicas de edición), `proyecto_ejemplo()`, `proyecto_nuevo()` |
 | `documento.py` | no | `Documento`: proyecto + deshacer/rehacer (100 pasos, `fusionar` para arrastres, `cortar_fusion`) + observadores + ruta |
 | `gui/vista.py`, `gui/herramientas.py` | no | transformación mundo/pantalla; selección, estratos recortados y `Trazado` (se prueban sin Qt) |
-| `gui/app.py` | sí | `App` (menús, título con `*`, confirmaciones), `crear_aplicacion()`, `main()` |
-| `gui/dialogo_proyecto.py` | sí | `DialogoProyecto`: diálogo modal "Datos del proyecto" (datos, país/norma/condición, unidades MKS); se abre al iniciar, tras Archivo > Nuevo y con Archivo > Datos del proyecto... (Ctrl+D); los cambios van en vivo por `documento.editar`. En pruebas se sustituye `App._mostrar_datos` |
-| `gui/pestana_geometria.py`, `pestana_materiales.py` | sí | pestañas; cada una recibe el `Documento` y se suscribe |
-| `gui/lienzo_talud.py` | sí | `LienzoModelo` (dibujo), `LienzoTalud` (edición con el mouse), `EditorTalud` (con barra de herramientas) |
+| `gui/app.py` | sí | `App`: menús, barra de iconos, barra de dibujo, conmutador de modo, `poner_modo("modelo"\|"analisis"\|"resultados")`, `definir(ventana, dato)`, `acciones[clave]`, bloqueo durante el cálculo; `crear_aplicacion()`, `main()`. En pruebas se sustituyen `_mostrar_datos`, `_mostrar_dialogo` y `_abrir_archivo` |
+| `gui/explorador.py` | sí | árbol del proyecto y resultados (clic selecciona, doble clic abre la ventana o el modo) |
+| `gui/panel_modelo.py` | sí | panel del modo Modelo: línea activa y tabla de coordenadas, sincronizada con el lienzo |
+| `gui/dialogos/base.py` | sí | `DialogoDefinir`: Aceptar y Cancelar, transacción (`documento.iniciar_grupo`), mensaje de error, tamaño recordado en la sesión |
+| `gui/dialogos/materiales.py`, `estratos.py`, `sismo.py`, `cargas.py`, `modelo.py`, `memoria.py` | sí | ventanas del menú Definir y de Memoria (esta sin transacción, botón Cerrar); `gui/dialogo_proyecto.py` usa la misma base |
+| `gui/lienzo_talud.py` | sí | `LienzoModelo` (dibujo, zoom, desplazamiento, menú del clic derecho) y `LienzoTalud` (edición con el mouse) |
+| `gui/controles_estado.py` | sí | barra de estado: coordenadas del cursor y ajuste a la grilla |
+| `gui/iconos.py`, `gui/recursos/iconos/` | sí | iconos SVG de línea (24x24, trazo 1.6, `currentColor`) pintados con el color del tema |
 | `gui/qtk.py`, `estilo.py`, `marca.py`, `tablas.py` | sí | piezas copiadas de ZeroBeam y ayudas de tablas; `tablas.EncabezadoHtml` pinta subíndices (`γ<sub>nat</sub>`) en los encabezados; `estilo.etiqueta` y `estilo.subindices` para etiquetas con subíndices; `qtk.mensajes` fija los botones en español |
 
 Toda edición pasa por `documento.editar(descripcion, fn, fusionar=False)`: si `fn` lanza, el proyecto se restaura.
-Los widgets se refrescan con un indicador `_refrescando` para no entrar en bucle.
+Las ventanas de definición agrupan sus cambios con `iniciar_grupo`, `aceptar_grupo` (un solo paso de deshacer, ninguno
+si no hubo cambios) y `cancelar_grupo`; no se anidan grupos. Los widgets se refrescan con un indicador `_refrescando`
+para no entrar en bucle.
 
 ## Mapa de la interfaz, fase 6 (`taludes/`)
 | Archivo | Qt | Contenido |
@@ -129,13 +136,14 @@ Los widgets se refrescan con un indicador `_refrescando` para no entrar en bucle
 | `proyecto.py` | no | datos nuevos `sismo` ({"datos", "kv"}) y `analisis` (modo, círculo, grilla, tangencias, dovelas, variante, filtros, refinar); `poner_sismo_dato`, `poner_kv`, `poner_analisis`, `poner_norma` y `poner_pais` (cambiar la norma vacía `sismo["datos"]`) |
 | `documento.py` | no | `resultado` (no se guarda; se invalida con editar, deshacer, rehacer, nuevo y abrir), `poner_resultado()` y `resultado_desactualizado` |
 | `gui/trabajo.py` | sí | `Trabajo`: cálculo en un `QThread` con señales `progreso`, `terminado`, `fallo` y `cancelar()`; el hilo trabaja con una copia del proyecto y nunca toca widgets |
-| `gui/pestana_sismo.py` | sí | campos generados desde `norma.campos()`, kv, kh con la tabla de pasos y citas, y FS mínimos |
-| `gui/pestana_analisis.py`, `lienzo_analisis.py` | sí | modo, grilla, tangencias, círculo definido y opciones; la grilla y el círculo se arrastran en el dibujo; Calcular, Cancelar y barra de avance |
-| `gui/pestana_resultados.py`, `lienzo_resultados.py` | sí | Resumen (4 filas con estado y avisos), Círculo crítico (con Guardar imagen), Dovelas y Mapa de FS (solo en modo búsqueda) |
+| `gui/panel_sismo.py` | sí | contenido de la ventana Norma y sismo: campos desde `norma.campos()`, kv, kh con la tabla de pasos y citas, y FS mínimos |
+| `gui/panel_analisis.py`, `lienzo_analisis.py` | sí | panel del modo Análisis (modo, grilla, tangencias, círculo definido, opciones, Calcular, Cancelar y avance) y su dibujo, con la grilla y el círculo arrastrables |
+| `gui/panel_resultados.py`, `lienzo_resultados.py` | sí | panel del modo Resultados (condición, método, círculo o mapa, veredicto, tarjetas, avisos) y ventanas no modales Resumen y Tabla de dovelas |
 
-Mientras corre un cálculo las demás pestañas y Deshacer, Rehacer, Nuevo y Abrir quedan bloqueados. Un cálculo cancelado no
-guarda resultados. Cerrar la ventana lo cancela. Los lienzos de Análisis y Resultados no se dibujan mientras su pestaña está
-oculta (`LienzoPerezoso`).
+Mientras corre un cálculo quedan bloqueados los menús de edición, los iconos, los atajos, el explorador, los otros modos y
+las ventanas de resultados. Un cálculo cancelado no guarda resultados. Cerrar la ventana lo cancela. Sin resultado, el
+modo Resultados está deshabilitado; si el proyecto cambió, avisa "Resultados desactualizados". Los lienzos de Análisis y
+Resultados no se dibujan mientras están ocultos (`LienzoPerezoso`).
 
 ## Mapa de la memoria, fase 7 (`taludes/`)
 | Archivo | Qt | Contenido |
@@ -143,7 +151,7 @@ oculta (`LienzoPerezoso`).
 | `rutas.py` | no | `empaquetado()`, `datos_usuario()` (`%LOCALAPPDATA%\ZeroSlope`) |
 | `memoria.py` | no | `documento(proyecto, resultado, figs, opciones)` arma el `.tex` (puro, no recalcula); `generar(proyecto, resultado, ruta_pdf, figs, opciones, compilar)` escribe `<nombre>_archivos/` y compila con Tectonic; `OpcionesMemoria(nivel, incluir_mapa, incluir_dovelas)`; `veredicto()` (CUMPLE solo si los 2 métodos cumplen en las 2 condiciones); `tx()` escapa y `sub()` pone subíndices; `compilar_tex()` lanza `RuntimeError` con el final del registro |
 | `gui/figuras.py` | sí | `generar_figuras(proyecto, resultado, carpeta, opciones)`: PNG con los lienzos de la interfaz (1100 x 600, escala 2, sin marca de agua): `modelo`, `critico_<cond>_<metodo>` y `mapa_<cond>_<metodo>` |
-| `gui/pestana_memoria.py` | sí | pestaña Memoria: datos del documento (`proyecto.datos`: código, número, revisión, plano, título, registro, revisor), nivel y casillas, **Generar memoria** (figuras en el hilo de la interfaz, compilación en un `QThread`) |
+| `gui/panel_memoria.py` | sí | contenido de la ventana Memoria: datos del documento (`proyecto.datos`: código, número, revisión, plano, título, registro, revisor), nivel y casillas, **Generar memoria** (figuras en el hilo de la interfaz, compilación en un `QThread`) |
 
 `proyecto.poner_dato(clave, valor)` edita los textos del proyecto. Editar solo `datos` ya no invalida el resultado.
 `tests/casos_memoria.py` da proyectos y resultados de ejemplo (un solo cálculo por sesión).
@@ -172,7 +180,7 @@ normativa, manual) usan un perfil explícito de COTA CERO (`PERFIL_COTA_CERO` en
 | `proyecto.py` | no | `Proyecto.memoria` = {alcance, observaciones, revisiones (<= 12), logo_cliente, adjuntos}; operaciones atómicas (`poner_memoria_texto`, `poner_revisiones`, `poner_logo_cliente`, `agregar_adjunto`, `poner_titulo_adjunto`, `mover_adjunto`, `borrar_adjunto`); imágenes validadas con Pillow, <= 1600 px y <= 8 MB en total; editar `memoria` no invalida el resultado |
 | `memoria.py` | no | `OpcionesMemoria` (+ `papel`, `incluir_listas`, `incluir_limitaciones`, `incluir_adjuntos`), `Logos`, `parrafos()` (texto libre escapado), `alcance_base()`, `sec_limitaciones()`, `anexo_dovelas()`, `anexo_adjuntos()`, `escribir_imagenes()`; `documento(..., perfil, logos)` y `generar(..., perfil=None, carpeta_perfil=None)` (None = perfil del disco; las pruebas y los scripts inyectan ambos) |
 | `gui/subpestanas_memoria.py` | sí | `SubEmpresa` (perfil, se guarda al instante, no modifica el proyecto), `SubDocumento` (datos, logo del cliente, revisiones), `SubTextos` (alcance, observaciones, adjuntos), `SubContenido` (nivel, secciones, papel) |
-| `gui/pestana_memoria.py` | sí | `PestanaMemoria(documento, mensaje, carpeta_perfil=None)`: las 4 subpestañas y **Generar memoria** |
+| `gui/panel_memoria.py` | sí | `PanelMemoria(documento, mensaje, carpeta_perfil=None)`: las 4 subpestañas y **Generar memoria** |
 | `gui/qtk.py`, `gui/figuras.py` | sí | `Lienzo.escala_texto` (1.0 en pantalla, `figuras.ESCALA_TEXTO` = 1.7 en las figuras) y `reservar_leyenda` en los lienzos de resultados |
 Las pruebas redirigen `perfil.carpeta_defecto` a una carpeta temporal (`tests/conftest.py`); los scripts de captura y de ejemplo usan un perfil ficticio temporal.
 
@@ -186,7 +194,7 @@ Las pruebas redirigen `perfil.carpeta_defecto` a una carpeta temporal (`tests/co
 | `gui/tramas.py`, `gui/etiquetas.py` | sí | tramas de materiales (arena, arcilla, limo, grava, relleno, roca, turba) y colocador de etiquetas sin superposición |
 | `gui/estilo.py` | sí | `hoja_estilo(tema)`, `aplicar_tema`, `poner_caja` (propiedades QSS dinámicas, sin estilos en línea) |
 | `gui/app.py` | sí | menú Ver > Tema y botón de unidades (`estado_unidades`) en la barra de estado |
-| `docs/fuentes/app_captura.py`, `captura_fase9.py`, `manual.py` | no | ventana de captura sin tocar la configuración; capturas de la fase 9; manual de inicio rápido |
+| `docs/fuentes/app_captura.py`, `captura_interfaz.py`, `manual.py` | no | ventana de captura sin tocar la configuración; capturas de la interfaz; manual de inicio rápido |
 
 Los PDF (memoria, validación, revisión normativa, manual) son sobrios: gris, negro y blanco, logo `zeroslope_mono_negro.png`,
 sin verde; `\cumple` (recuadro negro con texto blanco), `\nocumple` e `\inestable` (recuadro de borde grueso) se distinguen

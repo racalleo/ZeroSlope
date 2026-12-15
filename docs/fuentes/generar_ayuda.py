@@ -48,7 +48,8 @@ AREAS = OrderedDict([
     ("Validación, ayuda y autoprueba", ("test_ruta_completa", "test_docs_latex", "test_ayuda", "test_autoprueba",
                                         "test_revision_normativa")),
     ("Interfaz y proyecto", ("test_gui", "test_lienzo", "test_herramientas", "test_vista", "test_documento",
-                             "test_proyecto", "test_modelo_talud", "test_trabajo", "test_marca", "test_version")),
+                             "test_proyecto", "test_modelo_talud", "test_trabajo", "test_marca", "test_version",
+                             "test_iconos", "test_tema", "test_tramas", "test_unidades")),
 ])
 
 

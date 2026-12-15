@@ -119,7 +119,7 @@ class DialogoProyecto(DialogoDefinir):
             self.combo_norma.clear()
             for n in PAISES[pais]:
                 self.combo_norma.addItem(n, n)
-            if p.norma not in PAISES[pais]:                # norma elegida en la pestaña Sismo, de otro país
+            if p.norma not in PAISES[pais]:                # norma elegida en Norma y sismo, de otro país
                 self.combo_norma.addItem(f"{p.norma} (de otro país)", p.norma)
             self.combo_norma.setCurrentIndex(self.combo_norma.findData(p.norma))
             self.combo_condicion.setCurrentText(next(k for k, v in CONDICIONES.items() if v == p.condicion))

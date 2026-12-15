@@ -14,7 +14,7 @@ sys.path.insert(0, str(RAIZ))
 
 from PySide6.QtCore import Qt  # noqa: E402
 
-from taludes import calculo, perfil  # noqa: E402
+from taludes import calculo, configuracion, perfil  # noqa: E402
 from taludes.documento import Documento  # noqa: E402
 from taludes.gui import estilo, tema  # noqa: E402
 from taludes.gui.app import App, crear_aplicacion  # noqa: E402
@@ -64,7 +64,9 @@ def completar_memoria(w) -> None:
 
 
 def preparar(nombre_tema: str = "claro", ancho: int = 1400, alto: int = 850, calculado: bool = True):
-    """Devuelve (app, ventana). El tema se activa sin guardarlo en la configuración del usuario."""
+    """Devuelve (app, ventana). La configuración del usuario no se lee ni se escribe en este proceso."""
+    temporal = Path(tempfile.mkdtemp(prefix="captura_config_")) / "configuracion.json"
+    configuracion.ruta_defecto = lambda: temporal
     app = crear_aplicacion()
     perfil_de_captura()
     t = tema.poner(nombre_tema)
@@ -79,24 +81,38 @@ def preparar(nombre_tema: str = "claro", ancho: int = 1400, alto: int = 850, cal
     app.processEvents()
     if resultado is not None:
         d.poner_resultado(resultado)
-        w.pestana_analisis._mostrar_estado("Cálculo terminado.", "ok")
+        w.panel_analisis._mostrar_estado("Cálculo terminado.", "ok")
     return app, w
 
 
-def foto(app, w, destino: Path, pestana=None, subpestana=None, condicion=None, widget=None):
-    """Guarda una captura de la ventana (o de `widget`) con la pestaña y subpestaña pedidas."""
-    r = w.pestana_resultados
-    if pestana is not None:
-        w.pestanas.setCurrentWidget(pestana)
-    if subpestana is not None:
-        r.subpestanas.setCurrentIndex(subpestana)
+def foto(app, w, destino: Path, modo=None, vista=None, condicion=None, widget=None):
+    """Guarda una captura de la ventana (o de `widget`) en el modo ("modelo", "analisis", "resultados"), la vista de
+    resultados ("circulo" o "mapa") y la condición pedidos."""
+    r = w.panel_resultados
+    if modo is not None:
+        w.poner_modo(modo)
+    if vista is not None:
+        r.ver(vista)
     if condicion is not None:
         r.combo_condicion.setCurrentIndex(r.combo_condicion.findData(condicion))
         r._cambio_seleccion()
+    w.statusBar().clearMessage()
     for _ in range(4):
         app.processEvents()
     (widget or w).grab().save(str(destino))
     print("guardado:", destino)
+
+
+def foto_ventana(app, w, dialogo, destino: Path, antes=None, ancho: int | None = None, alto: int | None = None):
+    """Captura una ventana de definición o de resultados sin mostrarla en pantalla; la cierra sin guardar cambios."""
+    dialogo.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+    dialogo.show()
+    if ancho:
+        dialogo.resize(ancho, alto)
+    if antes is not None:
+        antes(dialogo)
+    foto(app, w, destino, widget=dialogo)
+    getattr(dialogo, "reject", dialogo.hide)()
 
 
 def cerrar(app, w):
