@@ -60,13 +60,12 @@ marca y forma de trabajo.
 ## Ejecutar
 ```
 python main.py                            # abre el programa (pestañas Geometría, Materiales, Sismo, Análisis, Resultados; Datos del proyecto es un diálogo)
-python -m pytest -q                       # 634 pruebas (~3 a 4 min según la máquina)
+python -m pytest -q                       # 709 pruebas (~3 a 4 min según la máquina)
 python docs/fuentes/validacion_fase1.py   # Maple y PUCE con dovelas dadas -> docs/validacion/fase1.md
 python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Slide2 -> fase2.md (~2 min)
 python docs/fuentes/dibujo_fase2.py       # PNG del modelo, el círculo y las dovelas (~2 min)
 python docs/fuentes/validacion_fase3.py   # búsqueda frente a Slide2 y rendimiento -> fase3.md (~30 s)
 python docs/fuentes/dibujo_fase3.py       # mapas de FS y círculo crítico -> fase3_*.png
-python docs/fuentes/memoria_ejemplo.py    # docs/Memoria_ejemplo.pdf (necesita Tectonic, ~10 s)
 python main.py --autoprueba <carpeta>     # prueba sin ventanas (cálculo, ACADS 1(c), archivo, figuras, memoria); reporte en <carpeta>/autoprueba.txt, código de salida 0 si todo OK
 python docs/fuentes/validacion_fase8.py   # ruta completa (Proyecto -> calculo.ejecutar) frente a Slide2 -> fase8_ruta_completa.md (~20 s)
 python docs/fuentes/generar_ayuda.py      # regenera los 3 PDF de taludes/ayuda/ (corre validaciones, suite y memoria; ~2.5 min; --rapido las omite)
@@ -74,6 +73,8 @@ python docs/fuentes/captura_fase7.py      # captura de la pestaña Memoria -> do
 python docs/fuentes/captura_fase5.py      # capturas de la interfaz -> docs/validacion/fase5_*.png
 python docs/fuentes/captura_fase6.py      # capturas con el ejemplo calculado -> docs/validacion/fase6_*.png (~10 s)
 python docs/fuentes/captura_fase9.py      # 5 pestañas en claro y 2 en oscuro -> docs/validacion/fase9_*.png (~15 s)
+python docs/fuentes/captura_memoria.py    # 4 subpestañas de Memoria en claro y una en oscuro -> docs/validacion/memoria_*.png (perfil ficticio, ~15 s)
+python docs/fuentes/memoria_ejemplo.py    # docs/Memoria_ejemplo.pdf con empresa ficticia, logo, adjunto y textos (--papel A4|Carta; no toca el perfil real)
 python docs/fuentes/manual.py             # Manual de inicio rápido -> taludes/ayuda/Manual_inicio_rapido_ZeroSlope.pdf (capturas docs/validacion/manual_*.png; necesita Tectonic)
 ```
 Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fuentes/`.
@@ -90,9 +91,9 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | 7 | Memoria PDF (LaTeX + Tectonic, formato de ZeroBeam) | **Aprobada (01/12/2026)**, unida a `main` |
 | 8 | PDFs de validación + menú Ayuda + autoprueba | **Aprobada (10/12/2026)**, unida a `main` |
 | 9 | Pulido para la venta, tanda 1: tema claro/oscuro, tramas y leyenda, etiquetas sin superponer, Resultados rediseñado, unidades tonf/kN/kgf, PDF sobrios con logo monocromático, manual de inicio rápido | **Lista para revisión del autor**, en la rama `fase9-pulido` (plan: `docs/superpowers/plans/2026-12-10-fase9-pulido.md`) |
+| - | Memoria adaptable por usuario (perfil de empresa, textos propios, adjuntos, Carta y A4, cuatro subpestañas en Memoria) | **Lista para revisión del autor**, sobre la rama `fase9-pulido` (plan: `docs/superpowers/plans/2026-12-11-memoria-adaptable.md`) |
 | 10 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente: **siguiente** (incluir `taludes/ayuda/*.pdf` y la caché de Tectonic) |
 | 11 | Licencias, activación, protección, firma | Aplazable |
-| - | Memoria adaptable por usuario (perfil de empresa: logo y pie propios; hoy quedan `TODO(perfil de empresa)` en `memoria.py`) | Pendiente, sin número |
 | - | Janbu y Morgenstern-Price | Pendiente, sin número |
 
 **Fase 5, puntos de partida.** La interfaz usa PySide6 y **copia y adapta** de ZeroBeam:
@@ -159,6 +160,21 @@ oculta (`LienzoPerezoso`).
 | `docs/fuentes/latex_doc.py` | no | `DocumentoLatex` (portada, índice, preámbulo de la memoria, `compilar`), `markdown()` (subconjunto a LaTeX), `Crudo` (texto ya en LaTeX); `" · "` como separador pasa a `" - "` y como multiplicación se conserva |
 | `docs/fuentes/revision_normativa.py` | no | contenido del PDF de normas, generado desde `NORMAS[...]`; de `bases_de_calculo.md` solo lee fechas y URL |
 | `docs/fuentes/generar_ayuda.py`, `validacion_fase8.py` | no | ver "Ejecutar" |
+
+## Mapa de la memoria adaptable (`taludes/`, sobre la rama `fase9-pulido`)
+La memoria del usuario no lleva nada de COTA CERO ni verde (marca solo en la interfaz); es de la empresa del usuario,
+con una línea discreta "Calculado con ZeroSlope" en el pie (desactivable). Los PDF propios (validación, revisión
+normativa, manual) usan un perfil explícito de COTA CERO (`PERFIL_COTA_CERO` en `docs/fuentes/latex_doc.py`).
+| Archivo | Qt | Contenido |
+|---|---|---|
+| `perfil.py` | no | `PerfilEmpresa` (datos, `color_acento`, `pie` con {empresa} {proyecto} {fecha} {anio}, `mostrar_zeroslope`, `papel`), `PALETA_ACENTO`, `cargar`, `guardar`, `ruta_logo`, `importar_logo` (PNG con alfa, <= 2000 px, SVG por convertidor inyectado), `quitar_logo`, `validar_color` (contraste >= 4.5 con blanco), `pie_formateado`. Carpeta: `%LOCALAPPDATA%\ZeroSlope\perfil`; toda función acepta `carpeta` |
+| anexo de dovelas | - | va en páginas horizontales de verdad con el entorno `apaisado` del preámbulo (cambia `\pdfpagewidth/height` y usa `\newgeometry{layoutwidth, layoutheight}`; no se usa `pdflscape`, que gira encabezado y pie) |
+| `proyecto.py` | no | `Proyecto.memoria` = {alcance, observaciones, revisiones (<= 12), logo_cliente, adjuntos}; operaciones atómicas (`poner_memoria_texto`, `poner_revisiones`, `poner_logo_cliente`, `agregar_adjunto`, `poner_titulo_adjunto`, `mover_adjunto`, `borrar_adjunto`); imágenes validadas con Pillow, <= 1600 px y <= 8 MB en total; editar `memoria` no invalida el resultado |
+| `memoria.py` | no | `OpcionesMemoria` (+ `papel`, `incluir_listas`, `incluir_limitaciones`, `incluir_adjuntos`), `Logos`, `parrafos()` (texto libre escapado), `alcance_base()`, `sec_limitaciones()`, `anexo_dovelas()`, `anexo_adjuntos()`, `escribir_imagenes()`; `documento(..., perfil, logos)` y `generar(..., perfil=None, carpeta_perfil=None)` (None = perfil del disco; las pruebas y los scripts inyectan ambos) |
+| `gui/subpestanas_memoria.py` | sí | `SubEmpresa` (perfil, se guarda al instante, no modifica el proyecto), `SubDocumento` (datos, logo del cliente, revisiones), `SubTextos` (alcance, observaciones, adjuntos), `SubContenido` (nivel, secciones, papel) |
+| `gui/pestana_memoria.py` | sí | `PestanaMemoria(documento, mensaje, carpeta_perfil=None)`: las 4 subpestañas y **Generar memoria** |
+| `gui/qtk.py`, `gui/figuras.py` | sí | `Lienzo.escala_texto` (1.0 en pantalla, `figuras.ESCALA_TEXTO` = 1.7 en las figuras) y `reservar_leyenda` en los lienzos de resultados |
+Las pruebas redirigen `perfil.carpeta_defecto` a una carpeta temporal (`tests/conftest.py`); los scripts de captura y de ejemplo usan un perfil ficticio temporal.
 
 ## Mapa de la fase 9 (pulido)
 | Archivo | Qt | Contenido |
@@ -231,9 +247,8 @@ Yamagami-Ueta, con los valores de Slide2).
   - los círculos con "Bishop sin solución" se cuentan como válidos y como descartados a la vez;
   - si la base cae justo sobre un contacto, toma el material de arriba; falta documentarlo.
 - **Memoria (fase 7, menores):**
-  - la caché de Tectonic incluida y el empaquetado quedan para la fase 9;
-  - en el modo "resumido" la tabla de dovelas se reduce a los totales;
-  - las figuras del círculo crítico muestran también el círculo completo y el centro, por lo que el talud sale pequeño.
+  - la caché de Tectonic incluida y el empaquetado quedan para la fase 10;
+  - en el modo "resumido" la tabla de dovelas se reduce a los totales.
 
 ## Trampas del entorno
 - **Git Bash:** `cd` no persiste entre llamadas; usar rutas absolutas.

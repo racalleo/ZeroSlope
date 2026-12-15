@@ -293,7 +293,11 @@ class SubDocumento(QWidget):
         raiz = QHBoxLayout(self)
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.addWidget(area)
-        raiz.addStretch(1)
+        derecha = QWidget()
+        derecha.setMaximumWidth(820)
+        lay_der = QVBoxLayout(derecha)
+        raiz.addWidget(derecha, 1)
+        raiz.addStretch(0)
 
         g, gl = estilo.grupo("Documento")
         for fila, (clave, etiqueta) in enumerate(CAMPOS_DOCUMENTO):
@@ -322,7 +326,9 @@ class SubDocumento(QWidget):
         self.tabla = QTableWidget(0, len(COLUMNAS_REVISION))
         self.tabla.setHorizontalHeaderLabels([t for _, t in COLUMNAS_REVISION])
         self.tabla.verticalHeader().setVisible(False)
-        self.tabla.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        cabecera = self.tabla.horizontalHeader()
+        cabecera.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        cabecera.setSectionResizeMode(len(COLUMNAS_REVISION) - 1, QHeaderView.ResizeMode.Stretch)
         self.tabla.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tabla.setMinimumHeight(170)
         self.tabla.itemChanged.connect(self._revision_editada)
@@ -335,8 +341,9 @@ class SubDocumento(QWidget):
         gl.addWidget(self.boton_borrar_rev, 1, 1)
         gl.addWidget(estilo.nota(f"Hasta {memoria_max()} filas. Con la tabla vacía, la portada lleva una sola fila: "
                                  "emisión para revisión."), 2, 0, 1, 2)
-        lay.addWidget(g)
         lay.addStretch(1)
+        lay_der.addWidget(g)
+        lay_der.addStretch(1)
         documento.suscribir(self.refrescar)
         self.refrescar()
 
