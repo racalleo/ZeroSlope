@@ -19,8 +19,16 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from taludes import memoria, version  # noqa: E402
-from taludes.memoria import sub, tx  # noqa: E402
+from taludes.memoria import Logos, sub, tx  # noqa: E402
+from taludes.perfil import PerfilEmpresa  # noqa: E402
 from taludes.proyecto import proyecto_nuevo  # noqa: E402
+
+# Los PDF propios (validación, revisión normativa, manual) no dependen del perfil del usuario: llevan un perfil
+# explícito de COTA CERO INGENIERÍA (autora), acento Grafito y el logo monocromático de ZeroSlope
+PERFIL_COTA_CERO = PerfilEmpresa(nombre=version.EMPRESA, color_acento="#3A3F44",
+                                 pie="© {anio} {empresa}. Todos los derechos reservados.", mostrar_zeroslope=False,
+                                 papel="A4")
+LOGOS_COTA_CERO = Logos(empresa="zeroslope_mono_negro.png")
 
 ANCHO_UTIL_CM = 16.6
 _NIVELES = ("section", "subsection", "paragraph")
@@ -285,7 +293,7 @@ class DocumentoLatex:
 \newpage"""
 
     def latex(self) -> str:
-        pre = memoria.preambulo(proyecto_nuevo(), self.titulo)
+        pre = memoria.preambulo(proyecto_nuevo(), self.titulo, PERFIL_COTA_CERO, LOGOS_COTA_CERO)
         pre += "\\makeatletter\\g@addto@macro\\UrlBreaks{\\do\\-\\do\\.\\do\\_}\\makeatother\n"
         return "\n\n".join([pre, r"\begin{document}", self.portada(), *self.cuerpo, r"\end{document}"]) + "\n"
 

@@ -17,6 +17,7 @@ from datetime import datetime
 from typing import Callable, NamedTuple
 
 from . import calculo, memoria, rutas, version
+from .perfil import PerfilEmpresa
 from .proyecto import MaterialDatos, Proyecto, proyecto_ejemplo
 
 # ACADS 1(c) (Rocscience, RS2 Slope Stability Verification Manual, Part 1, problema #3). kN, kPa, kN/m3, m.
@@ -136,7 +137,9 @@ def ejecutar(carpeta: str | None = None, extra: dict | None = None) -> list[Resu
         if memoria.buscar_tectonic() is None:
             raise FileNotFoundError("no se encontró Tectonic (motor LaTeX): la memoria PDF no se puede generar")
         ruta = os.path.join(carpeta, "Memoria_autoprueba.pdf")
-        r = memoria.generar(p, res, ruta, figs, memoria.OpcionesMemoria("completo"))
+        # perfil por omisión inyectado (en una carpeta de la autoprueba): nunca toca el perfil real del usuario
+        r = memoria.generar(p, res, ruta, figs, memoria.OpcionesMemoria("completo"), perfil=PerfilEmpresa(),
+                            carpeta_perfil=os.path.join(carpeta, "perfil_autoprueba"))
         if not r.pdf or not os.path.isfile(r.pdf) or os.path.getsize(r.pdf) < 1000:
             raise RuntimeError("el PDF de la memoria no se generó")
         return os.path.basename(r.pdf)

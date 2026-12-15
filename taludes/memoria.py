@@ -312,11 +312,12 @@ def preambulo(proyecto: Proyecto, titulo_doc: str, perfil: PerfilEmpresa | None 
     if perfil.mostrar_zeroslope:
         lineas_pie.append(rf"\scriptsize\color{{gris}} Calculado con {tx(version.PRODUCTO)} {tx(version.VERSION)}")
     pie_izq = r" \\ ".join(lineas_pie)
+    margenes = "top=2.6cm,bottom=2.3cm,left=2.2cm,right=2.0cm,headheight=1.3cm,headsep=0.6cm"
     return rf"""\documentclass[11pt,{opcion}]{{article}}
 \usepackage{{fontspec}}
 \setmainfont{{texgyreheros}}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.92]
 \usepackage[spanish,es-tabla,es-noshorthands]{{babel}}
-\usepackage[{opcion},top=2.6cm,bottom=2.3cm,left=2.2cm,right=2.0cm,headheight=1.3cm,headsep=0.6cm]{{geometry}}
+\usepackage[{opcion},{margenes}]{{geometry}}
 \usepackage{{amsmath,amssymb}}
 \usepackage[table]{{xcolor}}
 \usepackage{{graphicx,float,array,booktabs,longtable,tabularx,enumitem,caption,lastpage,fancyhdr,titlesec,pifont}}
@@ -336,6 +337,13 @@ def preambulo(proyecto: Proyecto, titulo_doc: str, perfil: PerfilEmpresa | None 
 \newcommand{{\cumple}}{{\colorbox{{negroestado}}{{\textcolor{{white}}{{\textbf{{\ding{{51}}\ CUMPLE}}}}}}}}
 \newcommand{{\nocumple}}{{{{\setlength{{\fboxrule}}{{1.4pt}}\fcolorbox{{black}}{{white}}{{\textbf{{\ding{{55}}\ \textcolor{{rojo}}{{NO CUMPLE}}}}}}}}}}
 \newcommand{{\inestable}}{{{{\setlength{{\fboxrule}}{{1.4pt}}\fcolorbox{{black}}{{white}}{{\textbf{{\ding{{55}}\ INESTABLE}}}}}}}}
+% Paginas horizontales de verdad (no giradas): se cambia el tamano de la pagina PDF y se rehace la caja de texto
+\newenvironment{{apaisado}}{{\clearpage
+  \global\pdfpagewidth=\paperheight \global\pdfpageheight=\paperwidth
+  \newgeometry{{layoutwidth=\paperheight,layoutheight=\paperwidth,{margenes}}}\setlength{{\headwidth}}{{\textwidth}}}}
+ {{\clearpage
+  \global\pdfpagewidth=\paperwidth \global\pdfpageheight=\paperheight
+  \restoregeometry\setlength{{\headwidth}}{{\textwidth}}}}
 \newenvironment{{calculo}}{{\par\smallskip\noindent\begin{{minipage}}{{\linewidth}}\leftskip=1.2em\small\raggedright}}{{\end{{minipage}}\par\smallskip}}
 \setlength{{\parindent}}{{0pt}}
 \setlength{{\parskip}}{{4pt}}
@@ -1070,14 +1078,12 @@ def _citas_de_la_norma(resultado: ResultadoCalculo) -> list[str]:
 
 
 def anexo_dovelas(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
-    """Tablas de dovelas completas (nivel completo), con letra pequeña para que se lean las 13 columnas.
-
-    Ruling: se queda en páginas verticales. Tectonic (xdvipdfmx) no cambia el tamaño de página a mitad del
-    documento y `pdflscape` gira el encabezado y el pie junto con la página."""
-    out = [r"\section{Tablas de dovelas}",
+    """Tablas de dovelas completas (nivel completo), en páginas horizontales para que se lean las 13 columnas."""
+    out = [r"\begin{apaisado}", r"\section{Tablas de dovelas}",
            "Dovelas del círculo crítico de Bishop de cada condición, con los términos de la sumatoria del FS."]
     for cond_clave, cond_nombre in CONDICIONES:
         out.append(_tabla_dovelas(resultado.condicion_de(cond_clave), cond_nombre, True, proyecto.unidades))
+    out.append(r"\end{apaisado}")
     return "\n\n".join(out)
 
 

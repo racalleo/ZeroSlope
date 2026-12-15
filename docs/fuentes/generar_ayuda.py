@@ -44,7 +44,7 @@ AREAS = OrderedDict([
     ("Búsqueda del círculo crítico", ("test_busqueda",)),
     ("Normas", ("test_normas",)),
     ("Capa de cálculo y formato", ("test_calculo", "test_formato")),
-    ("Memoria PDF y figuras", ("test_memoria", "test_gui_memoria", "test_gui_figuras")),
+    ("Memoria PDF y figuras", ("test_memoria", "test_perfil", "test_proyecto_memoria", "test_gui_memoria", "test_gui_figuras")),
     ("Validación, ayuda y autoprueba", ("test_ruta_completa", "test_docs_latex", "test_ayuda", "test_autoprueba",
                                         "test_revision_normativa")),
     ("Interfaz y proyecto", ("test_gui", "test_lienzo", "test_herramientas", "test_vista", "test_documento",

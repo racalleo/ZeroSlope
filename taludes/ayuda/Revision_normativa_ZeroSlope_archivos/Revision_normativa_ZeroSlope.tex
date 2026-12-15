@@ -7,7 +7,9 @@
 \usepackage[table]{xcolor}
 \usepackage{graphicx,float,array,booktabs,longtable,tabularx,enumitem,caption,lastpage,fancyhdr,titlesec,pifont}
 \usepackage[hidelinks]{hyperref}
-\definecolor{acento}{HTML}{222222}
+\definecolor{acento}{HTML}{3A3F44}
+\colorlet{acentoclaro}{acento!10!white}
+\definecolor{negroestado}{HTML}{222222}
 \definecolor{rojo}{HTML}{8B2E2E}
 \definecolor{gris}{HTML}{666666}
 \definecolor{grislinea}{HTML}{999999}
@@ -17,14 +19,22 @@
 \newcommand{\mal}{\textcolor{acento}{\textbf{\ding{55}}}}
 \newcommand{\aviso}{\textcolor{acento}{\textbf{!}}}
 \newcommand{\info}{\textcolor{gris}{\textit{i}}}
-\newcommand{\cumple}{\colorbox{acento}{\textcolor{white}{\textbf{\ding{51}\ CUMPLE}}}}
+\newcommand{\cumple}{\colorbox{negroestado}{\textcolor{white}{\textbf{\ding{51}\ CUMPLE}}}}
 \newcommand{\nocumple}{{\setlength{\fboxrule}{1.4pt}\fcolorbox{black}{white}{\textbf{\ding{55}\ \textcolor{rojo}{NO CUMPLE}}}}}
 \newcommand{\inestable}{{\setlength{\fboxrule}{1.4pt}\fcolorbox{black}{white}{\textbf{\ding{55}\ INESTABLE}}}}
+% Paginas horizontales de verdad (no giradas): se cambia el tamano de la pagina PDF y se rehace la caja de texto
+\newenvironment{apaisado}{\clearpage
+  \global\pdfpagewidth=\paperheight \global\pdfpageheight=\paperwidth
+  \newgeometry{layoutwidth=\paperheight,layoutheight=\paperwidth,top=2.6cm,bottom=2.3cm,left=2.2cm,right=2.0cm,headheight=1.3cm,headsep=0.6cm}\setlength{\headwidth}{\textwidth}}
+ {\clearpage
+  \global\pdfpagewidth=\paperwidth \global\pdfpageheight=\paperheight
+  \restoregeometry\setlength{\headwidth}{\textwidth}}
 \newenvironment{calculo}{\par\smallskip\noindent\begin{minipage}{\linewidth}\leftskip=1.2em\small\raggedright}{\end{minipage}\par\smallskip}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{4pt}
 \captionsetup{font=small,labelfont=bf}
 \renewcommand{\arraystretch}{1.15}
+\arrayrulecolor{acento}
 \titleformat{\section}{\large\bfseries}{\colorbox{acento}{\makebox[1.6em]{\color{white}\thesection}}}{0.6em}{}
 \titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
 \titleformat{\paragraph}[block]{\normalsize\bfseries}{}{0pt}{}
@@ -33,12 +43,10 @@
 \titlespacing*{\subsection}{0pt}{10pt}{4pt}
 \pagestyle{fancy}
 \fancyhf{}
-% TODO(perfil de empresa): aquí irá el logo de la empresa del usuario
 \fancyhead[L]{\includegraphics[height=0.85cm]{zeroslope_mono_negro.png}}
 \fancyhead[R]{\small\textbf{Revisión normativa}\\\footnotesize Estabilidad de taludes}
 \renewcommand{\headrulewidth}{0.5pt}
 \renewcommand{\headrule}{{\color{grislinea}\hrule height 0.5pt}}
-% TODO(perfil de empresa): el pie llevará los derechos de la empresa del usuario
 \fancyfoot[L]{\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
 \fancyfoot[R]{\footnotesize\color{gris} Página \thepage\ de \pageref*{LastPage}}
 \hypersetup{pdftitle={Revisión normativa - Estabilidad de taludes},pdfauthor={COTA CERO INGENIERÍA}}
@@ -55,7 +63,7 @@
 {\color{grislinea}\rule{\linewidth}{1pt}}\par\vspace{1cm}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.4cm}X@{}}
 \textbf{Programa} & ZeroSlope, versión 0.5.0 \\
-\textbf{Normas} & NEC (Ecuador), NSR-10 (Colombia), CE.020 (Perú) y Personalizada \\ \textbf{Fecha} & 10/12/2026 \\
+\textbf{Normas} & NEC (Ecuador), NSR-10 (Colombia), CE.020 (Perú) y Personalizada \\ \textbf{Fecha} & 14/12/2026 \\
 \end{tabularx}
 \vfill{\color{acento}\rule{\linewidth}{3pt}}\par
 {\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}

@@ -44,9 +44,26 @@ def capturar() -> dict[str, Path]:
     f("circulo", pestana=r, subpestana=1, condicion="pseudoestatico")
     f("dovelas", pestana=r, subpestana=2)
     f("mapa", pestana=r, subpestana=r.indice_mapa, condicion="estatico")
-    f("memoria", pestana=w.pestana_memoria)
+    ac.completar_memoria(w)
+    m = w.pestana_memoria
+    for i, clave in enumerate(("mem_empresa", "mem_documento", "mem_textos", "mem_contenido")):
+        m.subpestanas.setCurrentIndex(i)
+        f(clave, pestana=m)
     ac.cerrar(app, w)
+    rutas["mem_ejemplo"] = pagina_de_ejemplo()
     return rutas
+
+
+def pagina_de_ejemplo() -> Path:
+    """Portada de la memoria de ejemplo (docs/Memoria_ejemplo.pdf, generada con memoria_ejemplo.py) como imagen."""
+    import pymupdf
+    origen = RAIZ / "docs" / "Memoria_ejemplo.pdf"
+    if not origen.is_file():
+        raise SystemExit("Falta docs/Memoria_ejemplo.pdf: ejecute antes docs/fuentes/memoria_ejemplo.py")
+    destino = CAPTURAS / "manual_mem_ejemplo.png"
+    with pymupdf.open(origen) as d:
+        d[0].get_pixmap(dpi=80).save(str(destino))
+    return destino
 
 
 def construir(rutas: dict[str, Path]) -> Path:
@@ -124,11 +141,56 @@ búsqueda).
         + img("dovelas", "Tabla de dovelas") + img("mapa", "Mapa de FS por centro de la grilla"), desplazar=0)
     doc.subseccion("Memoria de cálculo")
     doc.texto("""
-En **Memoria** se completan los datos del documento (código, número, revisión, plano, registro y revisor), se elige el
-nivel (completo o resumido) y se pulsa **Generar memoria**. El PDF incluye los datos, las fórmulas, las figuras y las
-tablas, y se compila con Tectonic. La memoria usa los resultados ya calculados: si cambió el proyecto, calcule de
-nuevo antes de generarla.
-""" + img("memoria", "Pestaña Memoria"), desplazar=0)
+En **Memoria** se genera el PDF con **Generar memoria**, que queda siempre visible bajo las cuatro subpestañas (se
+describen en el capítulo siguiente). La memoria usa los resultados ya calculados: si cambió el proyecto, calcule de
+nuevo antes de generarla. El PDF incluye los datos, las fórmulas, las figuras y las tablas, y se compila con Tectonic.
+""", desplazar=0)
+
+    doc.seccion("Personalice su memoria")
+    doc.texto("""
+La memoria es un documento suyo: lleva el logo, los datos y el color de su empresa, y nada del programa salvo una
+línea discreta en el pie («Calculado con ZeroSlope»), que se puede quitar. La personalización tiene tres niveles:
+
+- **Perfil de empresa** (subpestaña Empresa): vale para todos los proyectos de este equipo y se guarda al instante, fuera
+  del proyecto.
+- **Datos del proyecto** (subpestañas Documento y Textos y adjuntos): se guardan dentro del archivo .talud, con deshacer
+  y rehacer.
+- **Opciones de cada memoria** (subpestaña Contenido y generación): secciones, nivel de detalle y papel.
+""", desplazar=0)
+    doc.subseccion("Empresa")
+    doc.texto("""
+Escriba el nombre, la dirección, el teléfono, el correo y el sitio web. Con **Elegir logo...** cargue un PNG, JPG o SVG
+de al menos 100 x 100 px y hasta 8 MB; el programa lo convierte a PNG y lo reduce a 2000 px de ancho como máximo.
+Sin logo, la memoria usa el nombre de la empresa en texto. El **color de acento** se elige de la paleta o se escribe
+como #RRGGBB; los colores demasiado claros se rechazan porque el texto blanco sobre ellos no se leería. El **pie de
+página** admite las variables {empresa}, {proyecto}, {fecha} y {anio}. El papel puede ser A4 o Carta.
+""" + img("mem_empresa", "Subpestaña Empresa"), desplazar=0)
+    doc.subseccion("Documento")
+    doc.texto("""
+Aquí van el código, el número y la revisión de la memoria, el plano de referencia, el título y el registro del
+calculista y el revisor. El **logo del cliente** sale arriba a la derecha de la portada. La **tabla de revisiones**
+(hasta 12 filas) aparece en la portada; si queda vacía, la portada lleva una sola fila de emisión para revisión.
+""" + img("mem_documento", "Subpestaña Documento"), desplazar=0)
+    doc.subseccion("Textos y adjuntos")
+    doc.texto("""
+El texto de **Objeto y alcance** viene cargado con el texto base del programa y se puede reescribir; **Restaurar texto
+base** lo recupera. Una línea en blanco separa párrafos y las líneas que empiezan con «- » forman una lista. Las
+**observaciones y conclusiones del profesional** salen en la sección de resumen. Los **adjuntos** son imágenes (planos,
+croquis, fotos) que se agregan, se renombran con doble clic, se reordenan y salen al final como Figura A1, A2...
+Las imágenes se reducen a 1600 px de ancho, y el logo del cliente y los adjuntos no pueden sumar más de 8 MB.
+""" + img("mem_textos", "Subpestaña Textos y adjuntos"), desplazar=0)
+    doc.subseccion("Contenido y generación")
+    doc.texto("""
+Elija el nivel (completo o resumido), si lleva mapa de FS, tablas de dovelas, lista de figuras y de tablas,
+limitaciones y adjuntos, y el papel de esta memoria (por omisión el del perfil). El nivel completo agrega al final
+las tablas de dovelas de cada condición, en páginas horizontales.
+""" + img("mem_contenido", "Subpestaña Contenido y generación"), desplazar=0)
+    doc.subseccion("Un ejemplo")
+    doc.texto("""
+La portada lleva el logo de la empresa, el del cliente, los datos de la empresa, el bloque de firmas y la tabla de
+revisiones. Esta portada es de una empresa ficticia y se generó con el script de la memoria de ejemplo; el PDF
+completo está en el menú Ayuda.
+""" + img("mem_ejemplo", "Portada de la memoria de ejemplo"), desplazar=0)
 
     doc.seccion("Atajos y trucos")
     doc.tabla(["Acción", "Atajo"], [
@@ -159,8 +221,8 @@ en claro.
 - **FS**: relación entre los momentos resistente y actuante de cada método. Un FS mayor que 1 indica equilibrio; la norma
   exige un mínimo mayor.
 - **FS mínimo y margen**: el margen es FS / FS mínimo - 1. Es positivo cuando cumple.
-- **Estados**: *cumple* (FS mayor o igual al mínimo), *no cumple* (FS menor que el mínimo pero no menor que 1) e
-  *inestable* (FS menor que 1). *Sin resultado* indica que el método no encontró solución.
+- **Estados**: «cumple» (FS mayor o igual al mínimo), «no cumple» (FS menor que el mínimo pero no menor que 1) e
+  «inestable» (FS menor que 1). «Sin resultado» indica que el método no encontró solución.
 - **Veredicto**: el talud cumple solo si los dos métodos cumplen en las dos condiciones.
 - **kh**: coeficiente sísmico horizontal de la condición pseudo-estática. En la condición temporal se aplica el
   porcentaje que fija cada norma.
@@ -179,8 +241,10 @@ en claro.
   registro del documento.
 - **El programa no abre.** Los errores de arranque se guardan en `error.txt` dentro de la carpeta de datos.
 
-**Dónde se guardan los datos.** La configuración (tema y unidades) y los errores están en
-`%LOCALAPPDATA%\\ZeroSlope`. Los proyectos se guardan donde el usuario elija, con la extensión `.talud`.
+**Dónde se guardan los datos.** La configuración (tema y unidades), los errores y el perfil de empresa (subcarpeta
+`perfil`) están en la carpeta de datos del programa, `%LOCALAPPDATA%\\ZeroSlope`.
+
+Los proyectos se guardan donde el usuario elija, con la extensión `.talud`.
 """, desplazar=0)
     return doc.compilar(SALIDA)
 

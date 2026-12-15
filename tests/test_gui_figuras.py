@@ -96,3 +96,26 @@ def test_las_figuras_usan_texto_ampliado_y_tema_claro(qapp, tmp_path, monkeypatc
     figs = figuras.generar_figuras(proyecto_de(), resultado_de(), str(tmp_path))
     assert vistas and all(e == figuras.ESCALA_TEXTO and t is figuras.CLARO for e, t in vistas)
     assert _dimensiones(figs["modelo"]) == (int(figuras.ANCHO * figuras.ESCALA), int(figuras.ALTO * figuras.ESCALA))
+
+
+@pytest.mark.parametrize("escala_mundo", [17.0, 21.3, 24.0])
+def test_los_numeros_de_los_ejes_no_salen_cortados(qapp, escala_mundo):
+    from taludes.documento import Documento
+    from taludes.gui.lienzo_talud import LienzoModelo
+    lienzo = LienzoModelo(Documento(proyecto_de()))
+    try:
+        figuras._preparar(lienzo)
+        v = lienzo.vista
+        v.escala, v.x0, v.y0 = escala_mundo, -5.0, -12.0
+        # el borde derecho cae justo sobre una línea de la grilla (el caso que cortaba el último número)
+        v.x0 = 48.0 - v.ancho / v.escala
+        lienzo.delete("all")
+        lienzo._dibujar_grilla(proyecto_de())
+        textos = [it for it in lienzo._items if it["tipo"] == "texto"]
+        assert textos
+        for it in textos:
+            caja = lienzo._caja_texto(it)
+            assert caja.left() >= 0 and caja.right() <= v.ancho and caja.top() >= 0 and caja.bottom() <= v.alto, it["text"]
+    finally:
+        lienzo.close()
+        lienzo.deleteLater()

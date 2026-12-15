@@ -196,7 +196,7 @@ class LienzoModelo(Lienzo):
             eje = n == 0
             self.create_line(px, 0, px, v.alto, fill=t.cuadricula_eje if eje else t.cuadricula, width=1)
             if n % cada == 0:
-                self.create_text(px, v.alto - 3, text=_num(n * paso), anchor="s", fill=t.rotulo_eje, font=FUENTE)
+                self._rotulo_eje(px, v.alto - 3, _num(n * paso), "s")
         n0, n1 = math.ceil(y_b / paso), math.floor(y_a / paso)
         cada_y = max(1, math.ceil(40 / (paso * v.escala)))
         for n in range(n0, n1 + 1):
@@ -204,7 +204,14 @@ class LienzoModelo(Lienzo):
             eje = n == 0
             self.create_line(0, py, v.ancho, py, fill=t.cuadricula_eje if eje else t.cuadricula, width=1)
             if n % cada_y == 0:
-                self.create_text(4, py - 2, text=_num(n * paso), anchor="sw", fill=t.rotulo_eje, font=FUENTE)
+                self._rotulo_eje(4, py - 2, _num(n * paso), "sw")
+
+    def _rotulo_eje(self, x: float, y: float, texto: str, ancla: str) -> None:
+        """Número de un eje, solo si cabe entero en el lienzo (no se dibujan números cortados en los bordes)."""
+        item = {"c": [x, y], "text": texto, "anchor": ancla, "font": FUENTE}
+        caja = self._caja_texto(item)
+        if caja.left() >= 0 and caja.right() <= self.vista.ancho and caja.top() >= 0 and caja.bottom() <= self.vista.alto:
+            self.create_text(x, y, text=texto, anchor=ancla, fill=self.tema.rotulo_eje, font=FUENTE)
 
     def _color_estrato(self, p, e: int) -> str:
         try:

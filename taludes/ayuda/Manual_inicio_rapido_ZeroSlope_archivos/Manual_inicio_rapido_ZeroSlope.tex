@@ -7,7 +7,9 @@
 \usepackage[table]{xcolor}
 \usepackage{graphicx,float,array,booktabs,longtable,tabularx,enumitem,caption,lastpage,fancyhdr,titlesec,pifont}
 \usepackage[hidelinks]{hyperref}
-\definecolor{acento}{HTML}{222222}
+\definecolor{acento}{HTML}{3A3F44}
+\colorlet{acentoclaro}{acento!10!white}
+\definecolor{negroestado}{HTML}{222222}
 \definecolor{rojo}{HTML}{8B2E2E}
 \definecolor{gris}{HTML}{666666}
 \definecolor{grislinea}{HTML}{999999}
@@ -17,14 +19,22 @@
 \newcommand{\mal}{\textcolor{acento}{\textbf{\ding{55}}}}
 \newcommand{\aviso}{\textcolor{acento}{\textbf{!}}}
 \newcommand{\info}{\textcolor{gris}{\textit{i}}}
-\newcommand{\cumple}{\colorbox{acento}{\textcolor{white}{\textbf{\ding{51}\ CUMPLE}}}}
+\newcommand{\cumple}{\colorbox{negroestado}{\textcolor{white}{\textbf{\ding{51}\ CUMPLE}}}}
 \newcommand{\nocumple}{{\setlength{\fboxrule}{1.4pt}\fcolorbox{black}{white}{\textbf{\ding{55}\ \textcolor{rojo}{NO CUMPLE}}}}}
 \newcommand{\inestable}{{\setlength{\fboxrule}{1.4pt}\fcolorbox{black}{white}{\textbf{\ding{55}\ INESTABLE}}}}
+% Paginas horizontales de verdad (no giradas): se cambia el tamano de la pagina PDF y se rehace la caja de texto
+\newenvironment{apaisado}{\clearpage
+  \global\pdfpagewidth=\paperheight \global\pdfpageheight=\paperwidth
+  \newgeometry{layoutwidth=\paperheight,layoutheight=\paperwidth,top=2.6cm,bottom=2.3cm,left=2.2cm,right=2.0cm,headheight=1.3cm,headsep=0.6cm}\setlength{\headwidth}{\textwidth}}
+ {\clearpage
+  \global\pdfpagewidth=\paperwidth \global\pdfpageheight=\paperheight
+  \restoregeometry\setlength{\headwidth}{\textwidth}}
 \newenvironment{calculo}{\par\smallskip\noindent\begin{minipage}{\linewidth}\leftskip=1.2em\small\raggedright}{\end{minipage}\par\smallskip}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{4pt}
 \captionsetup{font=small,labelfont=bf}
 \renewcommand{\arraystretch}{1.15}
+\arrayrulecolor{acento}
 \titleformat{\section}{\large\bfseries}{\colorbox{acento}{\makebox[1.6em]{\color{white}\thesection}}}{0.6em}{}
 \titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
 \titleformat{\paragraph}[block]{\normalsize\bfseries}{}{0pt}{}
@@ -33,12 +43,10 @@
 \titlespacing*{\subsection}{0pt}{10pt}{4pt}
 \pagestyle{fancy}
 \fancyhf{}
-% TODO(perfil de empresa): aquí irá el logo de la empresa del usuario
 \fancyhead[L]{\includegraphics[height=0.85cm]{zeroslope_mono_negro.png}}
 \fancyhead[R]{\small\textbf{Manual de inicio rápido}\\\footnotesize Estabilidad de taludes}
 \renewcommand{\headrulewidth}{0.5pt}
 \renewcommand{\headrule}{{\color{grislinea}\hrule height 0.5pt}}
-% TODO(perfil de empresa): el pie llevará los derechos de la empresa del usuario
 \fancyfoot[L]{\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
 \fancyfoot[R]{\footnotesize\color{gris} Página \thepage\ de \pageref*{LastPage}}
 \hypersetup{pdftitle={Manual de inicio rápido - Estabilidad de taludes},pdfauthor={COTA CERO INGENIERÍA}}
@@ -55,7 +63,7 @@
 {\color{grislinea}\rule{\linewidth}{1pt}}\par\vspace{1cm}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.4cm}X@{}}
 \textbf{Programa} & ZeroSlope, versión 0.5.0 \\
-\textbf{Contenido} & Primer proyecto, atajos, lectura de resultados y solución de problemas \\ \textbf{Fecha} & 10/12/2026 \\
+\textbf{Contenido} & Primer proyecto, atajos, lectura de resultados y solución de problemas \\ \textbf{Fecha} & 14/12/2026 \\
 \end{tabularx}
 \vfill{\color{acento}\rule{\linewidth}{3pt}}\par
 {\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
@@ -143,10 +151,54 @@ En \textbf{Análisis} se elige entre buscar el círculo crítico o analizar un c
 
 \subsection{Memoria de cálculo}
 
-En \textbf{Memoria} se completan los datos del documento (código, número, revisión, plano, registro y revisor), se elige el nivel (completo o resumido) y se pulsa \textbf{Generar memoria}. El PDF incluye los datos, las fórmulas, las figuras y las tablas, y se compila con Tectonic. La memoria usa los resultados ya calculados: si cambió el proyecto, calcule de nuevo antes de generarla.
+En \textbf{Memoria} se genera el PDF con \textbf{Generar memoria}, que queda siempre visible bajo las cuatro subpestañas (se describen en el capítulo siguiente). La memoria usa los resultados ya calculados: si cambió el proyecto, calcule de nuevo antes de generarla. El PDF incluye los datos, las fórmulas, las figuras y las tablas, y se compila con Tectonic.
 
 
-\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_10_manual_memoria.png}\caption{Pestaña Memoria}\end{figure}
+\section{Personalice su memoria}
+
+La memoria es un documento suyo: lleva el logo, los datos y el color de su empresa, y nada del programa salvo una línea discreta en el pie («Calculado con ZeroSlope»), que se puede quitar. La personalización tiene tres niveles:
+
+
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item \textbf{Perfil de empresa} (subpestaña Empresa): vale para todos los proyectos de este equipo y se guarda al instante, fuera del proyecto.
+\item \textbf{Datos del proyecto} (subpestañas Documento y Textos y adjuntos): se guardan dentro del archivo .talud, con deshacer y rehacer.
+\item \textbf{Opciones de cada memoria} (subpestaña Contenido y generación): secciones, nivel de detalle y papel.
+\end{itemize}
+
+\subsection{Empresa}
+
+Escriba el nombre, la dirección, el teléfono, el correo y el sitio web. Con \textbf{Elegir logo...} cargue un PNG, JPG o SVG de al menos 100 x 100 px y hasta 8 MB; el programa lo convierte a PNG y lo reduce a 2000 px de ancho como máximo. Sin logo, la memoria usa el nombre de la empresa en texto. El \textbf{color de acento} se elige de la paleta o se escribe como \#RRGGBB; los colores demasiado claros se rechazan porque el texto blanco sobre ellos no se leería. El \textbf{pie de página} admite las variables \{empresa\}, \{proyecto\}, \{fecha\} y \{anio\}. El papel puede ser A4 o Carta.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_10_manual_mem_empresa.png}\caption{Subpestaña Empresa}\end{figure}
+
+\subsection{Documento}
+
+Aquí van el código, el número y la revisión de la memoria, el plano de referencia, el título y el registro del calculista y el revisor. El \textbf{logo del cliente} sale arriba a la derecha de la portada. La \textbf{tabla de revisiones} (hasta 12 filas) aparece en la portada; si queda vacía, la portada lleva una sola fila de emisión para revisión.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_11_manual_mem_documento.png}\caption{Subpestaña Documento}\end{figure}
+
+\subsection{Textos y adjuntos}
+
+El texto de \textbf{Objeto y alcance} viene cargado con el texto base del programa y se puede reescribir; \textbf{Restaurar texto base} lo recupera. Una línea en blanco separa párrafos y las líneas que empiezan con «- » forman una lista. Las \textbf{observaciones y conclusiones del profesional} salen en la sección de resumen. Los \textbf{adjuntos} son imágenes (planos, croquis, fotos) que se agregan, se renombran con doble clic, se reordenan y salen al final como Figura A1, A2... Las imágenes se reducen a 1600 px de ancho, y el logo del cliente y los adjuntos no pueden sumar más de 8 MB.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_12_manual_mem_textos.png}\caption{Subpestaña Textos y adjuntos}\end{figure}
+
+\subsection{Contenido y generación}
+
+Elija el nivel (completo o resumido), si lleva mapa de FS, tablas de dovelas, lista de figuras y de tablas, limitaciones y adjuntos, y el papel de esta memoria (por omisión el del perfil). El nivel completo agrega al final las tablas de dovelas de cada condición, en páginas horizontales.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_13_manual_mem_contenido.png}\caption{Subpestaña Contenido y generación}\end{figure}
+
+\subsection{Un ejemplo}
+
+La portada lleva el logo de la empresa, el del cliente, los datos de la empresa, el bloque de firmas y la tabla de revisiones. Esta portada es de una empresa ficticia y se generó con el script de la memoria de ejemplo; el PDF completo está en el menú Ayuda.
+
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_14_manual_mem_ejemplo.png}\caption{Portada de la memoria de ejemplo}\end{figure}
 
 \section{Atajos y trucos}
 
@@ -187,7 +239,7 @@ Insertar un vértice & Doble clic sobre la línea seleccionada \\
 \begin{itemize}[itemsep=1pt,topsep=2pt]
 \item \textbf{FS}: relación entre los momentos resistente y actuante de cada método. Un FS mayor que 1 indica equilibrio; la norma exige un mínimo mayor.
 \item \textbf{FS mínimo y margen}: el margen es FS / FS mínimo - 1. Es positivo cuando cumple.
-\item \textbf{Estados}: *cumple* (FS mayor o igual al mínimo), *no cumple* (FS menor que el mínimo pero no menor que 1) e *inestable* (FS menor que 1). *Sin resultado* indica que el método no encontró solución.
+\item \textbf{Estados}: «cumple» (FS mayor o igual al mínimo), «no cumple» (FS menor que el mínimo pero no menor que 1) e «inestable» (FS menor que 1). «Sin resultado» indica que el método no encontró solución.
 \item \textbf{Veredicto}: el talud cumple solo si los dos métodos cumplen en las dos condiciones.
 \item \textbf{kh}: coeficiente sísmico horizontal de la condición pseudo-estática. En la condición temporal se aplica el porcentaje que fija cada norma.
 \item \textbf{Crítico en el borde de la grilla}: el círculo de menor FS quedó en el límite de la grilla de centros, así que puede haber uno peor fuera de ella. El Resumen ofrece \textbf{Ampliar grilla y calcular de nuevo}.
@@ -203,7 +255,10 @@ Insertar un vértice & Doble clic sobre la línea seleccionada \\
 \item \textbf{El programa no abre.} Los errores de arranque se guardan en {\ttfamily\small error.\allowbreak{}txt} dentro de la carpeta de datos.
 \end{itemize}
 
-\textbf{Dónde se guardan los datos.} La configuración (tema y unidades) y los errores están en {\ttfamily\small \%LOCALAPPDATA\%\textbackslash{}ZeroSlope}. Los proyectos se guardan donde el usuario elija, con la extensión {\ttfamily\small .\allowbreak{}talud}.
+\textbf{Dónde se guardan los datos.} La configuración (tema y unidades), los errores y el perfil de empresa (subcarpeta {\ttfamily\small perfil}) están en la carpeta de datos del programa, {\ttfamily\small \%LOCALAPPDATA\%\textbackslash{}ZeroSlope}.
+
+
+Los proyectos se guardan donde el usuario elija, con la extensión {\ttfamily\small .\allowbreak{}talud}.
 
 
 \end{document}

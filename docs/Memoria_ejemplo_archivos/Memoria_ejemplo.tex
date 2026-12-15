@@ -1,13 +1,15 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[11pt,letterpaper]{article}
 \usepackage{fontspec}
 \setmainfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.92]
 \usepackage[spanish,es-tabla,es-noshorthands]{babel}
-\usepackage[a4paper,top=2.6cm,bottom=2.3cm,left=2.2cm,right=2.0cm,headheight=1.3cm,headsep=0.6cm]{geometry}
+\usepackage[letterpaper,top=2.6cm,bottom=2.3cm,left=2.2cm,right=2.0cm,headheight=1.3cm,headsep=0.6cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage[table]{xcolor}
 \usepackage{graphicx,float,array,booktabs,longtable,tabularx,enumitem,caption,lastpage,fancyhdr,titlesec,pifont}
 \usepackage[hidelinks]{hyperref}
-\definecolor{acento}{HTML}{222222}
+\definecolor{acento}{HTML}{3A3F44}
+\colorlet{acentoclaro}{acento!10!white}
+\definecolor{negroestado}{HTML}{222222}
 \definecolor{rojo}{HTML}{8B2E2E}
 \definecolor{gris}{HTML}{666666}
 \definecolor{grislinea}{HTML}{999999}
@@ -17,14 +19,22 @@
 \newcommand{\mal}{\textcolor{acento}{\textbf{\ding{55}}}}
 \newcommand{\aviso}{\textcolor{acento}{\textbf{!}}}
 \newcommand{\info}{\textcolor{gris}{\textit{i}}}
-\newcommand{\cumple}{\colorbox{acento}{\textcolor{white}{\textbf{\ding{51}\ CUMPLE}}}}
+\newcommand{\cumple}{\colorbox{negroestado}{\textcolor{white}{\textbf{\ding{51}\ CUMPLE}}}}
 \newcommand{\nocumple}{{\setlength{\fboxrule}{1.4pt}\fcolorbox{black}{white}{\textbf{\ding{55}\ \textcolor{rojo}{NO CUMPLE}}}}}
 \newcommand{\inestable}{{\setlength{\fboxrule}{1.4pt}\fcolorbox{black}{white}{\textbf{\ding{55}\ INESTABLE}}}}
+% Paginas horizontales de verdad (no giradas): se cambia el tamano de la pagina PDF y se rehace la caja de texto
+\newenvironment{apaisado}{\clearpage
+  \global\pdfpagewidth=\paperheight \global\pdfpageheight=\paperwidth
+  \newgeometry{layoutwidth=\paperheight,layoutheight=\paperwidth,top=2.6cm,bottom=2.3cm,left=2.2cm,right=2.0cm,headheight=1.3cm,headsep=0.6cm}\setlength{\headwidth}{\textwidth}}
+ {\clearpage
+  \global\pdfpagewidth=\paperwidth \global\pdfpageheight=\paperheight
+  \restoregeometry\setlength{\headwidth}{\textwidth}}
 \newenvironment{calculo}{\par\smallskip\noindent\begin{minipage}{\linewidth}\leftskip=1.2em\small\raggedright}{\end{minipage}\par\smallskip}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{4pt}
 \captionsetup{font=small,labelfont=bf}
 \renewcommand{\arraystretch}{1.15}
+\arrayrulecolor{acento}
 \titleformat{\section}{\large\bfseries}{\colorbox{acento}{\makebox[1.6em]{\color{white}\thesection}}}{0.6em}{}
 \titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
 \titleformat{\paragraph}[block]{\normalsize\bfseries}{}{0pt}{}
@@ -33,27 +43,28 @@
 \titlespacing*{\subsection}{0pt}{10pt}{4pt}
 \pagestyle{fancy}
 \fancyhf{}
-% TODO(perfil de empresa): aquí irá el logo de la empresa del usuario
-\fancyhead[L]{\includegraphics[height=0.85cm]{zeroslope_mono_negro.png}}
+\fancyhead[L]{\includegraphics[height=0.85cm]{logo_empresa.png}}
 \fancyhead[R]{\small\textbf{Memoria de cálculo Nº MC-001}\\\footnotesize Estabilidad de taludes - Talud de ejemplo}
 \renewcommand{\headrulewidth}{0.5pt}
 \renewcommand{\headrule}{{\color{grislinea}\hrule height 0.5pt}}
-% TODO(perfil de empresa): el pie llevará los derechos de la empresa del usuario
-\fancyfoot[L]{\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
+\fancyfoot[L]{\footnotesize\color{gris} Estudio Geotécnico Ejemplo S.A. - Talud de ejemplo - 14/12/2026 \\ \scriptsize\color{gris} Calculado con ZeroSlope 0.5.0}
 \fancyfoot[R]{\footnotesize\color{gris} Página \thepage\ de \pageref*{LastPage}}
-\hypersetup{pdftitle={Memoria de cálculo Nº MC-001 - Estabilidad de taludes},pdfauthor={COTA CERO INGENIERÍA}}
+\hypersetup{pdftitle={Memoria de cálculo Nº MC-001 - Estabilidad de taludes},pdfauthor={Estudio Geotécnico Ejemplo S.A.}}
 
 \begin{document}
 
 \begin{titlepage}
 \thispagestyle{empty}
-\noindent\includegraphics[width=3.6cm]{zeroslope_mono_negro.png}\par
-\vspace{1.4cm}
+\noindent\begin{tabularx}{\linewidth}{@{}X r@{}}
+\includegraphics[width=8cm,height=2.6cm,keepaspectratio]{logo_empresa.png} & \includegraphics[width=4.5cm,height=2.5cm,keepaspectratio]{logo_cliente.png} \\
+{\footnotesize\color{gris}\begin{tabular}[t]{@{}l@{}}\textbf{Estudio Geotécnico Ejemplo S.A.} \\ Av. Ejemplo 123 y Calle Falsa, Quito \\ +593 2 000 0000 \\ contacto@ejemplo.test \\ www.ejemplo.test\end{tabular}} & \\
+\end{tabularx}
+\vspace{0.5cm}
 {\color{acento}\rule{\linewidth}{3pt}}\par\vspace{4mm}
 {\Huge\bfseries MEMORIA DE CÁLCULO}\par\vspace{3mm}
 {\Large Análisis de estabilidad de taludes}\par\vspace{2mm}
 {\Large\bfseries Talud de ejemplo}\par\vspace{4mm}
-{\color{grislinea}\rule{\linewidth}{1pt}}\par\vspace{8mm}
+{\color{grislinea}\rule{\linewidth}{1pt}}\par\vspace{4mm}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.2cm}X@{}}
 \textbf{Proyecto} & Talud de ejemplo \\
 \textbf{Ubicación} & Quito, Ecuador \\
@@ -65,31 +76,34 @@
 \textbf{Memoria Nº} & MC-001 \\
 \textbf{Plano de referencia} & E-101 \\
 \end{tabularx}
-\vspace{6mm}\noindent\colorbox{rojo}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}\textbf{ATENCIÓN: el talud NO CUMPLE uno o más requisitos.} Ver la sección 6 (4 observación(es)). Esta memoria no debe presentarse sin corregir el diseño.}}
+\vspace{3mm}\noindent\colorbox{rojo}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}\textbf{ATENCIÓN: el talud NO CUMPLE uno o más requisitos.} Ver la sección \ref{sec:resumen} (4 observación(es)). Esta memoria no debe presentarse sin corregir el diseño.}}
 \vfill
-\begin{tabularx}{\linewidth}{@{}X X@{}}
-\textbf{Elaborado por:} & \textbf{Revisado por:} \\
-Ing. Civil Ing. Responsable & Ing. Revisor \\
- & \\
+\noindent\begin{tabularx}{\linewidth}{@{}X@{\hspace{1cm}}X@{\hspace{1cm}}X@{}}
+\rule{\linewidth}{0.4pt} & \rule{\linewidth}{0.4pt} & \rule{\linewidth}{0.4pt} \\
+\textbf{Elaborado por:} & \textbf{Revisado por:} & \textbf{Aprobado por:} \\
+\small Ing. Civil Nombre Apellido \newline Registro: Reg. 0000 & \small Nombre Apellido & \small - \\
 \end{tabularx}
-\vspace{6mm}
+\vspace{3mm}
 \begin{center}\small
 \begin{tabular}{cccl}
 \toprule
-\textbf{Rev.} & \textbf{Fecha} & \textbf{Elaboró} & \textbf{Descripción} \\
+\rowcolor{acentoclaro}\textbf{Rev.} & \textbf{Fecha} & \textbf{Elaboró} & \textbf{Descripción} \\
 \midrule
-0 & 10/12/2026 & Ing. Responsable & Emisión para revisión \\
+0 & 01/12/2026 & Nombre Apellido & Emisión para revisión \\
+1 & 11/12/2026 & Nombre Apellido & Incorpora la sobrecarga \\
 \bottomrule
 \end{tabular}
 \end{center}
 {\color{acento}\rule{\linewidth}{3pt}}\par
-{\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados. Prohibida su reproducción
-sin autorización escrita. Generado con el programa ZeroSlope - Estabilidad de taludes.}
 \end{titlepage}
 
 \setcounter{page}{2}
 
 \tableofcontents
+
+\listoffigures
+
+\listoftables
 
 \newpage
 
@@ -97,7 +111,12 @@ sin autorización escrita. Generado con el programa ZeroSlope - Estabilidad de t
 
 \subsection{Objeto y alcance}
 
-Esta memoria presenta el análisis de estabilidad del talud del proyecto Talud de ejemplo (Quito, Ecuador) por equilibrio límite, con los métodos de Fellenius y de Bishop simplificado, con búsqueda del círculo crítico. Se verifica la condición estática y la pseudo-estática (sismo representado por un coeficiente horizontal $k_h$) y se compara el factor de seguridad FS de cada método con el mínimo de la norma NEC.
+Esta memoria presenta el análisis de estabilidad del talud del proyecto Talud de ejemplo (Quito, Ecuador) por equilibrio límite, con los métodos de Fellenius y de Bishop simplificado, con búsqueda del círculo crítico. Se verifica la condición estática y la pseudo-estática (sismo representado por un coeficiente horizontal kh) y se compara el factor de seguridad FS de cada método con el mínimo de la norma NEC.
+
+La memoria cubre la sección A-A del croquis adjunto:
+\begin{itemize}[itemsep=1pt,topsep=2pt]\item verificación estática y pseudo-estática;
+\item método de Fellenius y de Bishop simplificado.
+\end{itemize}
 
 \subsection{Norma y condición}
 
@@ -171,13 +190,13 @@ con $b = \Delta l\cos\alpha$. Es iterativo: se parte del FS de Fellenius y se re
 
 \subsection{Geometría}
 
-\begin{figure}[H]\centering\includegraphics[width=0.97\linewidth]{modelo.png}\caption{Modelo del talud: estratos, nivel freático y cargas.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{modelo.png}\caption{Modelo del talud: estratos, nivel freático y cargas.}\end{figure}
 
 \begin{table}[H]\centering\small
 \caption{Datos generales del modelo}
 \begin{tabular}{lrl}
 \toprule
-\textbf{Dato} & \textbf{Valor} & \textbf{Unidad} \\
+\rowcolor{acentoclaro}\textbf{Dato} & \textbf{Valor} & \textbf{Unidad} \\
 \midrule
 Cota del fondo del modelo & -10.000 & m \\
 Peso unitario del agua $\gamma_w$ & 1.00 & tonf/m$^3$ \\
@@ -190,7 +209,7 @@ Número de estratos & 2 & - \\
 \caption{Superficie del terreno}
 \begin{tabular}{crr}
 \toprule
-\textbf{N°} & \textbf{$x$ [m]} & \textbf{$y$ [m]} \\
+\rowcolor{acentoclaro}\textbf{N°} & \textbf{$x$ [m]} & \textbf{$y$ [m]} \\
 \midrule
 1 & 0.000 & 10.000 \\
 2 & 12.000 & 10.000 \\
@@ -204,7 +223,7 @@ Número de estratos & 2 & - \\
 \caption{Contacto 1 (entre los estratos 1 y 2)}
 \begin{tabular}{crr}
 \toprule
-\textbf{N°} & \textbf{$x$ [m]} & \textbf{$y$ [m]} \\
+\rowcolor{acentoclaro}\textbf{N°} & \textbf{$x$ [m]} & \textbf{$y$ [m]} \\
 \midrule
 1 & 0.000 & 6.000 \\
 2 & 45.000 & -2.000 \\
@@ -216,7 +235,7 @@ Número de estratos & 2 & - \\
 \caption{Nivel freático}
 \begin{tabular}{crr}
 \toprule
-\textbf{N°} & \textbf{$x$ [m]} & \textbf{$y$ [m]} \\
+\rowcolor{acentoclaro}\textbf{N°} & \textbf{$x$ [m]} & \textbf{$y$ [m]} \\
 \midrule
 1 & 0.000 & 4.000 \\
 2 & 45.000 & -1.000 \\
@@ -230,7 +249,7 @@ Número de estratos & 2 & - \\
 \caption{Material de cada estrato (el estrato 1 es el superior)}
 \begin{tabular}{cl}
 \toprule
-\textbf{Estrato} & \textbf{Material} \\
+\rowcolor{acentoclaro}\textbf{Estrato} & \textbf{Material} \\
 \midrule
 1 & Relleno \\
 2 & Arcilla \\
@@ -242,7 +261,7 @@ Número de estratos & 2 & - \\
 \caption{Parámetros de los materiales}
 \begin{tabular}{lrrrr}
 \toprule
-\textbf{Material} & \textbf{$\gamma_{\mathrm{nat}}$ [tonf/m$^3$]} & \textbf{$\gamma_{\mathrm{sat}}$ [tonf/m$^3$]} & \textbf{$c'$ [tonf/m$^2$]} & \textbf{$\phi'$ [$^{\circ}$]} \\
+\rowcolor{acentoclaro}\textbf{Material} & \textbf{$\gamma_{\mathrm{nat}}$ [tonf/m$^3$]} & \textbf{$\gamma_{\mathrm{sat}}$ [tonf/m$^3$]} & \textbf{$c'$ [tonf/m$^2$]} & \textbf{$\phi'$ [$^{\circ}$]} \\
 \midrule
 Relleno & 1.80 & 1.95 & 1.00 & 25.00 \\
 Arcilla & 1.75 & 1.90 & 2.00 & 20.00 \\
@@ -259,7 +278,7 @@ Cargas de servicio, verticales hacia abajo. La carga aplicada es el producto de 
 \caption{Cargas distribuidas}
 \begin{tabular}{crrrrr}
 \toprule
-\textbf{N°} & \textbf{$x_{\mathrm{ini}}$ [m]} & \textbf{$x_{\mathrm{fin}}$ [m]} & \textbf{$q$ [tonf/m$^2$]} & \textbf{Factor} & \textbf{$q$ aplicada [tonf/m$^2$]} \\
+\rowcolor{acentoclaro}\textbf{N°} & \textbf{$x_{\mathrm{ini}}$ [m]} & \textbf{$x_{\mathrm{fin}}$ [m]} & \textbf{$q$ [tonf/m$^2$]} & \textbf{Factor} & \textbf{$q$ aplicada [tonf/m$^2$]} \\
 \midrule
 1 & 1.000 & 9.000 & 5.000 & 1.00 & 5.000 \\
 \bottomrule
@@ -276,7 +295,7 @@ Norma: NEC-SE-GC / NEC-SE-DS (Ecuador, 2015). Condición: permanente (larga dura
 \caption{Datos ingresados para la norma}
 \begin{tabular}{lrl}
 \toprule
-\textbf{Dato} & \textbf{Valor} & \textbf{Unidad} \\
+\rowcolor{acentoclaro}\textbf{Dato} & \textbf{Valor} & \textbf{Unidad} \\
 \midrule
 Zona sísmica & V & - \\
 Perfil de suelo & D & - \\
@@ -290,7 +309,7 @@ Perfil de suelo & D & - \\
 \caption{Procedimiento para obtener $k_h$ (NEC)}
 \begin{tabular}{p{5.4cm}lrp{5.2cm}}
 \toprule
-\textbf{Descripción} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Referencia} \\
+\rowcolor{acentoclaro}\textbf{Descripción} & \textbf{Fórmula} & \textbf{Valor} & \textbf{Referencia} \\
 \midrule
 Factor de zona Z (zona V) & Z & 0.400 & NEC-SE-DS 2015, 3.1.1, Tabla 1 \\
 Coeficiente de sitio Fa (perfil D) & Fa & 1.200 & NEC-SE-DS 2015, 3.2.2, Tabla 3 \\
@@ -310,7 +329,7 @@ Coeficiente sísmico vertical: $k_v = 0.000$ (no se considera componente vertica
 \caption{Factores de seguridad mínimos}
 \begin{tabular}{lr}
 \toprule
-\textbf{Condición} & \textbf{FS mínimo} \\
+\rowcolor{acentoclaro}\textbf{Condición} & \textbf{FS mínimo} \\
 \midrule
 Estática & 1.50 \\
 Pseudo-estática & 1.05 \\
@@ -331,7 +350,7 @@ Se buscó el círculo crítico de cada método y de cada condición en una grill
 \caption{Opciones del análisis}
 \begin{tabular}{lrl}
 \toprule
-\textbf{Opción} & \textbf{Valor} & \textbf{Unidad} \\
+\rowcolor{acentoclaro}\textbf{Opción} & \textbf{Valor} & \textbf{Unidad} \\
 \midrule
 Número de dovelas & 30 & - \\
 Variante de Fellenius & clásica & - \\
@@ -350,7 +369,7 @@ Los datos no definidos por el usuario son los propuestos automáticamente por el
 \caption{Grilla de centros y niveles de tangencia}
 \begin{tabular}{lrl}
 \toprule
-\textbf{Dato} & \textbf{Valor} & \textbf{Unidad} \\
+\rowcolor{acentoclaro}\textbf{Dato} & \textbf{Valor} & \textbf{Unidad} \\
 \midrule
 $x_c$ mínimo & 7.889 & m \\
 $x_c$ máximo & 31.231 & m \\
@@ -372,7 +391,7 @@ Niveles de tangencia & 15 & - \\
 \caption{Círculos de la búsqueda}
 \begin{tabular}{lrrr}
 \toprule
-\textbf{Condición} & \textbf{Evaluados} & \textbf{Válidos} & \textbf{Descartes} \\
+\rowcolor{acentoclaro}\textbf{Condición} & \textbf{Evaluados} & \textbf{Válidos} & \textbf{Descartes} \\
 \midrule
 Estática & 3625 & 1586 & 2039 \\
 Pseudo-estática & 3625 & 1513 & 2112 \\
@@ -403,7 +422,7 @@ Círculo crítico de cada método; sin sismo; FS mínimo de la norma: 1.50.
 \caption{Círculo crítico y verificación}
 \begin{tabular}{lrr}
 \toprule
-\textbf{Concepto} & \textbf{Bishop simplificado} & \textbf{Fellenius} \\
+\rowcolor{acentoclaro}\textbf{Concepto} & \textbf{Bishop simplificado} & \textbf{Fellenius} \\
 \midrule
 Centro $x_c$ [m] & 22.895 & 21.644 \\
 Centro $y_c$ [m] & 19.196 & 13.393 \\
@@ -425,28 +444,181 @@ Estado & \nocumple{} & \nocumple{} \\
 
 \begin{calculo}Bishop simplificado: 5 iteración(es) hasta la convergencia. \\ $\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = 80.662 + 0.000 = 80.662$ tonf/m \\ $FS = \dfrac{\Sigma\ \mathrm{resistente}}{\Sigma\ \mathrm{actuante}} = \dfrac{107.689}{80.662} = 1.335$\end{calculo}
 
-\begin{figure}[H]\centering\includegraphics[width=0.97\linewidth]{critico_estatico_bishop.png}\caption{Círculo crítico de Bishop simplificado - condición estática.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{critico_estatico_bishop.png}\caption{Círculo crítico de Bishop simplificado - condición estática.}\end{figure}
 
-\begin{figure}[H]\centering\includegraphics[width=0.97\linewidth]{mapa_estatico_bishop.png}\caption{Mapa de FS por centro de la grilla (Bishop simplificado) - condición estática.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{mapa_estatico_bishop.png}\caption{Mapa de FS por centro de la grilla (Bishop simplificado) - condición estática.}\end{figure}
 
 \paragraph{Fellenius}
 
 \begin{calculo}$\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = 130.931 + 0.000 = 130.931$ tonf/m \\ $FS = \dfrac{\Sigma\ \mathrm{resistente}}{\Sigma\ \mathrm{actuante}} = \dfrac{152.855}{130.931} = 1.167$\end{calculo}
 
-\begin{figure}[H]\centering\includegraphics[width=0.97\linewidth]{critico_estatico_fellenius.png}\caption{Círculo crítico de Fellenius - condición estática.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{critico_estatico_fellenius.png}\caption{Círculo crítico de Fellenius - condición estática.}\end{figure}
 
-\begin{figure}[H]\centering\includegraphics[width=0.97\linewidth]{mapa_estatico_fellenius.png}\caption{Mapa de FS por centro de la grilla (Fellenius) - condición estática.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{mapa_estatico_fellenius.png}\caption{Mapa de FS por centro de la grilla (Fellenius) - condición estática.}\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Totales de las 37 dovelas del círculo crítico de Bishop - condición estática}
+\begin{tabular}{rrrrrrr}
+\toprule
+\rowcolor{acentoclaro}\textbf{$\Sigma b$ [m]} & \textbf{$\Sigma\,\Delta l$ [m]} & \textbf{$\Sigma W$ [tonf/m]} & \textbf{$\Sigma Q$ [tonf/m]} & \textbf{Actuante} & \textbf{Sismo} & \textbf{Resistente} \\
+\midrule
+21.542 & 25.501 & 175.342 & 17.331 & 80.662 & 0.000 & 107.689 \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= [c'\,b + (W' - u\,b)\tan\phi']/m_\alpha$. Los términos son momentos divididos por el radio.}
+\end{table}
+
+\subsection{Condición pseudo-estática}
+
+Círculo crítico de cada método; $k_h = 0.288$, $k_v = 0.000$; FS mínimo de la norma: 1.05.
+
+\begin{table}[H]\centering\small
+\caption{Círculo crítico y verificación}
+\begin{tabular}{lrr}
+\toprule
+\rowcolor{acentoclaro}\textbf{Concepto} & \textbf{Bishop simplificado} & \textbf{Fellenius} \\
+\midrule
+Centro $x_c$ [m] & 24.145 & 24.979 \\
+Centro $y_c$ [m] & 21.750 & 14.321 \\
+Radio $R$ [m] & 25.913 & 24.221 \\
+Entrada en el terreno, $x$ [m] & 1.050 & 1.146 \\
+Salida en el terreno, $x$ [m] & 38.231 & 44.513 \\
+Número de dovelas & 42 & 42 \\
+$\Sigma$ resistente [tonf/m] & 197.332 & 244.913 \\
+$\Sigma$ actuante, con sismo [tonf/m] & 239.239 & 345.796 \\
+Factor de seguridad FS & \textbf{0.825} & \textbf{0.708} \\
+FS mínimo de la norma & 1.05 & 1.05 \\
+Margen $FS/FS_{\min} - 1$ & -21.4 \% & -32.5 \% \\
+Estado & \inestable{} & \inestable{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Bishop simplificado}
+
+\begin{calculo}Bishop simplificado: 4 iteración(es) hasta la convergencia. \\ $\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = 148.882 + 90.357 = 239.239$ tonf/m \\ $FS = \dfrac{\Sigma\ \mathrm{resistente}}{\Sigma\ \mathrm{actuante}} = \dfrac{197.332}{239.239} = 0.825$\end{calculo}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{critico_pseudoestatico_bishop.png}\caption{Círculo crítico de Bishop simplificado - condición pseudo-estática.}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{mapa_pseudoestatico_bishop.png}\caption{Mapa de FS por centro de la grilla (Bishop simplificado) - condición pseudo-estática.}\end{figure}
+
+\paragraph{Fellenius}
+
+\begin{calculo}$\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = 198.027 + 147.768 = 345.796$ tonf/m \\ $FS = \dfrac{\Sigma\ \mathrm{resistente}}{\Sigma\ \mathrm{actuante}} = \dfrac{244.913}{345.796} = 0.708$\end{calculo}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{critico_pseudoestatico_fellenius.png}\caption{Círculo crítico de Fellenius - condición pseudo-estática.}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{mapa_pseudoestatico_fellenius.png}\caption{Mapa de FS por centro de la grilla (Fellenius) - condición pseudo-estática.}\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Totales de las 42 dovelas del círculo crítico de Bishop - condición pseudo-estática}
+\begin{tabular}{rrrrrrr}
+\toprule
+\rowcolor{acentoclaro}\textbf{$\Sigma b$ [m]} & \textbf{$\Sigma\,\Delta l$ [m]} & \textbf{$\Sigma W$ [tonf/m]} & \textbf{$\Sigma Q$ [tonf/m]} & \textbf{Actuante} & \textbf{Sismo} & \textbf{Resistente} \\
+\midrule
+37.181 & 43.394 & 418.896 & 39.750 & 148.882 & 90.357 & 197.332 \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= [c'\,b + (W' - u\,b)\tan\phi']/m_\alpha$. Los términos son momentos divididos por el radio.}
+\end{table}
+
+\subsection{Avisos del cálculo}
+
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=3pt]
+\item[\aviso{}] {\small Estática: El nivel freático queda sobre el terreno dentro de la masa deslizante. Se recorta a la superficie: no se considera el peso ni el empuje del agua embalsada, y el FS puede diferir del de otros programas.}
+\item[\aviso{}] {\small Pseudo-estática: El círculo crítico de Fellenius está en el borde de la grilla (tangencia más profunda): conviene ampliar la grilla de centros o el rango de tangencias y volver a buscar.}
+\item[\aviso{}] {\small Pseudo-estática: El nivel freático queda sobre el terreno dentro de la masa deslizante. Se recorta a la superficie: no se considera el peso ni el empuje del agua embalsada, y el FS puede diferir del de otros programas.}
+\end{itemize}
+
+\section{Limitaciones y responsabilidad del profesional}
+
+\begin{itemize}[itemsep=2pt]\item Solo se analizan superficies de falla circulares; no se evalúan superficies no circulares.
+\item Se usan los métodos de Fellenius y de Bishop simplificado, por equilibrio límite en dos dimensiones y por metro de profundidad; no se resuelve el equilibrio completo de fuerzas entre dovelas.
+\item No se modelan grietas de tracción ni elementos de refuerzo (anclajes, geosintéticos, pilotes u otros).
+\item En la condición pseudo-estática, el sismo se representa con el coeficiente horizontal $k_h$ de la norma NEC (análisis pseudo-estático); no se hace un análisis dinámico.
+\item Las cargas externas se toman de servicio, sin mayorar, y no reciben fuerza sísmica.
+\item Si el nivel freático queda sobre el terreno, se recorta a la superficie y no se considera el agua embalsada.
+\item Los resultados dependen de la geometría, los estratos y los parámetros ingresados por el usuario; el programa no los verifica contra ensayos ni contra el sitio.
+\item La verificación de los datos, la interpretación de los resultados y su uso son responsabilidad del profesional que firma esta memoria.
+\end{itemize}
+
+\section{Resumen y conclusiones}\label{sec:resumen}
+
+{\setlength{\fboxrule}{1.4pt}\noindent\fcolorbox{black}{white}{\parbox{\dimexpr\linewidth-2\fboxsep-2.8pt}{\textbf{\ding{55}\ El talud \textcolor{rojo}{NO CUMPLE}} los siguientes requisitos. El diseño debe corregirse antes de su presentación.}}}
+
+\begin{enumerate}[itemsep=1pt]\item {\small Estática, Bishop simplificado: FS = 1.335 es menor que el mínimo 1.50 (no cumple).}
+\item {\small Estática, Fellenius: FS = 1.167 es menor que el mínimo 1.50 (no cumple).}
+\item {\small Pseudo-estática, Bishop simplificado: FS = 0.825 es menor que el mínimo 1.05 (inestable).}
+\item {\small Pseudo-estática, Fellenius: FS = 0.708 es menor que el mínimo 1.05 (inestable).}
+\end{enumerate}
+
+\subsection{Factores de seguridad}
+
+\begin{table}[H]\centering\small
+\caption{Resumen de la verificación}
+\begin{tabular}{llrrrc}
+\toprule
+\rowcolor{acentoclaro}\textbf{Condición} & \textbf{Método} & \textbf{FS} & \textbf{FS mínimo} & \textbf{Margen} & \textbf{Estado} \\
+\midrule
+Estática & Bishop simplificado & \textbf{1.335} & 1.50 & -11.0 \% & \nocumple{} \\
+Estática & Fellenius & \textbf{1.167} & 1.50 & -22.2 \% & \nocumple{} \\
+Pseudo-estática & Bishop simplificado & \textbf{0.825} & 1.05 & -21.4 \% & \inestable{} \\
+Pseudo-estática & Fellenius & \textbf{0.708} & 1.05 & -32.5 \% & \inestable{} \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize\color{gris} Norma NEC, condición permanente. Cumple si FS $\geq$ FS mínimo; FS menor que 1.0 es inestable.}
+\end{table}
+
+\subsection{Observaciones del calculista}
+
+Memoria de ejemplo generada con datos ficticios.
+
+\subsection{Observaciones del profesional}
+
+Los resultados corresponden a los parámetros de ejemplo.
+\begin{itemize}[itemsep=1pt,topsep=2pt]\item Se recomienda verificarlos con los ensayos del sitio antes de usar esta memoria.
+\end{itemize}
+
+\appendix
+
+\section{Notación}
+
+\begin{tabularx}{\linewidth}{@{}p{4.2cm}X@{}}$FS$ & factor de seguridad (momento resistente / momento actuante) \\ $(x_c, y_c)$, $R$ & centro y radio del círculo de falla [m] \\ $b$, $\Delta l$ & ancho horizontal y longitud de la base de la dovela [m] \\ $\alpha$ & inclinación de la base de la dovela [$^{\circ}$] \\ $W$, $Q$ & peso de la dovela y carga externa sobre ella [tonf/m] \\ $W'$ & peso afectado por $k_v$ más la carga externa, $W(1 - k_v) + Q$ [tonf/m] \\ $c'$, $\phi'$ & cohesión [tonf/m$^2$] y ángulo de fricción efectivos [$^{\circ}$] \\ $u$ & presión de poros en la base de la dovela [tonf/m$^2$] \\ $\gamma_{\mathrm{nat}}$, $\gamma_{\mathrm{sat}}$, $\gamma_w$ & pesos unitarios natural, saturado y del agua [tonf/m$^3$] \\ $m_\alpha$ & factor $\cos\alpha + \sin\alpha\tan\phi'/FS$ de Bishop \\ $k_h$, $k_v$ & coeficientes sísmicos horizontal y vertical \\ $d$ & brazo vertical entre el centro del círculo y el centroide de la dovela [m] \\ $y_t$ & nivel de tangencia: el círculo es tangente a la recta $y = y_t$ [m] \\\end{tabularx}
+
+\section{Referencias}
+
+\begin{enumerate}[itemsep=1pt]\item Fellenius (1927). Método ordinario de dovelas.
+\item Bishop (1955). Método simplificado de dovelas.
+\item Kramer (1996). Análisis pseudo-estático: fuerza sísmica horizontal en cada dovela.
+\item Agbelele et al. (2023), WJARR-2023-0874. Fellenius con presión de poros $u\,\Delta l$ y sobrecarga (variante clásica).
+\item Hvorslev y Turnbull. Variante de Fellenius con $u\,\Delta l\cos^{2}\alpha$.
+\item NEC-SE-DS 2015, 3.1.1, Tabla 1
+\item NEC-SE-DS 2015, 3.2.2, Tabla 3
+\item NEC-SE-GC 2015, Tabla 4, nota (*)
+\item NEC-SE-GC 2015, Tabla 5, permanente o de larga duración (> 6 meses)
+\end{enumerate}
+
+\section{Documentos adjuntos}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{adjunto_1.png}
+\caption*{\textbf{Figura A1:} Croquis de ubicación del talud (ficticio)}\end{figure}
+
+\begin{apaisado}
+
+\section{Tablas de dovelas}
+
+Dovelas del círculo crítico de Bishop de cada condición, con los términos de la sumatoria del FS.
 
 \begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{crrrrrrrrrrrr}
 \caption{Dovelas del círculo crítico de Bishop - condición estática}\\
 \toprule
-\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} \\
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} \\
 \midrule
 \endfirsthead
 \caption[]{Dovelas del círculo crítico de Bishop - condición estática (continuación)}\\
 \toprule
-\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} \\
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} \\
 \midrule
 \endhead
 \bottomrule
@@ -494,58 +666,16 @@ Estado & \nocumple{} & \nocumple{} \\
 \endgroup
 {\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= [c'\,b + (W' - u\,b)\tan\phi']/m_\alpha$. Los términos son momentos divididos por el radio.}
 
-\subsection{Condición pseudo-estática}
-
-Círculo crítico de cada método; $k_h = 0.288$, $k_v = 0.000$; FS mínimo de la norma: 1.05.
-
-\begin{table}[H]\centering\small
-\caption{Círculo crítico y verificación}
-\begin{tabular}{lrr}
-\toprule
-\textbf{Concepto} & \textbf{Bishop simplificado} & \textbf{Fellenius} \\
-\midrule
-Centro $x_c$ [m] & 24.145 & 24.979 \\
-Centro $y_c$ [m] & 21.750 & 14.321 \\
-Radio $R$ [m] & 25.913 & 24.221 \\
-Entrada en el terreno, $x$ [m] & 1.050 & 1.146 \\
-Salida en el terreno, $x$ [m] & 38.231 & 44.513 \\
-Número de dovelas & 42 & 42 \\
-$\Sigma$ resistente [tonf/m] & 197.332 & 244.913 \\
-$\Sigma$ actuante, con sismo [tonf/m] & 239.239 & 345.796 \\
-Factor de seguridad FS & \textbf{0.825} & \textbf{0.708} \\
-FS mínimo de la norma & 1.05 & 1.05 \\
-Margen $FS/FS_{\min} - 1$ & -21.4 \% & -32.5 \% \\
-Estado & \inestable{} & \inestable{} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\paragraph{Bishop simplificado}
-
-\begin{calculo}Bishop simplificado: 4 iteración(es) hasta la convergencia. \\ $\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = 148.882 + 90.357 = 239.239$ tonf/m \\ $FS = \dfrac{\Sigma\ \mathrm{resistente}}{\Sigma\ \mathrm{actuante}} = \dfrac{197.332}{239.239} = 0.825$\end{calculo}
-
-\begin{figure}[H]\centering\includegraphics[width=0.97\linewidth]{critico_pseudoestatico_bishop.png}\caption{Círculo crítico de Bishop simplificado - condición pseudo-estática.}\end{figure}
-
-\begin{figure}[H]\centering\includegraphics[width=0.97\linewidth]{mapa_pseudoestatico_bishop.png}\caption{Mapa de FS por centro de la grilla (Bishop simplificado) - condición pseudo-estática.}\end{figure}
-
-\paragraph{Fellenius}
-
-\begin{calculo}$\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = 198.027 + 147.768 = 345.796$ tonf/m \\ $FS = \dfrac{\Sigma\ \mathrm{resistente}}{\Sigma\ \mathrm{actuante}} = \dfrac{244.913}{345.796} = 0.708$\end{calculo}
-
-\begin{figure}[H]\centering\includegraphics[width=0.97\linewidth]{critico_pseudoestatico_fellenius.png}\caption{Círculo crítico de Fellenius - condición pseudo-estática.}\end{figure}
-
-\begin{figure}[H]\centering\includegraphics[width=0.97\linewidth]{mapa_pseudoestatico_fellenius.png}\caption{Mapa de FS por centro de la grilla (Fellenius) - condición pseudo-estática.}\end{figure}
-
 \begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{crrrrrrrrrrrr}
 \caption{Dovelas del círculo crítico de Bishop - condición pseudo-estática}\\
 \toprule
-\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} \\
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} \\
 \midrule
 \endfirsthead
 \caption[]{Dovelas del círculo crítico de Bishop - condición pseudo-estática (continuación)}\\
 \toprule
-\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} \\
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} \\
 \midrule
 \endhead
 \bottomrule
@@ -598,64 +728,6 @@ Estado & \inestable{} & \inestable{} \\
 \endgroup
 {\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= [c'\,b + (W' - u\,b)\tan\phi']/m_\alpha$. Los términos son momentos divididos por el radio.}
 
-\subsection{Avisos del cálculo}
-
-\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=3pt]
-\item[\aviso{}] {\small Estática: El nivel freático queda sobre el terreno dentro de la masa deslizante. Se recorta a la superficie: no se considera el peso ni el empuje del agua embalsada, y el FS puede diferir del de otros programas.}
-\item[\aviso{}] {\small Pseudo-estática: El círculo crítico de Fellenius está en el borde de la grilla (tangencia más profunda): conviene ampliar la grilla de centros o el rango de tangencias y volver a buscar.}
-\item[\aviso{}] {\small Pseudo-estática: El nivel freático queda sobre el terreno dentro de la masa deslizante. Se recorta a la superficie: no se considera el peso ni el empuje del agua embalsada, y el FS puede diferir del de otros programas.}
-\end{itemize}
-
-\section{Resumen y conclusiones}
-
-{\setlength{\fboxrule}{1.4pt}\noindent\fcolorbox{black}{white}{\parbox{\dimexpr\linewidth-2\fboxsep-2.8pt}{\textbf{\ding{55}\ El talud \textcolor{rojo}{NO CUMPLE}} los siguientes requisitos. El diseño debe corregirse antes de su presentación.}}}
-
-\begin{enumerate}[itemsep=1pt]\item {\small Estática, Bishop simplificado: FS = 1.335 es menor que el mínimo 1.50 (no cumple).}
-\item {\small Estática, Fellenius: FS = 1.167 es menor que el mínimo 1.50 (no cumple).}
-\item {\small Pseudo-estática, Bishop simplificado: FS = 0.825 es menor que el mínimo 1.05 (inestable).}
-\item {\small Pseudo-estática, Fellenius: FS = 0.708 es menor que el mínimo 1.05 (inestable).}
-\end{enumerate}
-
-\subsection{Factores de seguridad}
-
-\begin{table}[H]\centering\small
-\caption{Resumen de la verificación}
-\begin{tabular}{llrrrc}
-\toprule
-\textbf{Condición} & \textbf{Método} & \textbf{FS} & \textbf{FS mínimo} & \textbf{Margen} & \textbf{Estado} \\
-\midrule
-Estática & Bishop simplificado & \textbf{1.335} & 1.50 & -11.0 \% & \nocumple{} \\
-Estática & Fellenius & \textbf{1.167} & 1.50 & -22.2 \% & \nocumple{} \\
-Pseudo-estática & Bishop simplificado & \textbf{0.825} & 1.05 & -21.4 \% & \inestable{} \\
-Pseudo-estática & Fellenius & \textbf{0.708} & 1.05 & -32.5 \% & \inestable{} \\
-\bottomrule
-\end{tabular}
-\par\smallskip{\footnotesize\color{gris} Norma NEC, condición permanente. Cumple si FS $\geq$ FS mínimo; FS menor que 1.0 es inestable.}
-\end{table}
-
-\subsection{Observaciones del calculista}
-
-Memoria de ejemplo generada con datos ficticios.
-
-\vspace{1.6cm}\noindent\begin{tabularx}{\linewidth}{@{}X@{\hspace{1.5cm}}X@{}}\rule{\linewidth}{0.4pt} & \rule{\linewidth}{0.4pt} \\\textbf{Elaborado por:} Ing. Civil Ing. Responsable & \textbf{Revisado por:} Ing. Revisor \\\end{tabularx}
-
-\appendix
-
-\section{Notación}
-
-\begin{tabularx}{\linewidth}{@{}p{4.2cm}X@{}}$FS$ & factor de seguridad (momento resistente / momento actuante) \\ $(x_c, y_c)$, $R$ & centro y radio del círculo de falla [m] \\ $b$, $\Delta l$ & ancho horizontal y longitud de la base de la dovela [m] \\ $\alpha$ & inclinación de la base de la dovela [$^{\circ}$] \\ $W$, $Q$ & peso de la dovela y carga externa sobre ella [tonf/m] \\ $W'$ & peso afectado por $k_v$ más la carga externa, $W(1 - k_v) + Q$ [tonf/m] \\ $c'$, $\phi'$ & cohesión [tonf/m$^2$] y ángulo de fricción efectivos [$^{\circ}$] \\ $u$ & presión de poros en la base de la dovela [tonf/m$^2$] \\ $\gamma_{\mathrm{nat}}$, $\gamma_{\mathrm{sat}}$, $\gamma_w$ & pesos unitarios natural, saturado y del agua [tonf/m$^3$] \\ $m_\alpha$ & factor $\cos\alpha + \sin\alpha\tan\phi'/FS$ de Bishop \\ $k_h$, $k_v$ & coeficientes sísmicos horizontal y vertical \\ $d$ & brazo vertical entre el centro del círculo y el centroide de la dovela [m] \\ $y_t$ & nivel de tangencia: el círculo es tangente a la recta $y = y_t$ [m] \\\end{tabularx}
-
-\section{Referencias}
-
-\begin{enumerate}[itemsep=1pt]\item Fellenius (1927). Método ordinario de dovelas.
-\item Bishop (1955). Método simplificado de dovelas.
-\item Kramer (1996). Análisis pseudo-estático: fuerza sísmica horizontal en cada dovela.
-\item Agbelele et al. (2023), WJARR-2023-0874. Fellenius con presión de poros $u\,\Delta l$ y sobrecarga (variante clásica).
-\item Hvorslev y Turnbull. Variante de Fellenius con $u\,\Delta l\cos^{2}\alpha$.
-\item NEC-SE-DS 2015, 3.1.1, Tabla 1
-\item NEC-SE-DS 2015, 3.2.2, Tabla 3
-\item NEC-SE-GC 2015, Tabla 4, nota (*)
-\item NEC-SE-GC 2015, Tabla 5, permanente o de larga duración (> 6 meses)
-\end{enumerate}
+\end{apaisado}
 
 \end{document}

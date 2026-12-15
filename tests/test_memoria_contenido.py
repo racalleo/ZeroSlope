@@ -155,3 +155,23 @@ def test_pdf_de_punta_a_punta_con_todo(tmp_path):
                      "Índice de tablas", "Limitaciones y responsabilidad", "Tablas de dovelas", "Aprobado por"):
         assert esperado in texto, esperado
     assert "COTA CERO" not in texto and " · " not in texto
+
+
+@pytestmark_tectonic
+@pytest.mark.parametrize("papel, corto, largo", [("A4", 595, 842), ("Carta", 612, 792)])
+def test_anexo_de_dovelas_en_paginas_horizontales(tmp_path, papel, corto, largo):
+    pymupdf = pytest.importorskip("pymupdf")
+    ruta = tmp_path / "M.pdf"
+    memoria.generar(proyecto_de(), resultado_de(), str(ruta), perfil=PerfilEmpresa(nombre="Empresa X", papel=papel),
+                    carpeta_perfil=tmp_path / "perfil")
+    with pymupdf.open(ruta) as d:
+        textos = [pg.get_text() for pg in d]
+        inicio = max(i for i, t in enumerate(textos) if "Tablas de dovelas" in t)   # la primera es el índice
+        for i, pg in enumerate(d):
+            ancho, alto = (largo, corto) if i >= inicio else (corto, largo)
+            assert abs(pg.rect.width - ancho) < 1.5 and abs(pg.rect.height - alto) < 1.5, i
+            assert pg.rotation == 0
+        for i in range(inicio, d.page_count):                       # encabezado y pie derechos en la horizontal
+            assert "Empresa X" in textos[i] and f"Página {i + 1} de {d.page_count}" in textos[i]
+            numero = d[i].search_for(f"Página {i + 1} de")[0]
+            assert numero.x1 > largo - 120 and numero.y0 > corto - 70
