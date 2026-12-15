@@ -19,10 +19,11 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 
-from .metodos import Aviso, FilaDovela, ResultadoFS, _sismo, _validar, fellenius
+from .metodos import Aviso, FilaDovela, ResultadoFS, _sismo, _validar
 from .modelo import Dovela
 
 TOL_F = 1e-9                # tolerancia de cada FS (Fm y Ff) en su iteración
+NEWTON_TOL = 1e-11        # residuo de Newton (Fm - F, Ff - F) relativo a F
 TOL_LAMBDA = 1e-9           # |Fm - Ff| aceptado en la solución
 LAMBDA_MAXIMO = 1.5         # el barrido de λ llega hasta ± este valor
 LAMBDA_PUNTOS = 31
@@ -118,6 +119,15 @@ class _Problema:
                 self.fs_lim = -self.sin[i] / self.cos[i] * self.tan[i]
                 self.dovela_lim = i + 1
         self.peso_total = sum(self.Wp)
+
+    def fellenius_inicial(self) -> float:
+        """FS de Fellenius (clásica) como arranque de F: el mismo cálculo de `fellenius`, sin construir filas."""
+        if self.den_momento <= 0:
+            return 1.0
+        res = sum(self.dovelas[i].c * self.dl[i] + (self.Wp[i] * self.cos[i] - self.dovelas[i].u * self.dl[i])
+                  * self.tan[i] for i in range(self.n))
+        F = res / self.den_momento
+        return F if F > 0 and math.isfinite(F) else 1.0
 
     # --- una pasada de la cabeza al pie con F y λ dados
     def marchar(self, F: float, lam: float):
@@ -260,38 +270,23 @@ def _sin_fs(nombre: str, p: _Problema, aviso: Aviso, extra: Sequence[Aviso] = ()
     return ResultadoFS(nombre, None, 0.0, p.den_momento, 0, (), tuple(extra) + (aviso,))
 
 
-def _gle(nombre: str, funcion: str, dovelas, R, kh, kv, M_externo, fs_inicial, tol_lambda) -> ResultadoFS:
-    _validar(dovelas, R, kh, kv, M_externo)
-    if fs_inicial is not None and not (math.isfinite(fs_inicial) and fs_inicial > 0):
-        raise ValueError(f"fs_inicial debe ser un número mayor que 0 (se recibió {fs_inicial})")
-    p = _Problema(dovelas, R, kh, kv, M_externo, funcion)
-    if p.den_momento <= 0:
-        return _sin_fs(nombre, p, Aviso("sin_momento_actuante",
-                                        f"El momento actuante total es {p.den_momento:.2f} tonf (≤ 0): la masa no "
-                                        "tiende a deslizar en este círculo y el FS no está definido."))
-    F0 = fs_inicial
-    if F0 is None:
-        F0 = fellenius(p.dovelas, R, kh=kh, kv=kv, M_externo=M_externo).fs
-    if F0 is None or not F0 > 0:
-        F0 = 1.0
+USAR_NEWTON = True
 
+
+def _resolver_lambda(p: _Problema, F0: float, tol_lambda: float) -> tuple[float | None, int]:
+    """Solución robusta: λ con Fm(λ) = Ff(λ) por secante desde 0 y 0.3, con barrido y bisección si falla. Cada Fm y
+    Ff se resuelve por separado (punto fijo en F). Devuelve (λ o None, evaluaciones de h)."""
     evaluaciones = 0
-
     cache: dict[float, float | None] = {}
 
     def h(lam: float):
         """Fm(λ) - Ff(λ), o None."""
-        if lam not in cache:
-            cache[lam] = _h(lam)
-        return cache[lam]
-
-    def _h(lam: float):
         nonlocal evaluaciones
-        evaluaciones += 1
-        r = p.evaluar(lam, F0)           # siempre el mismo arranque: el resultado no depende del camino seguido
-        if r is None:
-            return None
-        return r[0] - r[1]
+        if lam not in cache:
+            evaluaciones += 1
+            r = p.evaluar(lam, F0)           # siempre el mismo arranque: el resultado no depende del camino
+            cache[lam] = None if r is None else r[0] - r[1]
+        return cache[lam]
 
     lam = None
     l0, l1 = 0.0, 0.3
@@ -322,15 +317,90 @@ def _gle(nombre: str, funcion: str, dovelas, R, kh, kv, M_externo, fs_inicial, t
     if lam is None:
         puntos = [-LAMBDA_MAXIMO + 2 * LAMBDA_MAXIMO * k / (LAMBDA_PUNTOS - 1) for k in range(LAMBDA_PUNTOS)]
         lam = _barrido_raiz(h, puntos, tol_lambda / 10, cercania=lambda a, b: abs((a + b) / 2))
-    if lam is None:
-        return _sin_fs(nombre, p, Aviso("sin_convergencia",
-                                        f"{nombre}: no se encontró un λ que equilibre fuerzas y momentos; no se "
-                                        "informa un FS para este círculo."))
-    r = p.evaluar(lam, F0)
+    return lam, evaluaciones
+
+
+def _resolver_newton(p: _Problema, F0: float) -> tuple[float, float] | None:
+    """(F, λ) con Fm = Ff = F resueltos juntos por Newton con jacobiano numérico, desde (F0, 0).
+
+    Son las mismas ecuaciones que `_resolver_lambda` (la normal de cada dovela depende solo de F y λ), pero con
+    unas 15 pasadas en lugar de unas 250. Si no converge limpiamente devuelve None y se usa el método robusto."""
+    def residuos(F: float, lam: float):
+        est = p.marchar(F, lam)
+        if est is None:
+            return None
+        fm, ff = p.fm_de(est[0]), p.ff_de(est[0])
+        if fm is None or ff is None:
+            return None
+        return fm - F, ff - F
+
+    F, lam = max(F0, 1.05 * p.fs_lim, 1e-3), 0.0
+    r = residuos(F, lam)
     if r is None:
-        return _sin_fs(nombre, p, Aviso("sin_convergencia", f"{nombre}: el cálculo no convergió."))
-    Fm, Ff, (N, E, X), _ = r
-    if abs(Fm - Ff) > 1e-5 * max(1.0, Fm) or abs(E[-1]) > 1e-5 * max(1.0, p.peso_total):
+        return None
+    for _ in range(30):
+        norma = max(abs(r[0]), abs(r[1]))
+        if norma <= NEWTON_TOL * max(1.0, F):
+            return F, lam
+        hF, hL = 1e-6 * F, 1e-6
+        rF, rL = residuos(F + hF, lam), residuos(F, lam + hL)
+        if rF is None or rL is None:
+            return None
+        a, b = (rF[0] - r[0]) / hF, (rL[0] - r[0]) / hL
+        c, d = (rF[1] - r[1]) / hF, (rL[1] - r[1]) / hL
+        det = a * d - b * c
+        if abs(det) < 1e-14:
+            return None
+        dF, dL = -(d * r[0] - b * r[1]) / det, -(-c * r[0] + a * r[1]) / det
+        paso = min(1.0, 0.5 * F / abs(dF) if dF else 1.0, 0.5 / abs(dL) if dL else 1.0)
+        for _ in range(10):
+            Fn, Ln = F + paso * dF, lam + paso * dL
+            if Fn > 1.0000001 * p.fs_lim and Fn > 1e-3 and abs(Ln) <= LAMBDA_MAXIMO:
+                rn = residuos(Fn, Ln)
+                if rn is not None and max(abs(rn[0]), abs(rn[1])) < norma:
+                    F, lam, r = Fn, Ln, rn
+                    break
+            paso /= 2
+        else:
+            return None
+    return None
+
+
+def _gle(nombre: str, funcion: str, dovelas, R, kh, kv, M_externo, fs_inicial, tol_lambda) -> ResultadoFS:
+    _validar(dovelas, R, kh, kv, M_externo)
+    if fs_inicial is not None and not (math.isfinite(fs_inicial) and fs_inicial > 0):
+        raise ValueError(f"fs_inicial debe ser un número mayor que 0 (se recibió {fs_inicial})")
+    p = _Problema(dovelas, R, kh, kv, M_externo, funcion)
+    if p.den_momento <= 0:
+        return _sin_fs(nombre, p, Aviso("sin_momento_actuante",
+                                        f"El momento actuante total es {p.den_momento:.2f} tonf (≤ 0): la masa no "
+                                        "tiende a deslizar en este círculo y el FS no está definido."))
+    F0 = fs_inicial if fs_inicial is not None else p.fellenius_inicial()
+    evaluaciones = 0
+    solucion = _resolver_newton(p, F0) if USAR_NEWTON else None
+    est = None
+    if solucion is not None:
+        F, lam = solucion
+        est = p.marchar(F, lam)
+        # Newton puede caer en una raíz espuria cerca de m_α = 0 o de un polo de la marcha; esas soluciones traen
+        # avisos (tracción, normal negativa, m_α bajo): en ese caso se usa el método robusto.
+        if est is None or _avisos_comunes(p, F, est[0], est[1], nombre):
+            est = None
+        else:
+            Fm, Ff = p.fm_de(est[0]), p.ff_de(est[0])
+            evaluaciones = 1
+    if est is None:
+        lam, evaluaciones = _resolver_lambda(p, F0, tol_lambda)
+        if lam is None:
+            return _sin_fs(nombre, p, Aviso("sin_convergencia",
+                                            f"{nombre}: no se encontró un λ que equilibre fuerzas y momentos; no se "
+                                            "informa un FS para este círculo."))
+        r = p.evaluar(lam, F0)
+        if r is None:
+            return _sin_fs(nombre, p, Aviso("sin_convergencia", f"{nombre}: el cálculo no convergió."))
+        Fm, Ff, est = r[0], r[1], r[2]
+    N, E, X = est
+    if Fm is None or Ff is None or abs(Fm - Ff) > 1e-5 * max(1.0, Fm) or abs(E[-1]) > 1e-5 * max(1.0, p.peso_total):
         return _sin_fs(nombre, p, Aviso("sin_convergencia", f"{nombre}: el cálculo no convergió."))
     avisos = _avisos_comunes(p, Fm, N, E, nombre)
     filas = _filas(p, Fm, N, E, X)
@@ -388,11 +458,7 @@ def janbu(dovelas: Sequence[Dovela], R: float, *, kh: float = 0.0, kv: float = 0
     _validar(dovelas, R, kh, kv, M_externo)
     nombre = "Janbu corregido" if corregido else "Janbu simplificado"
     p = _Problema(dovelas, R, kh, kv, M_externo, "spencer")
-    F0 = fs_inicial
-    if F0 is None:
-        F0 = fellenius(p.dovelas, R, kh=kh, kv=kv, M_externo=M_externo).fs
-    if F0 is None or not F0 > 0:
-        F0 = 1.0
+    F0 = fs_inicial if fs_inicial is not None else p.fellenius_inicial()
     r = p.resolver(0.0, False, F0, tol)
     if r is None:
         return _sin_fs(nombre, p, Aviso("sin_convergencia",

@@ -167,3 +167,24 @@ def test_spencer_no_toma_la_raiz_espuria_lejana():
     assert 0.99 < r.fs < 1.03 and 0.4 < r.lam < 0.6
     assert not r.avisos
     assert abs(morgenstern_price(d, c.R, kh=0.15).fs - r.fs) < 0.03
+
+
+@pytest.mark.parametrize("caso,circulo,kh", [(ACADS_1A, C1A, 0.0), (ACADS_1C, C1C, 0.0), (ACADS_1D, C1C, 0.15),
+                                             (ACADS_1D, Circulo(35.9978463747308, 50.0, 25.68035714285714), 0.15)])
+def test_newton_y_metodo_robusto_dan_lo_mismo(caso, circulo, kh, monkeypatch):
+    """La optimización (Newton conjunto en F y λ) no cambia el resultado respecto del método robusto."""
+    from taludes.motor import gle
+    d = dovelas(caso, circulo)
+    for f in (spencer, morgenstern_price):
+        monkeypatch.setattr(gle, "USAR_NEWTON", True)
+        a = f(d, circulo.R, kh=kh)
+        monkeypatch.setattr(gle, "USAR_NEWTON", False)
+        b = f(d, circulo.R, kh=kh)
+        assert a.fs == pytest.approx(b.fs, abs=1e-6) and a.lam == pytest.approx(b.lam, abs=1e-5)
+
+
+def test_un_resultado_con_avisos_de_newton_se_resuelve_con_el_metodo_robusto():
+    """Circulo (39.97; 37) con tangente 24.07 en ACADS 1(d): Newton cae en una raíz con tracción; sale la limpia."""
+    c = Circulo(39.9748743718593, 37.0, 37.0 - 24.071428571428573)
+    r = spencer(dovelas(ACADS_1D, c), c.R, kh=0.15)
+    assert r.fs == pytest.approx(1.265, abs=2e-3) and not r.avisos
