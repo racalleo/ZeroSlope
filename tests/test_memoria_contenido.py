@@ -96,10 +96,10 @@ def test_adjuntos_con_leyendas_figura_a():
 # ---------------------------------------------------------------------- anexo de dovelas
 def test_dovelas_completas_en_anexo_con_12_columnas_y_totales():
     t = _doc()
-    assert "Tablas de dovelas" in t and t.count(r"\begin{longtable}") == 2
+    assert "Tablas de dovelas" in t and t.count(r"\begin{longtable}") == 4   # 2 métodos x 2 condiciones
     ncol = memoria._cabecera_dovelas()
     assert len(ncol) == 13                                         # n + 12 columnas de datos
-    assert t.count(r"\rowcolor{grisclaro}") == 2
+    assert t.count(r"\rowcolor{grisclaro}") == 4
     assert t.index("Tablas de dovelas") > t.index(r"\section{Referencias}")
 
 

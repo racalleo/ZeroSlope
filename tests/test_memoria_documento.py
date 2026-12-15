@@ -81,10 +81,12 @@ def test_tabla_de_dovelas_completa_va_al_anexo_con_n_filas_y_totales():
     sec5 = memoria.sec_resultados(p, r, {}, memoria.OpcionesMemoria("completo"))
     assert _filas_de_dovelas(sec5) == [] and "Totales de las" in sec5       # en la sección 5 solo los totales
     s = memoria.anexo_dovelas(p, r)
-    n_total = sum(len(r.condicion_de(c).critico("bishop").discretizacion.dovelas) for c, _ in CONDICIONES)
+    n_total = sum(len(r.condicion_de(c).critico(m).discretizacion.dovelas)
+                  for c, _ in CONDICIONES for m in r.metodos)       # una tabla por método y por condición
     assert len(_filas_de_dovelas(s)) == n_total
-    assert s.count(r"\rowcolor{grisclaro}") == 2                   # una fila de totales por condición
-    assert r"\scriptsize" in s and s.count(r"\begin{longtable}") == 2
+    n_tablas = 2 * len(r.metodos)
+    assert s.count(r"\rowcolor{grisclaro}") == n_tablas             # una fila de totales por tabla
+    assert r"\scriptsize" in s and s.count(r"\begin{longtable}") == n_tablas
     res = r.estatico.critico("bishop").bishop
     assert num(res.suma_resistente, 3) in s
 
