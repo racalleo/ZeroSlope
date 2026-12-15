@@ -10,7 +10,7 @@ from .base import DialogoDefinir
 class DialogoMemoria(DialogoDefinir):
     transaccional = False
     solo_cerrar = True
-    TAMANO = (900, 660)
+    TAMANO = (1060, 660)
     EMPRESA, CONTENIDO = 0, 3
 
     def __init__(self, documento, parent=None, mensaje=None, carpeta_perfil=None):
