@@ -83,7 +83,8 @@ y se calcula el factor de seguridad FS.
 
 **Qué calcula**
 
-- Superficies de falla circulares, con los métodos de Fellenius (variante clásica o de Hvorslev) y de Bishop simplificado.
+- Superficies de falla circulares, con cinco métodos a elegir: Bishop simplificado, Fellenius (variante clásica o de
+  Hvorslev), Janbu corregido, Spencer y Morgenstern-Price (los tres últimos son más lentos).
 - Búsqueda del círculo crítico en una grilla de centros con niveles de tangencia, o el análisis de un círculo definido
   por el usuario.
 - Condición estática y pseudo-estática (coeficiente horizontal kh y vertical kv).
@@ -150,7 +151,7 @@ FS mínimos de cada condición. **Definir > Cargas** edita las cargas en tablas.
     doc.texto("""
 En el modo **Análisis** (o **Analizar > Opciones de análisis**) se elige entre buscar el círculo crítico o analizar un
 círculo definido. En la búsqueda se ajustan la grilla de centros y los niveles de tangencia, que también se arrastran en
-el dibujo. Las opciones incluyen el número de dovelas, la variante de Fellenius, la profundidad mínima, el peso mínimo y
+el dibujo. En **Métodos** se marcan los que se calculan (al menos uno; por defecto Bishop y Morgenstern-Price). Las opciones incluyen el número de dovelas, la variante de Fellenius (si se calcula Fellenius), la profundidad mínima, el peso mínimo y
 el refinamiento alrededor del crítico. **Calcular** (F5, desde cualquier modo) corre el análisis en segundo plano; se
 puede cancelar.
 """ + img("analisis", "Modo Análisis con la grilla de centros"), desplazar=0)
@@ -263,7 +264,7 @@ en claro.
     doc.texto("""
 - **El crítico queda en el borde.** Amplíe la grilla (botón del panel de Resultados o en el modo Análisis) y calcule
   de nuevo.
-- **Un método dice "sin resultado".** El círculo no es válido o Bishop no convergió. Pruebe otra grilla, más
+- **Un método dice "sin resultado".** El círculo no es válido o el método no convergió. Pruebe otra grilla, más
   tangencias o menos exigencia en la profundidad y el peso mínimos.
 - **Aviso de agua sobre el terreno.** El nivel freático estaba por encima de la superficie; el programa lo recortó a
   la superficie. Revise la línea del nivel freático.

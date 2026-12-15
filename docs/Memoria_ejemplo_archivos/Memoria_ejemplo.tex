@@ -47,7 +47,7 @@
 \fancyhead[R]{\small\textbf{Memoria de cálculo Nº MC-001}\\\footnotesize Estabilidad de taludes - Talud de ejemplo}
 \renewcommand{\headrulewidth}{0.5pt}
 \renewcommand{\headrule}{{\color{grislinea}\hrule height 0.5pt}}
-\fancyfoot[L]{\footnotesize\color{gris} Estudio Geotécnico Ejemplo S.A. - Talud de ejemplo - 14/12/2026 \\ \scriptsize\color{gris} Calculado con ZeroSlope 0.5.0}
+\fancyfoot[L]{\footnotesize\color{gris} Estudio Geotécnico Ejemplo S.A. - Talud de ejemplo - 15/12/2026 \\ \scriptsize\color{gris} Calculado con ZeroSlope 0.5.0}
 \fancyfoot[R]{\footnotesize\color{gris} Página \thepage\ de \pageref*{LastPage}}
 \hypersetup{pdftitle={Memoria de cálculo Nº MC-001 - Estabilidad de taludes},pdfauthor={Estudio Geotécnico Ejemplo S.A.}}
 
@@ -72,11 +72,11 @@
 \textbf{Código} & P-001 \\
 \textbf{Norma} & NEC-SE-GC / NEC-SE-DS (Ecuador, 2015) \\
 \textbf{Condición} & permanente (larga duración) \\
-\textbf{Métodos} & Fellenius y Bishop simplificado, búsqueda del círculo crítico \\
+\textbf{Métodos} & Bishop simplificado, Fellenius, Janbu corregido, Spencer y Morgenstern-Price, búsqueda del círculo crítico \\
 \textbf{Memoria Nº} & MC-001 \\
 \textbf{Plano de referencia} & E-101 \\
 \end{tabularx}
-\vspace{3mm}\noindent\colorbox{rojo}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}\textbf{ATENCIÓN: el talud NO CUMPLE uno o más requisitos.} Ver la sección \ref{sec:resumen} (4 observación(es)). Esta memoria no debe presentarse sin corregir el diseño.}}
+\vspace{3mm}\noindent\colorbox{rojo}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}\textbf{ATENCIÓN: el talud NO CUMPLE uno o más requisitos.} Ver la sección \ref{sec:resumen} (10 observación(es)). Esta memoria no debe presentarse sin corregir el diseño.}}
 \vfill
 \noindent\begin{tabularx}{\linewidth}{@{}X@{\hspace{1cm}}X@{\hspace{1cm}}X@{}}
 \rule{\linewidth}{0.4pt} & \rule{\linewidth}{0.4pt} & \rule{\linewidth}{0.4pt} \\
@@ -111,11 +111,11 @@
 
 \subsection{Objeto y alcance}
 
-Esta memoria presenta el análisis de estabilidad del talud del proyecto Talud de ejemplo (Quito, Ecuador) por equilibrio límite, con los métodos de Fellenius y de Bishop simplificado, con búsqueda del círculo crítico. Se verifica la condición estática y la pseudo-estática (sismo representado por un coeficiente horizontal kh) y se compara el factor de seguridad FS de cada método con el mínimo de la norma NEC.
+Esta memoria presenta el análisis de estabilidad del talud del proyecto Talud de ejemplo (Quito, Ecuador) por equilibrio límite, con los métodos de Bishop simplificado, Fellenius, Janbu corregido, Spencer y Morgenstern-Price, con búsqueda del círculo crítico. Se verifica la condición estática y la pseudo-estática (sismo representado por un coeficiente horizontal kh) y se compara el factor de seguridad FS de cada método con el mínimo de la norma NEC.
 
 La memoria cubre la sección A-A del croquis adjunto:
 \begin{itemize}[itemsep=1pt,topsep=2pt]\item verificación estática y pseudo-estática;
-\item método de Fellenius y de Bishop simplificado.
+\item los cinco métodos de equilibrio límite del programa.
 \end{itemize}
 
 \subsection{Norma y condición}
@@ -138,8 +138,7 @@ Sistema tonf, m: longitudes en m, fuerzas en tonf por metro de profundidad (aná
 \item Equilibrio límite con superficie de falla circular de centro $(x_c, y_c)$ y radio $R$, en dos dimensiones y por
 metro de profundidad.
 \item Criterio de Mohr-Coulomb en esfuerzos efectivos: $\tau = c' + (\sigma - u)\tan\phi'$.
-\item El factor de seguridad es constante a lo largo de la superficie y resulta del equilibrio de momentos respecto
-al centro del círculo: $FS = M_{\mathrm{resistente}} / M_{\mathrm{actuante}}$.
+\item El factor de seguridad es constante a lo largo de la superficie.
 \end{itemize}
 
 La masa deslizante se divide en dovelas verticales. Para cada dovela $i$:
@@ -151,6 +150,8 @@ donde $b_i$ es el ancho, $\alpha_i$ la inclinación de la base (positiva si la b
 lado del pie), $\Delta l_i$ la longitud de la base, $W_i$ el peso (con $\gamma_{\mathrm{nat}}$ sobre el nivel
 freático y $\gamma_{\mathrm{sat}}$ bajo él), $h_{w,i}$ el promedio de las alturas de agua en los bordes izquierdo y
 derecho de la base y $x_i$ la distancia horizontal del centro de la dovela al centro del círculo.
+
+En Fellenius y Bishop el FS resulta del equilibrio de momentos respecto al centro del círculo: $FS = M_{\mathrm{resistente}} / M_{\mathrm{actuante}}$.
 
 \paragraph{Fellenius (método ordinario, 1927).} Se desprecian las fuerzas entre dovelas, $N'_i = W'_i\cos\alpha_i - u_i\,\Delta l_i$ en la variante clásica. Variante usada en esta memoria:
 
@@ -171,14 +172,46 @@ m_\alpha = \cos\alpha + \frac{\sin\alpha\,\tan\phi'}{FS}
 
 con $b = \Delta l\cos\alpha$. Es iterativo: se parte del FS de Fellenius y se repite hasta que la diferencia entre dos iteraciones sea menor que $10^{-4}$; si no converge, se toma la menor raíz válida por barrido y bisección. Si $m_\alpha < 0.2$ el programa avisa de que el resultado es poco fiable. Con $\phi' = 0$, Bishop coincide con Fellenius.
 
-\paragraph{Análisis pseudo-estático.} La fuerza sísmica horizontal de cada dovela es $F_{h,i} = k_h\,W_i$ (Kramer, 1996) y su momento se suma al denominador de ambos métodos. En Bishop, $m_\alpha$ no cambia, porque la fuerza horizontal no entra en el equilibrio vertical.
+\paragraph{Janbu corregido (1957).} Satisface el equilibrio de fuerzas horizontales de toda la masa y no el de momentos; las fuerzas cortantes entre dovelas se desprecian. El FS simplificado $F$ se corrige con el factor $f_0$ de Janbu, que depende de la relación $d/L$ entre la flecha máxima $d$ de la superficie de falla y la longitud $L$ de su cuerda, y de $b_1$ (0.69 si solo hay cohesión, 0.31 si solo hay fricción y 0.50 en los demás casos, incluidos los suelos estratificados):
+
+\[
+F = \frac{\displaystyle\sum S_i\cos\alpha_i}{\sum N_i\sin\alpha_i + \sum k_h\,W_i}, \qquad
+S_i = c'\,\Delta l_i + \left(N_i - u_i\,\Delta l_i\right)\tan\phi', \qquad
+N_i = \frac{W'_i - \left(c'\,\Delta l_i - u_i\,\Delta l_i\tan\phi'\right)\sin\alpha_i / F}{m_\alpha}
+\]
+\[
+FS = f_0\,F, \qquad f_0 = 1 + b_1\left[\frac{d}{L} - 1.4\left(\frac{d}{L}\right)^{2}\right]
+\]
+
+El método es iterativo y no incluye el momento de cargas externas.
+
+\paragraph{Spencer (1967) y Morgenstern-Price (1965).} Formulación general de equilibrio límite (Fredlund y Krahn, 1977): se resuelven dos factores de seguridad, $F_m$ por equilibrio de momentos y $F_f$ por equilibrio de fuerzas horizontales. La fuerza cortante entre dovelas es $X = \lambda\,f(x)\,E$, con $E$ la fuerza normal entre dovelas. El FS es el valor en que $F_m = F_f$ y se obtiene junto con $\lambda$:
+
+\begin{align*}
+N_i &= \frac{W'_i + X_{i-1} - X_i - \left(c'\,\Delta l_i - u_i\,\Delta l_i\tan\phi'\right)\sin\alpha_i / F}{m_\alpha},
+\qquad X_i = \lambda\,f(x_i)\,E_i, \\
+E_i &= E_{i-1} + N_i\sin\alpha_i - \frac{S_i}{F}\cos\alpha_i + k_h\,W_i, \qquad
+S_i = c'\,\Delta l_i + \left(N_i - u_i\,\Delta l_i\right)\tan\phi'
+\end{align*}
+\[
+F_m = \frac{\sum S_i}{\sum W'_i\sin\alpha_i + \sum k_h\,W_i\,d_i / R}, \qquad
+F_f = \frac{\sum S_i\cos\alpha_i}{\sum N_i\sin\alpha_i + \sum k_h\,W_i}
+\]
+
+En Spencer la función es constante, $f(x) = 1$: la inclinación de la resultante entre dovelas es la misma para todas.
+
+En Morgenstern-Price se usa la función de semiseno, $f(x) = \sin(\pi x / L)$, con $x$ medido a lo largo de la masa deslizante (la que Slide2 usa por omisión).
+
+Se parte de $\lambda = 0$ (sin fuerzas cortantes entre dovelas). Si aparece tracción entre dovelas o la normal efectiva en la base es negativa, el programa lo avisa; si no converge, no informa un FS.
+
+\paragraph{Análisis pseudo-estático.} La fuerza sísmica horizontal de cada dovela es $F_{h,i} = k_h\,W_i$ (Kramer, 1996). En los planteamientos por momentos se suma su momento al denominador y en los de fuerzas, su valor $k_h\,W_i$ a la fuerza actuante. $m_\alpha$ no cambia, porque la fuerza horizontal no entra en el equilibrio vertical.
 
 \paragraph{Búsqueda del círculo crítico.} Para cada centro $(x_c, y_c)$ de una grilla y cada nivel de tangencia $y_t$ se analiza el círculo de radio $R = y_c - y_t$, tangente a la recta $y = y_t$. Se descartan los círculos que no cortan el terreno de forma válida, los más superficiales que la profundidad mínima y los más livianos que el peso mínimo. El crítico es el de menor FS de cada método y puede refinarse con una rejilla fina de $5 \times 5$ centros y 5 niveles de tangencia a su alrededor.
 
 \subsection{Criterios del programa}
 
 \begin{itemize}[itemsep=2pt]\item Las cargas externas se toman de servicio, sin mayorar (factor 1.0 salvo que el usuario haya indicado otro, como se ve en las tablas de cargas), y no reciben fuerza sísmica. Se suman al peso de las dovelas que cargan ($W' = W(1 - k_v) + Q$); la carga puntual se reparte entre las dos dovelas vecinas de modo que su momento sea exacto.
-\item Variante de Fellenius usada: clásica, con la presión de poros $u\,\Delta l$. Bishop simplificado usa $b = \Delta l\cos\alpha$.
+\item Variante de Fellenius usada: clásica, con la presión de poros $u\,\Delta l$. Bishop simplificado usa $b = \Delta l\cos\alpha$. Janbu corregido, Spencer y Morgenstern-Price: usan $b = \Delta l\cos\alpha$ y ordenan las dovelas de la cabeza al pie; si no convergen o algún $m_\alpha \leq 0$, no informan un FS.
 \item Si el nivel freático queda por encima del terreno, se recorta a la superficie (aviso agua\_sobre\_terreno): no se considera el peso ni el empuje del agua embalsada y el FS puede diferir del de otros programas.
 \item El ángulo $\alpha$ de la base de cada dovela es el de la cuerda del arco; las áreas se calculan de forma exacta por tramos lineales. Cada dovela toma $c'$ y $\phi'$ del estrato donde cae su base (si cae sobre un contacto, el del estrato de arriba).
 \item La condición estática se calcula sin sismo ($k_h = 0$, $k_v = 0$) y la pseudo-estática con el $k_h$ de la norma y el $k_v$ indicado. Cada condición tiene su propia búsqueda del círculo crítico, y el crítico se informa por separado para cada método.
@@ -352,6 +385,7 @@ Se buscó el círculo crítico de cada método y de cada condición en una grill
 \toprule
 \rowcolor{acentoclaro}\textbf{Opción} & \textbf{Valor} & \textbf{Unidad} \\
 \midrule
+Métodos de cálculo & Bishop simplificado, Fellenius, Janbu corregido, Spencer y Morgenstern-Price & - \\
 Número de dovelas & 30 & - \\
 Variante de Fellenius & clásica & - \\
 Profundidad mínima del círculo & 0.50 & m \\
@@ -393,11 +427,11 @@ Niveles de tangencia & 15 & - \\
 \toprule
 \rowcolor{acentoclaro}\textbf{Condición} & \textbf{Evaluados} & \textbf{Válidos} & \textbf{Descartes} \\
 \midrule
-Estática & 3625 & 1586 & 2039 \\
-Pseudo-estática & 3625 & 1513 & 2112 \\
+Estática & 3750 & 1711 & 2039 \\
+Pseudo-estática & 3875 & 1763 & 2229 \\
 \bottomrule
 \end{tabular}
-\par\smallskip{\footnotesize\color{gris} Los evaluados incluyen los del refinamiento.}
+\par\smallskip{\footnotesize\color{gris} Los evaluados incluyen los del refinamiento. Un círculo válido para un método puede ser descartado para el otro por no tener solución, por lo que válidos y descartes pueden sumar más que los evaluados.}
 \end{table}
 
 Motivos de los descartes:
@@ -407,9 +441,11 @@ Motivos de los descartes:
 \item Estática: el círculo corta el terreno más de dos veces: 9
 \item Pseudo-estática: el círculo sale por el borde lateral del modelo: 1429
 \item Pseudo-estática: el círculo no corta el terreno: 593
+\item Pseudo-estática: Spencer sin solución: 110
 \item Pseudo-estática: muy superficial: 52
 \item Pseudo-estática: el círculo sale por el fondo del modelo: 29
 \item Pseudo-estática: el círculo corta el terreno más de dos veces: 9
+\item Pseudo-estática: Morgenstern-Price sin solución: 7
 \end{itemize}
 
 \section{Resultados}
@@ -420,22 +456,22 @@ Círculo crítico de cada método; sin sismo; FS mínimo de la norma: 1.50.
 
 \begin{table}[H]\centering\small
 \caption{Círculo crítico y verificación}
-\begin{tabular}{lrr}
+\begin{tabular}{lrrrrr}
 \toprule
-\rowcolor{acentoclaro}\textbf{Concepto} & \textbf{Bishop simplificado} & \textbf{Fellenius} \\
+\rowcolor{acentoclaro}\textbf{Concepto} & \textbf{Bishop simplificado} & \textbf{Fellenius} & \textbf{Janbu corregido} & \textbf{Spencer} & \textbf{Morgenstern-Price} \\
 \midrule
-Centro $x_c$ [m] & 22.895 & 21.644 \\
-Centro $y_c$ [m] & 19.196 & 13.393 \\
-Radio $R$ [m] & 19.646 & 17.893 \\
-Entrada en el terreno, $x$ [m] & 5.534 & 4.076 \\
-Salida en el terreno, $x$ [m] & 27.076 & 33.510 \\
-Número de dovelas & 37 & 38 \\
-$\Sigma$ resistente [tonf/m] & 107.689 & 152.855 \\
-$\Sigma$ actuante, con sismo [tonf/m] & 80.662 & 130.931 \\
-Factor de seguridad FS & \textbf{1.335} & \textbf{1.167} \\
-FS mínimo de la norma & 1.50 & 1.50 \\
-Margen $FS/FS_{\min} - 1$ & -11.0 \% & -22.2 \% \\
-Estado & \nocumple{} & \nocumple{} \\
+Centro $x_c$ [m] & 22.895 & 21.644 & 21.228 & 22.895 & 22.895 \\
+Centro $y_c$ [m] & 19.196 & 13.393 & 14.554 & 18.964 & 18.964 \\
+Radio $R$ [m] & 19.646 & 17.893 & 16.691 & 19.414 & 19.414 \\
+Entrada en el terreno, $x$ [m] & 5.534 & 4.076 & 5.170 & 5.674 & 5.674 \\
+Salida en el terreno, $x$ [m] & 27.076 & 33.510 & 29.400 & 27.051 & 27.051 \\
+Número de dovelas & 37 & 38 & 37 & 37 & 37 \\
+$\Sigma$ resistente [tonf/m] & 107.689 & 152.855 & 111.738 & 105.397 & 105.540 \\
+$\Sigma$ actuante, con sismo [tonf/m] & 80.662 & 130.931 & 95.657 & 79.827 & 79.827 \\
+Factor de seguridad FS & \textbf{1.335} & \textbf{1.167} & \textbf{1.262} & \textbf{1.320} & \textbf{1.322} \\
+FS mínimo de la norma & 1.50 & 1.50 & 1.50 & 1.50 & 1.50 \\
+Margen $FS/FS_{\min} - 1$ & -11.0 \% & -22.2 \% & -15.9 \% & -12.0 \% & -11.9 \% \\
+Estado & \nocumple{} & \nocumple{} & \nocumple{} & \nocumple{} & \nocumple{} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -456,6 +492,30 @@ Estado & \nocumple{} & \nocumple{} \\
 
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{mapa_estatico_fellenius.png}\caption{Mapa de FS por centro de la grilla (Fellenius) - condición estática.}\end{figure}
 
+\paragraph{Janbu corregido}
+
+\begin{calculo}$\Sigma$ actuante $= \Sigma N\sin\alpha + \Sigma k_h W = 95.657 + 0.000 = 95.657$ tonf/m \\ $F = \dfrac{\Sigma S\cos\alpha}{\Sigma\ \mathrm{actuante}} = \dfrac{111.738}{95.657} = 1.168$ \\ $FS = f_0\,F = 1.080 \times 1.168 = 1.262$\end{calculo}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{critico_estatico_janbu.png}\caption{Círculo crítico de Janbu corregido - condición estática.}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{mapa_estatico_janbu.png}\caption{Mapa de FS por centro de la grilla (Janbu corregido) - condición estática.}\end{figure}
+
+\paragraph{Spencer}
+
+\begin{calculo}Spencer: $\lambda = 0.4277$, con $F_m = F_f$ (equilibrio de momentos y de fuerzas). \\ $\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = 79.827 + 0.000 = 79.827$ tonf/m \\ $FS = \dfrac{\Sigma\ \mathrm{resistente}}{\Sigma\ \mathrm{actuante}} = \dfrac{105.397}{79.827} = 1.320$\end{calculo}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{critico_estatico_spencer.png}\caption{Círculo crítico de Spencer - condición estática.}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{mapa_estatico_spencer.png}\caption{Mapa de FS por centro de la grilla (Spencer) - condición estática.}\end{figure}
+
+\paragraph{Morgenstern-Price}
+
+\begin{calculo}Morgenstern-Price: $\lambda = 0.5627$, con $F_m = F_f$ (equilibrio de momentos y de fuerzas). \\ $\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = 79.827 + 0.000 = 79.827$ tonf/m \\ $FS = \dfrac{\Sigma\ \mathrm{resistente}}{\Sigma\ \mathrm{actuante}} = \dfrac{105.540}{79.827} = 1.322$\end{calculo}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{critico_estatico_mp.png}\caption{Círculo crítico de Morgenstern-Price - condición estática.}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{mapa_estatico_mp.png}\caption{Mapa de FS por centro de la grilla (Morgenstern-Price) - condición estática.}\end{figure}
+
 \begin{table}[H]\centering\small
 \caption{Totales de las 37 dovelas del círculo crítico de Bishop - condición estática}
 \begin{tabular}{rrrrrrr}
@@ -468,28 +528,76 @@ Estado & \nocumple{} & \nocumple{} \\
 \par\smallskip{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= [c'\,b + (W' - u\,b)\tan\phi']/m_\alpha$. Los términos son momentos divididos por el radio.}
 \end{table}
 
+\begin{table}[H]\centering\small
+\caption{Totales de las 38 dovelas del círculo crítico de Fellenius - condición estática}
+\begin{tabular}{rrrrrrr}
+\toprule
+\rowcolor{acentoclaro}\textbf{$\Sigma b$ [m]} & \textbf{$\Sigma\,\Delta l$ [m]} & \textbf{$\Sigma W$ [tonf/m]} & \textbf{$\Sigma Q$ [tonf/m]} & \textbf{Actuante} & \textbf{Sismo} & \textbf{Resistente} \\
+\midrule
+29.434 & 37.653 & 380.675 & 24.619 & 130.931 & 0.000 & 152.855 \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= c'\,\Delta l + (W'\cos\alpha - u\,\Delta l)\tan\phi'$. Los términos son momentos divididos por el radio.}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Totales de las 37 dovelas del círculo crítico de Janbu - condición estática}
+\begin{tabular}{rrrrrrr}
+\toprule
+\rowcolor{acentoclaro}\textbf{$\Sigma b$ [m]} & \textbf{$\Sigma\,\Delta l$ [m]} & \textbf{$\Sigma W$ [tonf/m]} & \textbf{$\Sigma Q$ [tonf/m]} & \textbf{Actuante} & \textbf{Sismo} & \textbf{Resistente} \\
+\midrule
+24.230 & 30.140 & 253.105 & 19.152 & 95.657 & 0.000 & 111.738 \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize\color{gris} Actuante $= N\sin\alpha$ y sismo $= k_h W$; resistente $= S\cos\alpha$, con $S = c'\,\Delta l + (N - u\,\Delta l)\tan\phi'$. Son fuerzas horizontales; el FS corregido es $f_0\,F$.}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Totales de las 37 dovelas del círculo crítico de Spencer - condición estática}
+\begin{tabular}{rrrrrrr}
+\toprule
+\rowcolor{acentoclaro}\textbf{$\Sigma b$ [m]} & \textbf{$\Sigma\,\Delta l$ [m]} & \textbf{$\Sigma W$ [tonf/m]} & \textbf{$\Sigma Q$ [tonf/m]} & \textbf{Actuante} & \textbf{Sismo} & \textbf{Resistente} \\
+\midrule
+21.377 & 25.364 & 173.675 & 16.630 & 79.827 & 0.000 & 105.397 \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= S$ (momentos divididos por el radio), con $\lambda = 0.4277$. $N$ es la fuerza normal en la base y $E$ y $X$, las fuerzas normal y cortante entre dovelas en la cara del pie de cada dovela (compresión positiva).}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Totales de las 37 dovelas del círculo crítico de Morgenstern-Price - condición estática}
+\begin{tabular}{rrrrrrr}
+\toprule
+\rowcolor{acentoclaro}\textbf{$\Sigma b$ [m]} & \textbf{$\Sigma\,\Delta l$ [m]} & \textbf{$\Sigma W$ [tonf/m]} & \textbf{$\Sigma Q$ [tonf/m]} & \textbf{Actuante} & \textbf{Sismo} & \textbf{Resistente} \\
+\midrule
+21.377 & 25.364 & 173.675 & 16.630 & 79.827 & 0.000 & 105.540 \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= S$ (momentos divididos por el radio), con $\lambda = 0.5627$. $N$ es la fuerza normal en la base y $E$ y $X$, las fuerzas normal y cortante entre dovelas en la cara del pie de cada dovela (compresión positiva).}
+\end{table}
+
 \subsection{Condición pseudo-estática}
 
 Círculo crítico de cada método; $k_h = 0.288$, $k_v = 0.000$; FS mínimo de la norma: 1.05.
 
 \begin{table}[H]\centering\small
 \caption{Círculo crítico y verificación}
-\begin{tabular}{lrr}
+\begin{tabular}{lrrrrr}
 \toprule
-\rowcolor{acentoclaro}\textbf{Concepto} & \textbf{Bishop simplificado} & \textbf{Fellenius} \\
+\rowcolor{acentoclaro}\textbf{Concepto} & \textbf{Bishop simplificado} & \textbf{Fellenius} & \textbf{Janbu corregido} & \textbf{Spencer} & \textbf{Morgenstern-Price} \\
 \midrule
-Centro $x_c$ [m] & 24.145 & 24.979 \\
-Centro $y_c$ [m] & 21.750 & 14.321 \\
-Radio $R$ [m] & 25.913 & 24.221 \\
-Entrada en el terreno, $x$ [m] & 1.050 & 1.146 \\
-Salida en el terreno, $x$ [m] & 38.231 & 44.513 \\
-Número de dovelas & 42 & 42 \\
-$\Sigma$ resistente [tonf/m] & 197.332 & 244.913 \\
-$\Sigma$ actuante, con sismo [tonf/m] & 239.239 & 345.796 \\
-Factor de seguridad FS & \textbf{0.825} & \textbf{0.708} \\
-FS mínimo de la norma & 1.05 & 1.05 \\
-Margen $FS/FS_{\min} - 1$ & -21.4 \% & -32.5 \% \\
-Estado & \inestable{} & \inestable{} \\
+Centro $x_c$ [m] & 24.145 & 24.979 & 20.811 & 22.895 & 24.145 \\
+Centro $y_c$ [m] & 21.750 & 14.321 & 15.250 & 20.357 & 22.446 \\
+Radio $R$ [m] & 25.913 & 24.221 & 18.738 & 20.807 & 26.271 \\
+Entrada en el terreno, $x$ [m] & 1.050 & 1.146 & 2.824 & 4.849 & 1.009 \\
+Salida en el terreno, $x$ [m] & 38.231 & 44.513 & 31.698 & 27.199 & 37.796 \\
+Número de dovelas & 42 & 42 & 38 & 37 & 42 \\
+$\Sigma$ resistente [tonf/m] & 197.332 & 244.913 & 138.986 & 105.163 & 195.021 \\
+$\Sigma$ actuante, con sismo [tonf/m] & 239.239 & 345.796 & 196.733 & 124.572 & 232.332 \\
+Factor de seguridad FS & \textbf{0.825} & \textbf{0.708} & \textbf{0.765} & \textbf{0.844} & \textbf{0.839} \\
+FS mínimo de la norma & 1.05 & 1.05 & 1.05 & 1.05 & 1.05 \\
+Margen $FS/FS_{\min} - 1$ & -21.4 \% & -32.5 \% & -27.2 \% & -19.6 \% & -20.1 \% \\
+Estado & \inestable{} & \inestable{} & \inestable{} & \inestable{} & \inestable{} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -510,6 +618,30 @@ Estado & \inestable{} & \inestable{} \\
 
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{mapa_pseudoestatico_fellenius.png}\caption{Mapa de FS por centro de la grilla (Fellenius) - condición pseudo-estática.}\end{figure}
 
+\paragraph{Janbu corregido}
+
+\begin{calculo}$\Sigma$ actuante $= \Sigma N\sin\alpha + \Sigma k_h W = 95.345 + 101.389 = 196.733$ tonf/m \\ $F = \dfrac{\Sigma S\cos\alpha}{\Sigma\ \mathrm{actuante}} = \dfrac{138.986}{196.733} = 0.706$ \\ $FS = f_0\,F = 1.082 \times 0.706 = 0.765$\end{calculo}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{critico_pseudoestatico_janbu.png}\caption{Círculo crítico de Janbu corregido - condición pseudo-estática.}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{mapa_pseudoestatico_janbu.png}\caption{Mapa de FS por centro de la grilla (Janbu corregido) - condición pseudo-estática.}\end{figure}
+
+\paragraph{Spencer}
+
+\begin{calculo}Spencer: $\lambda = 0.7122$, con $F_m = F_f$ (equilibrio de momentos y de fuerzas). \\ $\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = 84.558 + 40.014 = 124.572$ tonf/m \\ $FS = \dfrac{\Sigma\ \mathrm{resistente}}{\Sigma\ \mathrm{actuante}} = \dfrac{105.163}{124.572} = 0.844$\end{calculo}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{critico_pseudoestatico_spencer.png}\caption{Círculo crítico de Spencer - condición pseudo-estática.}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{mapa_pseudoestatico_spencer.png}\caption{Mapa de FS por centro de la grilla (Spencer) - condición pseudo-estática.}\end{figure}
+
+\paragraph{Morgenstern-Price}
+
+\begin{calculo}Morgenstern-Price: $\lambda = 0.5312$, con $F_m = F_f$ (equilibrio de momentos y de fuerzas). \\ $\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = 145.244 + 87.089 = 232.332$ tonf/m \\ $FS = \dfrac{\Sigma\ \mathrm{resistente}}{\Sigma\ \mathrm{actuante}} = \dfrac{195.021}{232.332} = 0.839$\end{calculo}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{critico_pseudoestatico_mp.png}\caption{Círculo crítico de Morgenstern-Price - condición pseudo-estática.}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{mapa_pseudoestatico_mp.png}\caption{Mapa de FS por centro de la grilla (Morgenstern-Price) - condición pseudo-estática.}\end{figure}
+
 \begin{table}[H]\centering\small
 \caption{Totales de las 42 dovelas del círculo crítico de Bishop - condición pseudo-estática}
 \begin{tabular}{rrrrrrr}
@@ -520,6 +652,54 @@ Estado & \inestable{} & \inestable{} \\
 \bottomrule
 \end{tabular}
 \par\smallskip{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= [c'\,b + (W' - u\,b)\tan\phi']/m_\alpha$. Los términos son momentos divididos por el radio.}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Totales de las 42 dovelas del círculo crítico de Fellenius - condición pseudo-estática}
+\begin{tabular}{rrrrrrr}
+\toprule
+\rowcolor{acentoclaro}\textbf{$\Sigma b$ [m]} & \textbf{$\Sigma\,\Delta l$ [m]} & \textbf{$\Sigma W$ [tonf/m]} & \textbf{$\Sigma Q$ [tonf/m]} & \textbf{Actuante} & \textbf{Sismo} & \textbf{Resistente} \\
+\midrule
+43.367 & 56.409 & 816.267 & 39.269 & 198.027 & 147.768 & 244.913 \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= c'\,\Delta l + (W'\cos\alpha - u\,\Delta l)\tan\phi'$. Los términos son momentos divididos por el radio.}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Totales de las 38 dovelas del círculo crítico de Janbu - condición pseudo-estática}
+\begin{tabular}{rrrrrrr}
+\toprule
+\rowcolor{acentoclaro}\textbf{$\Sigma b$ [m]} & \textbf{$\Sigma\,\Delta l$ [m]} & \textbf{$\Sigma W$ [tonf/m]} & \textbf{$\Sigma Q$ [tonf/m]} & \textbf{Actuante} & \textbf{Sismo} & \textbf{Resistente} \\
+\midrule
+28.874 & 35.722 & 352.044 & 30.881 & 95.345 & 101.389 & 138.986 \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize\color{gris} Actuante $= N\sin\alpha$ y sismo $= k_h W$; resistente $= S\cos\alpha$, con $S = c'\,\Delta l + (N - u\,\Delta l)\tan\phi'$. Son fuerzas horizontales; el FS corregido es $f_0\,F$.}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Totales de las 37 dovelas del círculo crítico de Spencer - condición pseudo-estática}
+\begin{tabular}{rrrrrrr}
+\toprule
+\rowcolor{acentoclaro}\textbf{$\Sigma b$ [m]} & \textbf{$\Sigma\,\Delta l$ [m]} & \textbf{$\Sigma W$ [tonf/m]} & \textbf{$\Sigma Q$ [tonf/m]} & \textbf{Actuante} & \textbf{Sismo} & \textbf{Resistente} \\
+\midrule
+22.350 & 26.176 & 183.521 & 20.757 & 84.558 & 40.014 & 105.163 \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= S$ (momentos divididos por el radio), con $\lambda = 0.7122$. $N$ es la fuerza normal en la base y $E$ y $X$, las fuerzas normal y cortante entre dovelas en la cara del pie de cada dovela (compresión positiva).}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Totales de las 42 dovelas del círculo crítico de Morgenstern-Price - condición pseudo-estática}
+\begin{tabular}{rrrrrrr}
+\toprule
+\rowcolor{acentoclaro}\textbf{$\Sigma b$ [m]} & \textbf{$\Sigma\,\Delta l$ [m]} & \textbf{$\Sigma W$ [tonf/m]} & \textbf{$\Sigma Q$ [tonf/m]} & \textbf{Actuante} & \textbf{Sismo} & \textbf{Resistente} \\
+\midrule
+36.787 & 42.650 & 399.400 & 39.954 & 145.244 & 87.089 & 195.021 \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= S$ (momentos divididos por el radio), con $\lambda = 0.5312$. $N$ es la fuerza normal en la base y $E$ y $X$, las fuerzas normal y cortante entre dovelas en la cara del pie de cada dovela (compresión positiva).}
 \end{table}
 
 \subsection{Avisos del cálculo}
@@ -533,7 +713,7 @@ Estado & \inestable{} & \inestable{} \\
 \section{Limitaciones y responsabilidad del profesional}
 
 \begin{itemize}[itemsep=2pt]\item Solo se analizan superficies de falla circulares; no se evalúan superficies no circulares.
-\item Se usan los métodos de Fellenius y de Bishop simplificado, por equilibrio límite en dos dimensiones y por metro de profundidad; no se resuelve el equilibrio completo de fuerzas entre dovelas.
+\item Se usan los métodos de Bishop simplificado, Fellenius, Janbu corregido, Spencer y Morgenstern-Price, por equilibrio límite en dos dimensiones y por metro de profundidad; Spencer y Morgenstern-Price satisfacen el equilibrio de fuerzas y de momentos, pero Bishop simplificado, Fellenius y Janbu corregido no resuelven el equilibrio completo de fuerzas entre dovelas; en todos se supone una función de las fuerzas entre dovelas o se las desprecia.
 \item No se modelan grietas de tracción ni elementos de refuerzo (anclajes, geosintéticos, pilotes u otros).
 \item En la condición pseudo-estática, el sismo se representa con el coeficiente horizontal $k_h$ de la norma NEC (análisis pseudo-estático); no se hace un análisis dinámico.
 \item Las cargas externas se toman de servicio, sin mayorar, y no reciben fuerza sísmica.
@@ -548,8 +728,14 @@ Estado & \inestable{} & \inestable{} \\
 
 \begin{enumerate}[itemsep=1pt]\item {\small Estática, Bishop simplificado: FS = 1.335 es menor que el mínimo 1.50 (no cumple).}
 \item {\small Estática, Fellenius: FS = 1.167 es menor que el mínimo 1.50 (no cumple).}
+\item {\small Estática, Janbu corregido: FS = 1.262 es menor que el mínimo 1.50 (no cumple).}
+\item {\small Estática, Spencer: FS = 1.320 es menor que el mínimo 1.50 (no cumple).}
+\item {\small Estática, Morgenstern-Price: FS = 1.322 es menor que el mínimo 1.50 (no cumple).}
 \item {\small Pseudo-estática, Bishop simplificado: FS = 0.825 es menor que el mínimo 1.05 (inestable).}
 \item {\small Pseudo-estática, Fellenius: FS = 0.708 es menor que el mínimo 1.05 (inestable).}
+\item {\small Pseudo-estática, Janbu corregido: FS = 0.765 es menor que el mínimo 1.05 (inestable).}
+\item {\small Pseudo-estática, Spencer: FS = 0.844 es menor que el mínimo 1.05 (inestable).}
+\item {\small Pseudo-estática, Morgenstern-Price: FS = 0.839 es menor que el mínimo 1.05 (inestable).}
 \end{enumerate}
 
 \subsection{Factores de seguridad}
@@ -562,8 +748,14 @@ Estado & \inestable{} & \inestable{} \\
 \midrule
 Estática & Bishop simplificado & \textbf{1.335} & 1.50 & -11.0 \% & \nocumple{} \\
 Estática & Fellenius & \textbf{1.167} & 1.50 & -22.2 \% & \nocumple{} \\
+Estática & Janbu corregido & \textbf{1.262} & 1.50 & -15.9 \% & \nocumple{} \\
+Estática & Spencer & \textbf{1.320} & 1.50 & -12.0 \% & \nocumple{} \\
+Estática & Morgenstern-Price & \textbf{1.322} & 1.50 & -11.9 \% & \nocumple{} \\
 Pseudo-estática & Bishop simplificado & \textbf{0.825} & 1.05 & -21.4 \% & \inestable{} \\
 Pseudo-estática & Fellenius & \textbf{0.708} & 1.05 & -32.5 \% & \inestable{} \\
+Pseudo-estática & Janbu corregido & \textbf{0.765} & 1.05 & -27.2 \% & \inestable{} \\
+Pseudo-estática & Spencer & \textbf{0.844} & 1.05 & -19.6 \% & \inestable{} \\
+Pseudo-estática & Morgenstern-Price & \textbf{0.839} & 1.05 & -20.1 \% & \inestable{} \\
 \bottomrule
 \end{tabular}
 \par\smallskip{\footnotesize\color{gris} Norma NEC, condición permanente. Cumple si FS $\geq$ FS mínimo; FS menor que 1.0 es inestable.}
@@ -583,13 +775,18 @@ Los resultados corresponden a los parámetros de ejemplo.
 
 \section{Notación}
 
-\begin{tabularx}{\linewidth}{@{}p{4.2cm}X@{}}$FS$ & factor de seguridad (momento resistente / momento actuante) \\ $(x_c, y_c)$, $R$ & centro y radio del círculo de falla [m] \\ $b$, $\Delta l$ & ancho horizontal y longitud de la base de la dovela [m] \\ $\alpha$ & inclinación de la base de la dovela [$^{\circ}$] \\ $W$, $Q$ & peso de la dovela y carga externa sobre ella [tonf/m] \\ $W'$ & peso afectado por $k_v$ más la carga externa, $W(1 - k_v) + Q$ [tonf/m] \\ $c'$, $\phi'$ & cohesión [tonf/m$^2$] y ángulo de fricción efectivos [$^{\circ}$] \\ $u$ & presión de poros en la base de la dovela [tonf/m$^2$] \\ $\gamma_{\mathrm{nat}}$, $\gamma_{\mathrm{sat}}$, $\gamma_w$ & pesos unitarios natural, saturado y del agua [tonf/m$^3$] \\ $m_\alpha$ & factor $\cos\alpha + \sin\alpha\tan\phi'/FS$ de Bishop \\ $k_h$, $k_v$ & coeficientes sísmicos horizontal y vertical \\ $d$ & brazo vertical entre el centro del círculo y el centroide de la dovela [m] \\ $y_t$ & nivel de tangencia: el círculo es tangente a la recta $y = y_t$ [m] \\\end{tabularx}
+\begin{tabularx}{\linewidth}{@{}p{4.2cm}X@{}}$FS$ & factor de seguridad (momento resistente / momento actuante) \\ $(x_c, y_c)$, $R$ & centro y radio del círculo de falla [m] \\ $b$, $\Delta l$ & ancho horizontal y longitud de la base de la dovela [m] \\ $\alpha$ & inclinación de la base de la dovela [$^{\circ}$] \\ $W$, $Q$ & peso de la dovela y carga externa sobre ella [tonf/m] \\ $W'$ & peso afectado por $k_v$ más la carga externa, $W(1 - k_v) + Q$ [tonf/m] \\ $c'$, $\phi'$ & cohesión [tonf/m$^2$] y ángulo de fricción efectivos [$^{\circ}$] \\ $u$ & presión de poros en la base de la dovela [tonf/m$^2$] \\ $N$, $S$ & fuerza normal total y resistencia al corte en la base de la dovela [tonf/m] \\ $\gamma_{\mathrm{nat}}$, $\gamma_{\mathrm{sat}}$, $\gamma_w$ & pesos unitarios natural, saturado y del agua [tonf/m$^3$] \\ $m_\alpha$ & factor $\cos\alpha + \sin\alpha\tan\phi'/FS$ \\ $k_h$, $k_v$ & coeficientes sísmicos horizontal y vertical \\ $d$ & brazo vertical entre el centro del círculo y el centroide de la dovela [m] \\ $y_t$ & nivel de tangencia: el círculo es tangente a la recta $y = y_t$ [m] \\ $f_0$, $b_1$, $d/L$ & factor de corrección de Janbu, su coeficiente y la relación entre la flecha máxima y la cuerda de la superficie de falla \\ $E$, $X$ & fuerzas normal y cortante entre dovelas [tonf/m] \\ $\lambda$, $f(x)$ & porción de la función entre dovelas usada y la función ($X = \lambda f E$) \\ $F_m$, $F_f$ & factores de seguridad por equilibrio de momentos y de fuerzas \\\end{tabularx}
 
 \section{Referencias}
 
 \begin{enumerate}[itemsep=1pt]\item Fellenius (1927). Método ordinario de dovelas.
 \item Bishop (1955). Método simplificado de dovelas.
 \item Kramer (1996). Análisis pseudo-estático: fuerza sísmica horizontal en cada dovela.
+\item Janbu (1954, 1957). Método de dovelas con equilibrio de fuerzas y factor de corrección $f_0$.
+\item Spencer (1967). Método de dovelas con relación constante entre las fuerzas entre dovelas.
+\item Morgenstern y Price (1965). Método de dovelas con función de las fuerzas entre dovelas.
+\item Fredlund y Krahn (1977). Formulación general de equilibrio límite (GLE).
+\item Krahn (2003). The 2001 R.M. Hardy Lecture: The limits of limit equilibrium analyses. Can. Geotech. J. 40: 643-660.
 \item Agbelele et al. (2023), WJARR-2023-0874. Fellenius con presión de poros $u\,\Delta l$ y sobrecarga (variante clásica).
 \item Hvorslev y Turnbull. Variante de Fellenius con $u\,\Delta l\cos^{2}\alpha$.
 \item NEC-SE-DS 2015, 3.1.1, Tabla 1
@@ -607,7 +804,7 @@ Los resultados corresponden a los parámetros de ejemplo.
 
 \section{Tablas de dovelas}
 
-Dovelas del círculo crítico de Bishop de cada condición, con los términos de la sumatoria del FS.
+Dovelas del círculo crítico de cada método y de cada condición, con los términos de la sumatoria del FS.
 
 \begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{crrrrrrrrrrrr}
@@ -665,6 +862,235 @@ Dovelas del círculo crítico de Bishop de cada condición, con los términos de
 \end{longtable}
 \endgroup
 {\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= [c'\,b + (W' - u\,b)\tan\phi']/m_\alpha$. Los términos son momentos divididos por el radio.}
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{crrrrrrrrrrr}
+\caption{Dovelas del círculo crítico de Fellenius - condición estática}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} \\
+\midrule
+\endfirsthead
+\caption[]{Dovelas del círculo crítico de Fellenius - condición estática (continuación)}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & 0.981 & 73.52 & 3.459 & 2.929 & 4.906 & 1.000 & 25.00 & 0.000 & 7.513 & 0.000 & 4.495 \\
+2 & 0.807 & 64.92 & 1.905 & 6.075 & 4.037 & 1.000 & 25.00 & 0.000 & 9.159 & 0.000 & 3.904 \\
+3 & 0.174 & 61.29 & 0.362 & 1.624 & 0.868 & 2.000 & 20.00 & 0.000 & 2.186 & 0.000 & 1.159 \\
+4 & 0.878 & 58.06 & 1.660 & 9.549 & 4.392 & 2.000 & 20.00 & 0.000 & 11.830 & 0.000 & 6.005 \\
+5 & 0.103 & 55.11 & 0.179 & 1.257 & 0.513 & 2.000 & 20.00 & 0.068 & 1.452 & 0.000 & 0.723 \\
+6 & 0.981 & 52.25 & 1.603 & 13.329 & 4.906 & 2.000 & 20.00 & 0.715 & 14.419 & 0.000 & 6.851 \\
+7 & 0.981 & 47.37 & 1.449 & 15.496 & 4.906 & 2.000 & 20.00 & 1.772 & 15.010 & 0.000 & 6.992 \\
+8 & 0.018 & 45.01 & 0.026 & 0.307 & 0.091 & 2.000 & 20.00 & 2.259 & 0.282 & 0.000 & 0.133 \\
+9 & 0.963 & 42.86 & 1.314 & 17.026 & 0.000 & 2.000 & 20.00 & 2.660 & 11.581 & 0.000 & 5.898 \\
+10 & 0.981 & 38.74 & 1.258 & 18.908 & 0.000 & 2.000 & 20.00 & 3.393 & 11.833 & 0.000 & 6.330 \\
+11 & 0.981 & 34.82 & 1.195 & 20.270 & 0.000 & 2.000 & 20.00 & 4.018 & 11.573 & 0.000 & 6.699 \\
+12 & 0.075 & 32.76 & 0.089 & 1.599 & 0.000 & 2.000 & 20.00 & 4.325 & 0.865 & 0.000 & 0.527 \\
+13 & 0.906 & 30.92 & 1.056 & 19.360 & 0.000 & 2.000 & 20.00 & 4.566 & 9.949 & 0.000 & 6.402 \\
+14 & 0.981 & 27.46 & 1.106 & 20.824 & 0.000 & 2.000 & 20.00 & 4.988 & 9.603 & 0.000 & 6.929 \\
+15 & 0.981 & 23.97 & 1.074 & 20.543 & 0.000 & 2.000 & 20.00 & 5.352 & 8.346 & 0.000 & 6.888 \\
+16 & 0.981 & 20.57 & 1.048 & 20.130 & 0.000 & 2.000 & 20.00 & 5.645 & 7.074 & 0.000 & 6.802 \\
+17 & 0.981 & 17.25 & 1.027 & 19.595 & 0.000 & 2.000 & 20.00 & 5.872 & 5.811 & 0.000 & 6.670 \\
+18 & 0.981 & 13.99 & 1.011 & 18.944 & 0.000 & 2.000 & 20.00 & 6.038 & 4.579 & 0.000 & 6.491 \\
+19 & 0.981 & 10.77 & 0.999 & 18.183 & 0.000 & 2.000 & 20.00 & 6.144 & 3.398 & 0.000 & 6.265 \\
+20 & 0.981 & 7.59 & 0.990 & 17.316 & 0.000 & 2.000 & 20.00 & 6.194 & 2.286 & 0.000 & 5.996 \\
+21 & 0.981 & 4.42 & 0.984 & 16.346 & 0.000 & 2.000 & 20.00 & 6.188 & 1.261 & 0.000 & 5.683 \\
+22 & 0.981 & 1.28 & 0.981 & 15.275 & 0.000 & 2.000 & 20.00 & 6.128 & 0.340 & 0.000 & 5.332 \\
+23 & 0.981 & -1.87 & 0.982 & 14.103 & 0.000 & 2.000 & 20.00 & 6.014 & -0.459 & 0.000 & 4.945 \\
+24 & 0.981 & -5.02 & 0.985 & 12.830 & 0.000 & 2.000 & 20.00 & 5.846 & -1.122 & 0.000 & 4.526 \\
+25 & 0.847 & -7.96 & 0.855 & 9.976 & 0.000 & 2.000 & 20.00 & 5.642 & -1.382 & 0.000 & 3.550 \\
+26 & 0.134 & -9.55 & 0.136 & 1.483 & 0.000 & 2.000 & 20.00 & 5.517 & -0.246 & 0.000 & 0.531 \\
+27 & 0.520 & -10.61 & 0.529 & 5.491 & 0.000 & 2.000 & 20.00 & 5.421 & -1.011 & 0.000 & 1.979 \\
+28 & 0.461 & -12.22 & 0.471 & 4.499 & 0.000 & 2.000 & 20.00 & 5.140 & -0.952 & 0.000 & 1.662 \\
+29 & 0.981 & -14.60 & 1.014 & 8.354 & 0.000 & 2.000 & 20.00 & 4.481 & -2.105 & 0.000 & 3.316 \\
+30 & 0.358 & -16.82 & 0.374 & 2.622 & 0.000 & 2.000 & 20.00 & 3.853 & -0.759 & 0.000 & 1.137 \\
+31 & 0.623 & -18.47 & 0.657 & 4.232 & 0.000 & 2.000 & 20.00 & 3.576 & -1.341 & 0.000 & 1.920 \\
+32 & 0.981 & -21.21 & 1.052 & 6.117 & 0.000 & 2.000 & 20.00 & 3.281 & -2.212 & 0.000 & 2.923 \\
+33 & 0.981 & -24.62 & 1.079 & 5.343 & 0.000 & 2.000 & 20.00 & 2.866 & -2.226 & 0.000 & 2.800 \\
+34 & 0.415 & -27.09 & 0.466 & 1.998 & 0.000 & 2.000 & 20.00 & 2.535 & -0.910 & 0.000 & 1.149 \\
+35 & 0.566 & -28.87 & 0.647 & 2.446 & 0.000 & 2.000 & 20.00 & 2.273 & -1.181 & 0.000 & 1.538 \\
+36 & 0.981 & -31.76 & 1.154 & 3.380 & 0.000 & 2.000 & 20.00 & 1.813 & -1.779 & 0.000 & 2.592 \\
+37 & 0.981 & -35.54 & 1.206 & 2.161 & 0.000 & 2.000 & 20.00 & 1.159 & -1.256 & 0.000 & 2.543 \\
+38 & 0.981 & -39.50 & 1.272 & 0.754 & 0.000 & 2.000 & 20.00 & 0.404 & -0.480 & 0.000 & 2.568 \\
+\midrule
+\rowcolor{grisclaro}$\Sigma$ & 29.434 &  & 37.653 & 380.675 & 24.619 &  &  &  & 130.931 & 0.000 & 152.855 \\
+\end{longtable}
+\endgroup
+{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= c'\,\Delta l + (W'\cos\alpha - u\,\Delta l)\tan\phi'$. Los términos son momentos divididos por el radio.}
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{crrrrrrrrrrrrr}
+\caption{Dovelas del círculo crítico de Janbu - condición estática}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} & \textbf{\shortstack{$N$\\{}[tonf/m]}} \\
+\midrule
+\endfirsthead
+\caption[]{Dovelas del círculo crítico de Janbu - condición estática (continuación)}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} & \textbf{\shortstack{$N$\\{}[tonf/m]}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & 0.808 & 70.09 & 2.372 & 1.621 & 4.038 & 1.000 & 25.00 & 0.000 & 4.926 & 0.000 & 1.639 & 0.716 & 5.239 \\
+2 & 0.808 & 62.97 & 1.777 & 4.393 & 4.038 & 1.000 & 25.00 & 0.000 & 7.781 & 0.000 & 2.659 & 0.810 & 8.735 \\
+3 & 0.808 & 57.35 & 1.497 & 6.460 & 4.038 & 1.000 & 25.00 & 0.000 & 9.056 & 0.000 & 3.514 & 0.876 & 10.757 \\
+4 & 0.229 & 54.10 & 0.391 & 2.161 & 1.147 & 1.000 & 25.00 & 0.000 & 2.705 & 0.000 & 1.142 & 0.910 & 3.339 \\
+5 & 0.578 & 51.83 & 0.935 & 5.984 & 2.891 & 2.000 & 20.00 & 0.000 & 6.937 & 0.000 & 3.141 & 0.863 & 8.824 \\
+6 & 0.600 & 48.66 & 0.908 & 6.953 & 2.998 & 2.000 & 20.00 & 0.000 & 7.373 & 0.000 & 3.560 & 0.894 & 9.821 \\
+7 & 0.203 & 46.60 & 0.296 & 2.517 & 0.000 & 2.000 & 20.00 & 0.000 & 1.709 & 0.000 & 0.995 & 0.914 & 2.352 \\
+8 & 0.005 & 46.08 & 0.007 & 0.060 & 0.000 & 2.000 & 20.00 & 0.002 & 0.040 & 0.000 & 0.024 & 0.918 & 0.056 \\
+9 & 0.808 & 44.13 & 1.125 & 10.760 & 0.000 & 2.000 & 20.00 & 0.351 & 7.080 & 0.000 & 4.168 & 0.935 & 10.168 \\
+10 & 0.808 & 40.38 & 1.060 & 11.883 & 0.000 & 2.000 & 20.00 & 0.997 & 7.342 & 0.000 & 4.464 & 0.964 & 11.332 \\
+11 & 0.808 & 36.83 & 1.009 & 12.869 & 0.000 & 2.000 & 20.00 & 1.553 & 7.363 & 0.000 & 4.737 & 0.987 & 12.283 \\
+12 & 0.369 & 34.33 & 0.447 & 6.178 & 0.000 & 2.000 & 20.00 & 1.916 & 3.320 & 0.000 & 2.250 & 1.002 & 5.888 \\
+13 & 0.439 & 32.67 & 0.521 & 7.450 & 0.000 & 2.000 & 20.00 & 2.138 & 3.824 & 0.000 & 2.707 & 1.010 & 7.085 \\
+14 & 0.808 & 30.17 & 0.934 & 13.685 & 0.000 & 2.000 & 20.00 & 2.444 & 6.516 & 0.000 & 4.976 & 1.021 & 12.965 \\
+15 & 0.808 & 27.01 & 0.907 & 13.573 & 0.000 & 2.000 & 20.00 & 2.795 & 5.818 & 0.000 & 4.948 & 1.032 & 12.811 \\
+16 & 0.808 & 23.94 & 0.884 & 13.376 & 0.000 & 2.000 & 20.00 & 3.090 & 5.112 & 0.000 & 4.898 & 1.040 & 12.599 \\
+17 & 0.808 & 20.94 & 0.865 & 13.101 & 0.000 & 2.000 & 20.00 & 3.334 & 4.407 & 0.000 & 4.828 & 1.045 & 12.334 \\
+18 & 0.808 & 17.99 & 0.849 & 12.751 & 0.000 & 2.000 & 20.00 & 3.530 & 3.714 & 0.000 & 4.739 & 1.047 & 12.021 \\
+19 & 0.808 & 15.10 & 0.837 & 12.332 & 0.000 & 2.000 & 20.00 & 3.681 & 3.039 & 0.000 & 4.632 & 1.047 & 11.665 \\
+20 & 0.808 & 12.25 & 0.826 & 11.846 & 0.000 & 2.000 & 20.00 & 3.787 & 2.389 & 0.000 & 4.509 & 1.043 & 11.264 \\
+21 & 0.808 & 9.42 & 0.819 & 11.295 & 0.000 & 2.000 & 20.00 & 3.852 & 1.771 & 0.000 & 4.368 & 1.038 & 10.821 \\
+22 & 0.808 & 6.62 & 0.813 & 10.682 & 0.000 & 2.000 & 20.00 & 3.876 & 1.191 & 0.000 & 4.211 & 1.029 & 10.332 \\
+23 & 0.808 & 3.83 & 0.809 & 10.008 & 0.000 & 2.000 & 20.00 & 3.861 & 0.655 & 0.000 & 4.039 & 1.019 & 9.798 \\
+24 & 0.808 & 1.06 & 0.808 & 9.273 & 0.000 & 2.000 & 20.00 & 3.805 & 0.170 & 0.000 & 3.849 & 1.006 & 9.213 \\
+25 & 0.808 & -1.71 & 0.808 & 8.478 & 0.000 & 2.000 & 20.00 & 3.711 & -0.257 & 0.000 & 3.644 & 0.990 & 8.575 \\
+26 & 0.808 & -4.49 & 0.810 & 7.623 & 0.000 & 2.000 & 20.00 & 3.577 & -0.617 & 0.000 & 3.422 & 0.973 & 7.877 \\
+27 & 0.808 & -7.28 & 0.814 & 6.707 & 0.000 & 2.000 & 20.00 & 3.404 & -0.901 & 0.000 & 3.182 & 0.952 & 7.112 \\
+28 & 0.799 & -10.07 & 0.812 & 5.676 & 0.000 & 2.000 & 20.00 & 3.193 & -1.086 & 0.000 & 2.896 & 0.930 & 6.212 \\
+29 & 0.008 & -11.48 & 0.008 & 0.054 & 0.000 & 2.000 & 20.00 & 3.076 & -0.012 & 0.000 & 0.029 & 0.918 & 0.060 \\
+30 & 0.646 & -12.63 & 0.662 & 3.845 & 0.000 & 2.000 & 20.00 & 2.966 & -0.954 & 0.000 & 2.144 & 0.908 & 4.362 \\
+31 & 0.161 & -14.05 & 0.166 & 0.854 & 0.000 & 2.000 & 20.00 & 2.784 & -0.241 & 0.000 & 0.510 & 0.894 & 0.993 \\
+32 & 0.808 & -15.78 & 0.839 & 3.570 & 0.000 & 2.000 & 20.00 & 2.327 & -1.176 & 0.000 & 2.446 & 0.878 & 4.325 \\
+33 & 0.808 & -18.68 & 0.853 & 2.359 & 0.000 & 2.000 & 20.00 & 1.537 & -1.019 & 0.000 & 2.260 & 0.847 & 3.181 \\
+34 & 0.023 & -20.19 & 0.025 & 0.049 & 0.000 & 2.000 & 20.00 & 1.120 & -0.025 & 0.000 & 0.062 & 0.831 & 0.073 \\
+35 & 0.784 & -21.68 & 0.844 & 1.418 & 0.000 & 2.000 & 20.00 & 0.952 & -0.844 & 0.000 & 2.070 & 0.814 & 2.284 \\
+36 & 0.808 & -24.66 & 0.889 & 0.937 & 0.000 & 2.000 & 20.00 & 0.610 & -0.804 & 0.000 & 2.073 & 0.779 & 1.927 \\
+37 & 0.808 & -27.75 & 0.913 & 0.326 & 0.000 & 2.000 & 20.00 & 0.212 & -0.645 & 0.000 & 1.999 & 0.740 & 1.386 \\
+\midrule
+\rowcolor{grisclaro}$\Sigma$ & 24.230 &  & 30.140 & 253.105 & 19.152 &  &  &  & 95.657 & 0.000 & 111.738 &  & 270.070 \\
+\end{longtable}
+\endgroup
+{\footnotesize\color{gris} Actuante $= N\sin\alpha$ y sismo $= k_h W$; resistente $= S\cos\alpha$, con $S = c'\,\Delta l + (N - u\,\Delta l)\tan\phi'$. Son fuerzas horizontales; el FS corregido es $f_0\,F$.}
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{crrrrrrrrrrrrrrr}
+\caption{Dovelas del círculo crítico de Spencer - condición estática}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} & \textbf{\shortstack{$N$\\{}[tonf/m]}} & \textbf{\shortstack{$E$\\{}[tonf/m]}} & \textbf{\shortstack{$X$\\{}[tonf/m]}} \\
+\midrule
+\endfirsthead
+\caption[]{Dovelas del círculo crítico de Spencer - condición estática (continuación)}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} & \textbf{\shortstack{$N$\\{}[tonf/m]}} & \textbf{\shortstack{$E$\\{}[tonf/m]}} & \textbf{\shortstack{$X$\\{}[tonf/m]}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & 0.713 & 60.37 & 1.441 & 0.804 & 3.563 & 1.000 & 25.00 & 0.000 & 3.795 & 0.000 & 2.990 & 0.801 & 3.321 & 1.767 & 0.756 \\
+2 & 0.713 & 56.35 & 1.286 & 2.293 & 3.563 & 1.000 & 25.00 & 0.000 & 4.875 & 0.000 & 3.482 & 0.848 & 4.709 & 4.226 & 1.808 \\
+3 & 0.713 & 52.71 & 1.176 & 3.580 & 3.563 & 1.000 & 25.00 & 0.000 & 5.683 & 0.000 & 3.913 & 0.887 & 5.869 & 7.100 & 3.037 \\
+4 & 0.713 & 49.36 & 1.094 & 4.713 & 3.563 & 1.000 & 25.00 & 0.000 & 6.280 & 0.000 & 4.301 & 0.919 & 6.877 & 10.197 & 4.362 \\
+5 & 0.476 & 46.72 & 0.694 & 3.718 & 2.379 & 1.000 & 25.00 & 0.000 & 4.439 & 0.000 & 3.073 & 0.943 & 5.101 & 12.316 & 5.268 \\
+6 & 0.237 & 45.20 & 0.336 & 2.009 & 0.000 & 1.000 & 25.00 & 0.000 & 1.426 & 0.000 & 1.107 & 0.955 & 1.653 & 12.899 & 5.517 \\
+7 & 0.713 & 43.26 & 0.979 & 6.629 & 0.000 & 1.000 & 25.00 & 0.000 & 4.543 & 0.000 & 3.547 & 0.970 & 5.507 & 14.717 & 6.295 \\
+8 & 0.382 & 41.07 & 0.506 & 3.897 & 0.000 & 1.000 & 25.00 & 0.000 & 2.560 & 0.000 & 2.030 & 0.986 & 3.268 & 15.705 & 6.717 \\
+9 & 0.331 & 39.69 & 0.430 & 3.555 & 0.000 & 2.000 & 20.00 & 0.000 & 2.270 & 0.000 & 1.942 & 0.946 & 2.973 & 16.472 & 7.046 \\
+10 & 0.713 & 37.73 & 0.901 & 8.176 & 0.000 & 2.000 & 20.00 & 0.000 & 5.003 & 0.000 & 4.319 & 0.960 & 6.917 & 18.117 & 7.749 \\
+11 & 0.626 & 35.27 & 0.766 & 7.726 & 0.000 & 2.000 & 20.00 & 0.000 & 4.461 & 0.000 & 3.943 & 0.976 & 6.624 & 19.503 & 8.342 \\
+12 & 0.087 & 33.98 & 0.105 & 1.108 & 0.000 & 2.000 & 20.00 & 0.000 & 0.619 & 0.000 & 0.558 & 0.983 & 0.957 & 19.688 & 8.421 \\
+13 & 0.330 & 33.25 & 0.394 & 4.198 & 0.000 & 2.000 & 20.00 & 0.000 & 2.302 & 0.000 & 2.112 & 0.987 & 3.636 & 20.343 & 8.701 \\
+14 & 0.383 & 32.00 & 0.451 & 4.870 & 0.000 & 2.000 & 20.00 & 0.098 & 2.580 & 0.000 & 2.432 & 0.994 & 4.245 & 21.030 & 8.995 \\
+15 & 0.713 & 30.12 & 0.824 & 9.035 & 0.000 & 2.000 & 20.00 & 0.364 & 4.533 & 0.000 & 4.435 & 1.003 & 7.958 & 22.118 & 9.460 \\
+16 & 0.713 & 27.71 & 0.805 & 8.954 & 0.000 & 2.000 & 20.00 & 0.678 & 4.164 & 0.000 & 4.322 & 1.013 & 7.998 & 22.939 & 9.812 \\
+17 & 0.713 & 25.36 & 0.789 & 8.823 & 0.000 & 2.000 & 20.00 & 0.955 & 3.779 & 0.000 & 4.213 & 1.022 & 7.996 & 23.481 & 10.043 \\
+18 & 0.713 & 23.05 & 0.774 & 8.644 & 0.000 & 2.000 & 20.00 & 1.197 & 3.385 & 0.000 & 4.106 & 1.028 & 7.953 & 23.733 & 10.152 \\
+19 & 0.713 & 20.79 & 0.762 & 8.419 & 0.000 & 2.000 & 20.00 & 1.404 & 2.988 & 0.000 & 4.000 & 1.033 & 7.873 & 23.695 & 10.135 \\
+20 & 0.713 & 18.55 & 0.752 & 8.151 & 0.000 & 2.000 & 20.00 & 1.580 & 2.594 & 0.000 & 3.894 & 1.036 & 7.756 & 23.367 & 9.995 \\
+21 & 0.713 & 16.35 & 0.743 & 7.841 & 0.000 & 2.000 & 20.00 & 1.725 & 2.207 & 0.000 & 3.786 & 1.037 & 7.603 & 22.755 & 9.733 \\
+22 & 0.713 & 14.17 & 0.735 & 7.491 & 0.000 & 2.000 & 20.00 & 1.840 & 1.834 & 0.000 & 3.676 & 1.037 & 7.414 & 21.870 & 9.355 \\
+23 & 0.713 & 12.01 & 0.728 & 7.102 & 0.000 & 2.000 & 20.00 & 1.927 & 1.478 & 0.000 & 3.562 & 1.035 & 7.187 & 20.727 & 8.865 \\
+24 & 0.713 & 9.87 & 0.723 & 6.675 & 0.000 & 2.000 & 20.00 & 1.985 & 1.144 & 0.000 & 3.444 & 1.032 & 6.923 & 19.343 & 8.274 \\
+25 & 0.713 & 7.74 & 0.719 & 6.212 & 0.000 & 2.000 & 20.00 & 2.016 & 0.836 & 0.000 & 3.319 & 1.028 & 6.618 & 17.744 & 7.589 \\
+26 & 0.713 & 5.62 & 0.716 & 5.711 & 0.000 & 2.000 & 20.00 & 2.021 & 0.559 & 0.000 & 3.188 & 1.022 & 6.270 & 15.955 & 6.824 \\
+27 & 0.713 & 3.51 & 0.714 & 5.175 & 0.000 & 2.000 & 20.00 & 1.998 & 0.317 & 0.000 & 3.047 & 1.015 & 5.876 & 14.011 & 5.993 \\
+28 & 0.713 & 1.40 & 0.713 & 4.603 & 0.000 & 2.000 & 20.00 & 1.950 & 0.113 & 0.000 & 2.897 & 1.006 & 5.433 & 11.951 & 5.112 \\
+29 & 0.713 & -0.70 & 0.713 & 3.996 & 0.000 & 2.000 & 20.00 & 1.875 & -0.049 & 0.000 & 2.734 & 0.997 & 4.933 & 9.820 & 4.200 \\
+30 & 0.713 & -2.80 & 0.713 & 3.353 & 0.000 & 2.000 & 20.00 & 1.774 & -0.164 & 0.000 & 2.558 & 0.985 & 4.372 & 7.671 & 3.281 \\
+31 & 0.345 & -4.37 & 0.346 & 1.384 & 0.000 & 2.000 & 20.00 & 1.685 & -0.105 & 0.000 & 1.170 & 0.976 & 1.896 & 6.643 & 2.841 \\
+32 & 0.367 & -5.42 & 0.369 & 1.296 & 0.000 & 2.000 & 20.00 & 1.615 & -0.122 & 0.000 & 1.194 & 0.969 & 1.849 & 5.568 & 2.381 \\
+33 & 0.287 & -6.39 & 0.289 & 0.883 & 0.000 & 2.000 & 20.00 & 1.545 & -0.098 & 0.000 & 0.895 & 0.963 & 1.317 & 4.748 & 2.031 \\
+34 & 0.425 & -7.45 & 0.429 & 1.086 & 0.000 & 2.000 & 20.00 & 1.343 & -0.141 & 0.000 & 1.279 & 0.956 & 1.733 & 3.562 & 1.524 \\
+35 & 0.713 & -9.15 & 0.722 & 1.189 & 0.000 & 2.000 & 20.00 & 0.878 & -0.189 & 0.000 & 2.039 & 0.943 & 2.270 & 1.676 & 0.717 \\
+36 & 0.662 & -11.21 & 0.675 & 0.374 & 0.000 & 2.000 & 20.00 & 0.297 & -0.073 & 0.000 & 1.760 & 0.927 & 1.328 & 0.110 & 0.047 \\
+37 & 0.051 & -12.28 & 0.052 & 0.001 & 0.000 & 2.000 & 20.00 & 0.006 & 0.000 & 0.000 & 0.129 & 0.918 & 0.070 & 0.000 & 0.000 \\
+\midrule
+\rowcolor{grisclaro}$\Sigma$ & 21.377 &  & 25.364 & 173.675 & 16.630 &  &  &  & 79.827 & 0.000 & 105.397 &  &  &  &  \\
+\end{longtable}
+\endgroup
+{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= S$ (momentos divididos por el radio), con $\lambda = 0.4277$. $N$ es la fuerza normal en la base y $E$ y $X$, las fuerzas normal y cortante entre dovelas en la cara del pie de cada dovela (compresión positiva).}
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{crrrrrrrrrrrrrrr}
+\caption{Dovelas del círculo crítico de Morgenstern-Price - condición estática}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} & \textbf{\shortstack{$N$\\{}[tonf/m]}} & \textbf{\shortstack{$E$\\{}[tonf/m]}} & \textbf{\shortstack{$X$\\{}[tonf/m]}} \\
+\midrule
+\endfirsthead
+\caption[]{Dovelas del círculo crítico de Morgenstern-Price - condición estática (continuación)}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} & \textbf{\shortstack{$N$\\{}[tonf/m]}} & \textbf{\shortstack{$E$\\{}[tonf/m]}} & \textbf{\shortstack{$X$\\{}[tonf/m]}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & 0.713 & 60.37 & 1.441 & 0.804 & 3.563 & 1.000 & 25.00 & 0.000 & 3.795 & 0.000 & 3.353 & 0.801 & 4.099 & 2.309 & 0.136 \\
+2 & 0.713 & 56.35 & 1.286 & 2.293 & 3.563 & 1.000 & 25.00 & 0.000 & 4.875 & 0.000 & 3.801 & 0.848 & 5.395 & 5.207 & 0.609 \\
+3 & 0.713 & 52.71 & 1.176 & 3.580 & 3.563 & 1.000 & 25.00 & 0.000 & 5.683 & 0.000 & 4.119 & 0.886 & 6.311 & 8.340 & 1.450 \\
+4 & 0.713 & 49.36 & 1.094 & 4.713 & 3.563 & 1.000 & 25.00 & 0.000 & 6.280 & 0.000 & 4.373 & 0.919 & 7.031 & 11.522 & 2.637 \\
+5 & 0.476 & 46.72 & 0.694 & 3.718 & 2.379 & 1.000 & 25.00 & 0.000 & 4.439 & 0.000 & 3.047 & 0.942 & 5.046 & 13.616 & 3.598 \\
+6 & 0.237 & 45.20 & 0.336 & 2.009 & 0.000 & 1.000 & 25.00 & 0.000 & 1.426 & 0.000 & 1.044 & 0.955 & 1.518 & 14.136 & 3.977 \\
+7 & 0.713 & 43.26 & 0.979 & 6.629 & 0.000 & 1.000 & 25.00 & 0.000 & 4.543 & 0.000 & 3.328 & 0.970 & 5.039 & 15.757 & 5.212 \\
+8 & 0.382 & 41.07 & 0.506 & 3.897 & 0.000 & 1.000 & 25.00 & 0.000 & 2.560 & 0.000 & 1.897 & 0.986 & 2.982 & 16.634 & 5.918 \\
+9 & 0.331 & 39.69 & 0.430 & 3.555 & 0.000 & 2.000 & 20.00 & 0.000 & 2.270 & 0.000 & 1.841 & 0.945 & 2.697 & 17.285 & 6.509 \\
+10 & 0.713 & 37.73 & 0.901 & 8.176 & 0.000 & 2.000 & 20.00 & 0.000 & 5.003 & 0.000 & 4.092 & 0.959 & 6.292 & 18.687 & 7.815 \\
+11 & 0.626 & 35.27 & 0.766 & 7.726 & 0.000 & 2.000 & 20.00 & 0.000 & 4.461 & 0.000 & 3.737 & 0.975 & 6.056 & 19.876 & 8.964 \\
+12 & 0.087 & 33.98 & 0.105 & 1.108 & 0.000 & 2.000 & 20.00 & 0.000 & 0.619 & 0.000 & 0.529 & 0.983 & 0.877 & 20.035 & 9.121 \\
+13 & 0.330 & 33.25 & 0.394 & 4.198 & 0.000 & 2.000 & 20.00 & 0.000 & 2.302 & 0.000 & 2.004 & 0.987 & 3.338 & 20.598 & 9.696 \\
+14 & 0.383 & 32.00 & 0.451 & 4.870 & 0.000 & 2.000 & 20.00 & 0.098 & 2.580 & 0.000 & 2.309 & 0.994 & 3.909 & 21.188 & 10.326 \\
+15 & 0.713 & 30.12 & 0.824 & 9.035 & 0.000 & 2.000 & 20.00 & 0.364 & 4.533 & 0.000 & 4.224 & 1.003 & 7.378 & 22.126 & 11.375 \\
+16 & 0.713 & 27.71 & 0.805 & 8.954 & 0.000 & 2.000 & 20.00 & 0.678 & 4.164 & 0.000 & 4.144 & 1.013 & 7.508 & 22.843 & 12.225 \\
+17 & 0.713 & 25.36 & 0.789 & 8.823 & 0.000 & 2.000 & 20.00 & 0.955 & 3.779 & 0.000 & 4.078 & 1.022 & 7.625 & 23.322 & 12.837 \\
+18 & 0.713 & 23.05 & 0.774 & 8.644 & 0.000 & 2.000 & 20.00 & 1.197 & 3.385 & 0.000 & 4.024 & 1.028 & 7.728 & 23.547 & 13.178 \\
+19 & 0.713 & 20.79 & 0.762 & 8.419 & 0.000 & 2.000 & 20.00 & 1.404 & 2.988 & 0.000 & 3.977 & 1.033 & 7.810 & 23.507 & 13.228 \\
+20 & 0.713 & 18.55 & 0.752 & 8.151 & 0.000 & 2.000 & 20.00 & 1.580 & 2.594 & 0.000 & 3.933 & 1.036 & 7.864 & 23.188 & 12.977 \\
+21 & 0.713 & 16.35 & 0.743 & 7.841 & 0.000 & 2.000 & 20.00 & 1.725 & 2.207 & 0.000 & 3.886 & 1.037 & 7.878 & 22.585 & 12.432 \\
+22 & 0.713 & 14.17 & 0.735 & 7.491 & 0.000 & 2.000 & 20.00 & 1.840 & 1.834 & 0.000 & 3.832 & 1.037 & 7.841 & 21.695 & 11.611 \\
+23 & 0.713 & 12.01 & 0.728 & 7.102 & 0.000 & 2.000 & 20.00 & 1.927 & 1.478 & 0.000 & 3.764 & 1.035 & 7.741 & 20.521 & 10.549 \\
+24 & 0.713 & 9.87 & 0.723 & 6.675 & 0.000 & 2.000 & 20.00 & 1.985 & 1.144 & 0.000 & 3.677 & 1.032 & 7.563 & 19.077 & 9.297 \\
+25 & 0.713 & 7.74 & 0.719 & 6.212 & 0.000 & 2.000 & 20.00 & 2.016 & 0.836 & 0.000 & 3.566 & 1.028 & 7.297 & 17.387 & 7.916 \\
+26 & 0.713 & 5.62 & 0.716 & 5.711 & 0.000 & 2.000 & 20.00 & 2.021 & 0.559 & 0.000 & 3.428 & 1.022 & 6.931 & 15.485 & 6.476 \\
+27 & 0.713 & 3.51 & 0.714 & 5.175 & 0.000 & 2.000 & 20.00 & 1.998 & 0.317 & 0.000 & 3.259 & 1.015 & 6.459 & 13.420 & 5.053 \\
+28 & 0.713 & 1.40 & 0.713 & 4.603 & 0.000 & 2.000 & 20.00 & 1.950 & 0.113 & 0.000 & 3.060 & 1.006 & 5.880 & 11.250 & 3.721 \\
+29 & 0.713 & -0.70 & 0.713 & 3.996 & 0.000 & 2.000 & 20.00 & 1.875 & -0.049 & 0.000 & 2.831 & 0.997 & 5.199 & 9.046 & 2.545 \\
+30 & 0.713 & -2.80 & 0.713 & 3.353 & 0.000 & 2.000 & 20.00 & 1.774 & -0.164 & 0.000 & 2.576 & 0.985 & 4.424 & 6.883 & 1.575 \\
+31 & 0.345 & -4.37 & 0.346 & 1.384 & 0.000 & 2.000 & 20.00 & 1.685 & -0.105 & 0.000 & 1.150 & 0.976 & 1.840 & 5.876 & 1.190 \\
+32 & 0.367 & -5.42 & 0.369 & 1.296 & 0.000 & 2.000 & 20.00 & 1.615 & -0.122 & 0.000 & 1.152 & 0.970 & 1.733 & 4.844 & 0.842 \\
+33 & 0.287 & -6.39 & 0.289 & 0.883 & 0.000 & 2.000 & 20.00 & 1.545 & -0.098 & 0.000 & 0.848 & 0.963 & 1.188 & 4.075 & 0.616 \\
+34 & 0.425 & -7.45 & 0.429 & 1.086 & 0.000 & 2.000 & 20.00 & 1.343 & -0.141 & 0.000 & 1.187 & 0.956 & 1.481 & 2.993 & 0.350 \\
+35 & 0.713 & -9.15 & 0.722 & 1.189 & 0.000 & 2.000 & 20.00 & 0.878 & -0.189 & 0.000 & 1.832 & 0.943 & 1.702 & 1.354 & 0.080 \\
+36 & 0.662 & -11.21 & 0.675 & 0.374 & 0.000 & 2.000 & 20.00 & 0.297 & -0.073 & 0.000 & 1.528 & 0.927 & 0.691 & 0.086 & 0.000 \\
+37 & 0.051 & -12.28 & 0.052 & 0.001 & 0.000 & 2.000 & 20.00 & 0.006 & 0.000 & 0.000 & 0.110 & 0.919 & 0.019 & 0.000 & 0.000 \\
+\midrule
+\rowcolor{grisclaro}$\Sigma$ & 21.377 &  & 25.364 & 173.675 & 16.630 &  &  &  & 79.827 & 0.000 & 105.540 &  &  &  &  \\
+\end{longtable}
+\endgroup
+{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= S$ (momentos divididos por el radio), con $\lambda = 0.5627$. $N$ es la fuerza normal en la base y $E$ y $X$, las fuerzas normal y cortante entre dovelas en la cara del pie de cada dovela (compresión positiva).}
 
 \begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{crrrrrrrrrrrr}
@@ -727,6 +1153,245 @@ Dovelas del círculo crítico de Bishop de cada condición, con los términos de
 \end{longtable}
 \endgroup
 {\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= [c'\,b + (W' - u\,b)\tan\phi']/m_\alpha$. Los términos son momentos divididos por el radio.}
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{crrrrrrrrrrr}
+\caption{Dovelas del círculo crítico de Fellenius - condición pseudo-estática}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} \\
+\midrule
+\endfirsthead
+\caption[]{Dovelas del círculo crítico de Fellenius - condición pseudo-estática (continuación)}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & 1.246 & 74.28 & 4.597 & 4.962 & 6.229 & 1.000 & 25.00 & 0.000 & 10.772 & 0.342 & 6.011 \\
+2 & 0.200 & 68.20 & 0.538 & 1.679 & 0.999 & 2.000 & 20.00 & 0.000 & 2.486 & 0.133 & 1.438 \\
+3 & 0.648 & 65.70 & 1.575 & 6.547 & 3.241 & 2.000 & 20.00 & 0.000 & 8.921 & 0.556 & 4.616 \\
+4 & 0.797 & 61.83 & 1.689 & 10.182 & 3.987 & 2.000 & 20.00 & 0.700 & 12.491 & 0.955 & 5.382 \\
+5 & 1.446 & 56.72 & 2.634 & 23.517 & 7.228 & 2.000 & 20.00 & 2.421 & 25.702 & 2.478 & 9.088 \\
+6 & 1.446 & 50.89 & 2.292 & 28.967 & 7.228 & 2.000 & 20.00 & 4.251 & 28.085 & 3.401 & 9.348 \\
+7 & 1.446 & 45.73 & 2.071 & 33.429 & 7.228 & 2.000 & 20.00 & 5.721 & 29.112 & 4.253 & 10.159 \\
+8 & 0.626 & 42.28 & 0.846 & 15.695 & 3.131 & 2.000 & 20.00 & 6.632 & 12.664 & 2.093 & 4.719 \\
+9 & 0.819 & 40.01 & 1.070 & 21.515 & 0.000 & 2.000 & 20.00 & 7.180 & 13.833 & 2.951 & 5.342 \\
+10 & 1.446 & 36.62 & 1.801 & 40.361 & 0.000 & 2.000 & 20.00 & 7.935 & 24.073 & 5.750 & 10.192 \\
+11 & 0.735 & 33.44 & 0.881 & 21.604 & 0.000 & 2.000 & 20.00 & 8.594 & 11.906 & 3.179 & 5.568 \\
+12 & 0.711 & 31.42 & 0.833 & 21.200 & 0.000 & 2.000 & 20.00 & 8.973 & 11.050 & 3.207 & 5.531 \\
+13 & 1.446 & 28.49 & 1.645 & 42.920 & 0.000 & 2.000 & 20.00 & 9.463 & 20.470 & 6.830 & 11.355 \\
+14 & 1.446 & 24.66 & 1.591 & 42.384 & 0.000 & 2.000 & 20.00 & 10.026 & 17.683 & 7.167 & 11.397 \\
+15 & 1.446 & 20.95 & 1.548 & 41.532 & 0.000 & 2.000 & 20.00 & 10.474 & 14.847 & 7.407 & 11.312 \\
+16 & 1.446 & 17.32 & 1.514 & 40.387 & 0.000 & 2.000 & 20.00 & 10.816 & 12.026 & 7.550 & 11.100 \\
+17 & 1.446 & 13.77 & 1.488 & 38.969 & 0.000 & 2.000 & 20.00 & 11.057 & 9.277 & 7.596 & 10.762 \\
+18 & 1.446 & 10.27 & 1.469 & 37.292 & 0.000 & 2.000 & 20.00 & 11.205 & 6.651 & 7.545 & 10.302 \\
+19 & 1.446 & 6.81 & 1.456 & 35.365 & 0.000 & 2.000 & 20.00 & 11.262 & 4.196 & 7.397 & 9.725 \\
+20 & 1.446 & 3.38 & 1.448 & 33.195 & 0.000 & 2.000 & 20.00 & 11.230 & 1.956 & 7.152 & 9.038 \\
+21 & 0.270 & 1.35 & 0.271 & 5.953 & 0.000 & 2.000 & 20.00 & 11.181 & 0.140 & 1.304 & 1.606 \\
+22 & 0.655 & 0.25 & 0.655 & 14.055 & 0.000 & 2.000 & 20.00 & 11.134 & 0.062 & 3.103 & 3.772 \\
+23 & 0.521 & -1.14 & 0.521 & 10.801 & 0.000 & 2.000 & 20.00 & 10.920 & -0.215 & 2.409 & 2.902 \\
+24 & 1.279 & -3.27 & 1.282 & 24.986 & 0.000 & 2.000 & 20.00 & 10.279 & -1.425 & 5.654 & 6.848 \\
+25 & 0.166 & -4.98 & 0.167 & 3.096 & 0.000 & 2.000 & 20.00 & 9.808 & -0.269 & 0.708 & 0.861 \\
+26 & 1.446 & -6.90 & 1.456 & 26.679 & 0.000 & 2.000 & 20.00 & 9.714 & -3.207 & 6.084 & 7.404 \\
+27 & 1.388 & -10.30 & 1.411 & 25.059 & 0.000 & 2.000 & 20.00 & 9.500 & -4.478 & 5.682 & 6.917 \\
+28 & 0.057 & -12.03 & 0.059 & 1.019 & 0.000 & 2.000 & 20.00 & 9.368 & -0.212 & 0.230 & 0.280 \\
+29 & 1.446 & -13.86 & 1.489 & 25.222 & 0.000 & 2.000 & 20.00 & 9.183 & -6.044 & 5.672 & 6.914 \\
+30 & 1.446 & -17.42 & 1.515 & 24.110 & 0.000 & 2.000 & 20.00 & 8.778 & -7.217 & 5.364 & 6.562 \\
+31 & 0.802 & -20.22 & 0.854 & 12.800 & 0.000 & 2.000 & 20.00 & 8.404 & -4.424 & 2.819 & 3.467 \\
+32 & 0.644 & -22.05 & 0.695 & 9.943 & 0.000 & 2.000 & 20.00 & 8.126 & -3.733 & 2.174 & 2.689 \\
+33 & 1.446 & -24.76 & 1.592 & 21.062 & 0.000 & 2.000 & 20.00 & 7.662 & -8.820 & 4.546 & 5.706 \\
+34 & 0.161 & -26.85 & 0.180 & 2.226 & 0.000 & 2.000 & 20.00 & 7.288 & -1.005 & 0.475 & 0.605 \\
+35 & 1.285 & -28.80 & 1.466 & 16.852 & 0.000 & 2.000 & 20.00 & 6.823 & -8.119 & 3.560 & 4.666 \\
+36 & 1.446 & -32.56 & 1.715 & 16.703 & 0.000 & 2.000 & 20.00 & 5.856 & -8.991 & 3.449 & 4.898 \\
+37 & 1.446 & -36.73 & 1.804 & 13.938 & 0.000 & 2.000 & 20.00 & 4.695 & -8.335 & 2.796 & 4.591 \\
+38 & 1.446 & -41.13 & 1.919 & 10.707 & 0.000 & 2.000 & 20.00 & 3.364 & -7.043 & 2.075 & 4.424 \\
+39 & 1.446 & -45.86 & 2.076 & 6.912 & 0.000 & 2.000 & 20.00 & 1.827 & -4.960 & 1.285 & 4.523 \\
+40 & 0.100 & -48.49 & 0.151 & 0.325 & 0.000 & 2.000 & 20.00 & 0.940 & -0.244 & 0.059 & 0.329 \\
+41 & 0.676 & -49.91 & 1.049 & 1.593 & 0.000 & 1.000 & 25.00 & 0.439 & -1.218 & 0.284 & 1.313 \\
+42 & 0.670 & -52.45 & 1.099 & 0.525 & 0.000 & 1.000 & 25.00 & 0.000 & -0.417 & 0.091 & 1.248 \\
+\midrule
+\rowcolor{grisclaro}$\Sigma$ & 43.367 &  & 56.409 & 816.267 & 39.269 &  &  &  & 198.027 & 147.768 & 244.913 \\
+\end{longtable}
+\endgroup
+{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= c'\,\Delta l + (W'\cos\alpha - u\,\Delta l)\tan\phi'$. Los términos son momentos divididos por el radio.}
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{crrrrrrrrrrrrr}
+\caption{Dovelas del círculo crítico de Janbu - condición pseudo-estática}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} & \textbf{\shortstack{$N$\\{}[tonf/m]}} \\
+\midrule
+\endfirsthead
+\caption[]{Dovelas del círculo crítico de Janbu - condición pseudo-estática (continuación)}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} & \textbf{\shortstack{$N$\\{}[tonf/m]}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & 0.962 & 69.52 & 2.751 & 2.232 & 4.812 & 1.000 & 25.00 & 0.000 & 3.287 & 0.643 & 1.535 & 0.968 & 3.508 \\
+2 & 0.962 & 62.16 & 2.061 & 6.043 & 4.812 & 1.000 & 25.00 & 0.000 & 6.965 & 1.740 & 2.678 & 1.051 & 7.877 \\
+3 & 0.311 & 58.10 & 0.590 & 2.607 & 1.557 & 1.000 & 25.00 & 0.000 & 2.695 & 0.751 & 1.094 & 1.089 & 3.174 \\
+4 & 0.651 & 55.45 & 1.148 & 6.282 & 3.255 & 2.000 & 20.00 & 0.000 & 5.699 & 1.809 & 2.730 & 0.991 & 6.919 \\
+5 & 0.675 & 52.01 & 1.097 & 7.589 & 3.376 & 2.000 & 20.00 & 0.000 & 6.571 & 2.186 & 3.218 & 1.022 & 8.337 \\
+6 & 0.287 & 49.66 & 0.444 & 3.539 & 1.436 & 2.000 & 20.00 & 0.153 & 2.964 & 1.019 & 1.475 & 1.040 & 3.889 \\
+7 & 0.962 & 46.83 & 1.407 & 13.099 & 4.812 & 2.000 & 20.00 & 0.766 & 10.605 & 3.773 & 5.278 & 1.060 & 14.541 \\
+8 & 0.962 & 42.68 & 1.309 & 14.841 & 4.812 & 2.000 & 20.00 & 1.616 & 11.176 & 4.274 & 5.771 & 1.084 & 16.488 \\
+9 & 0.401 & 39.87 & 0.523 & 6.654 & 2.007 & 2.000 & 20.00 & 2.151 & 4.721 & 1.916 & 2.545 & 1.098 & 7.363 \\
+10 & 0.561 & 37.99 & 0.712 & 9.711 & 0.000 & 2.000 & 20.00 & 2.484 & 5.029 & 2.797 & 2.959 & 1.105 & 8.171 \\
+11 & 0.962 & 35.10 & 1.176 & 17.671 & 0.000 & 2.000 & 20.00 & 2.957 & 8.661 & 5.089 & 5.375 & 1.114 & 15.064 \\
+12 & 0.962 & 31.57 & 1.130 & 18.823 & 0.000 & 2.000 & 20.00 & 3.484 & 8.500 & 5.421 & 5.739 & 1.122 & 16.234 \\
+13 & 0.514 & 28.95 & 0.587 & 10.477 & 0.000 & 2.000 & 20.00 & 3.840 & 4.405 & 3.017 & 3.208 & 1.124 & 9.102 \\
+14 & 0.449 & 27.28 & 0.505 & 9.239 & 0.000 & 2.000 & 20.00 & 4.044 & 3.694 & 2.661 & 2.844 & 1.125 & 8.060 \\
+15 & 0.962 & 24.88 & 1.061 & 19.627 & 0.000 & 2.000 & 20.00 & 4.305 & 7.245 & 5.653 & 6.102 & 1.124 & 17.219 \\
+16 & 0.962 & 21.68 & 1.036 & 19.266 & 0.000 & 2.000 & 20.00 & 4.612 & 6.299 & 5.549 & 6.077 & 1.120 & 17.053 \\
+17 & 0.962 & 18.54 & 1.015 & 18.792 & 0.000 & 2.000 & 20.00 & 4.858 & 5.344 & 5.412 & 6.022 & 1.112 & 16.805 \\
+18 & 0.962 & 15.46 & 0.999 & 18.212 & 0.000 & 2.000 & 20.00 & 5.045 & 4.394 & 5.245 & 5.940 & 1.101 & 16.483 \\
+19 & 0.962 & 12.43 & 0.986 & 17.530 & 0.000 & 2.000 & 20.00 & 5.178 & 3.463 & 5.049 & 5.830 & 1.087 & 16.089 \\
+20 & 0.962 & 9.43 & 0.976 & 16.752 & 0.000 & 2.000 & 20.00 & 5.257 & 2.560 & 4.824 & 5.693 & 1.071 & 15.624 \\
+21 & 0.962 & 6.46 & 0.969 & 15.879 & 0.000 & 2.000 & 20.00 & 5.284 & 1.697 & 4.573 & 5.531 & 1.052 & 15.088 \\
+22 & 0.962 & 3.50 & 0.964 & 14.913 & 0.000 & 2.000 & 20.00 & 5.261 & 0.884 & 4.295 & 5.342 & 1.030 & 14.478 \\
+23 & 0.962 & 0.55 & 0.963 & 13.857 & 0.000 & 2.000 & 20.00 & 5.188 & 0.133 & 3.991 & 5.125 & 1.005 & 13.787 \\
+24 & 0.962 & -2.39 & 0.963 & 12.710 & 0.000 & 2.000 & 20.00 & 5.066 & -0.543 & 3.660 & 4.881 & 0.978 & 13.009 \\
+25 & 0.962 & -5.34 & 0.967 & 11.472 & 0.000 & 2.000 & 20.00 & 4.894 & -1.130 & 3.304 & 4.608 & 0.948 & 12.134 \\
+26 & 0.962 & -8.31 & 0.973 & 10.142 & 0.000 & 2.000 & 20.00 & 4.672 & -1.611 & 2.921 & 4.304 & 0.915 & 11.149 \\
+27 & 0.547 & -10.65 & 0.557 & 5.141 & 0.000 & 2.000 & 20.00 & 4.466 & -1.081 & 1.481 & 2.299 & 0.888 & 5.854 \\
+28 & 0.415 & -12.15 & 0.425 & 3.586 & 0.000 & 2.000 & 20.00 & 4.317 & -0.881 & 1.033 & 1.668 & 0.869 & 4.188 \\
+29 & 0.239 & -13.17 & 0.246 & 1.941 & 0.000 & 2.000 & 20.00 & 4.207 & -0.526 & 0.559 & 0.931 & 0.856 & 2.310 \\
+30 & 0.723 & -14.69 & 0.748 & 5.263 & 0.000 & 2.000 & 20.00 & 3.830 & -1.644 & 1.516 & 2.721 & 0.837 & 6.484 \\
+31 & 0.962 & -17.38 & 1.008 & 5.528 & 0.000 & 2.000 & 20.00 & 3.023 & -2.205 & 1.592 & 3.431 & 0.801 & 7.385 \\
+32 & 0.114 & -19.10 & 0.121 & 0.542 & 0.000 & 2.000 & 20.00 & 2.494 & -0.254 & 0.156 & 0.392 & 0.776 & 0.777 \\
+33 & 0.848 & -20.67 & 0.906 & 3.667 & 0.000 & 2.000 & 20.00 & 2.276 & -1.966 & 1.056 & 2.890 & 0.754 & 5.569 \\
+34 & 0.962 & -23.67 & 1.051 & 3.483 & 0.000 & 2.000 & 20.00 & 1.905 & -2.414 & 1.003 & 3.262 & 0.709 & 6.013 \\
+35 & 0.962 & -26.92 & 1.079 & 2.651 & 0.000 & 2.000 & 20.00 & 1.450 & -2.524 & 0.763 & 3.226 & 0.658 & 5.574 \\
+36 & 0.227 & -28.97 & 0.259 & 0.493 & 0.000 & 2.000 & 20.00 & 1.142 & -0.600 & 0.142 & 0.754 & 0.625 & 1.239 \\
+37 & 0.735 & -30.68 & 0.855 & 1.204 & 0.000 & 2.000 & 20.00 & 0.861 & -1.918 & 0.347 & 2.417 & 0.597 & 3.759 \\
+38 & 0.962 & -33.75 & 1.158 & 0.588 & 0.000 & 2.000 & 20.00 & 0.322 & -2.346 & 0.169 & 3.090 & 0.545 & 4.223 \\
+\midrule
+\rowcolor{grisclaro}$\Sigma$ & 28.874 &  & 35.722 & 352.044 & 30.881 &  &  &  & 95.345 & 101.389 & 138.986 &  & 361.021 \\
+\end{longtable}
+\endgroup
+{\footnotesize\color{gris} Actuante $= N\sin\alpha$ y sismo $= k_h W$; resistente $= S\cos\alpha$, con $S = c'\,\Delta l + (N - u\,\Delta l)\tan\phi'$. Son fuerzas horizontales; el FS corregido es $f_0\,F$.}
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{crrrrrrrrrrrrrrr}
+\caption{Dovelas del círculo crítico de Spencer - condición pseudo-estática}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} & \textbf{\shortstack{$N$\\{}[tonf/m]}} & \textbf{\shortstack{$E$\\{}[tonf/m]}} & \textbf{\shortstack{$X$\\{}[tonf/m]}} \\
+\midrule
+\endfirsthead
+\caption[]{Dovelas del círculo crítico de Spencer - condición pseudo-estática (continuación)}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} & \textbf{\shortstack{$N$\\{}[tonf/m]}} & \textbf{\shortstack{$E$\\{}[tonf/m]}} & \textbf{\shortstack{$X$\\{}[tonf/m]}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & 0.745 & 58.20 & 1.414 & 0.806 & 3.725 & 1.000 & 25.00 & 0.000 & 3.851 & 0.120 & 2.608 & 0.996 & 2.561 & 0.781 & 0.556 \\
+2 & 0.745 & 54.49 & 1.283 & 2.311 & 3.725 & 1.000 & 25.00 & 0.000 & 4.914 & 0.360 & 2.955 & 1.031 & 3.586 & 2.332 & 1.661 \\
+3 & 0.745 & 51.09 & 1.186 & 3.630 & 3.725 & 1.000 & 25.00 & 0.000 & 5.723 & 0.589 & 3.286 & 1.058 & 4.503 & 4.436 & 3.159 \\
+4 & 0.745 & 47.92 & 1.112 & 4.802 & 3.725 & 1.000 & 25.00 & 0.000 & 6.329 & 0.808 & 3.605 & 1.080 & 5.348 & 6.927 & 4.933 \\
+5 & 0.745 & 44.94 & 1.053 & 5.854 & 3.725 & 1.000 & 25.00 & 0.000 & 6.767 & 1.017 & 3.917 & 1.098 & 6.144 & 9.668 & 6.885 \\
+6 & 0.426 & 42.70 & 0.580 & 3.787 & 2.132 & 1.000 & 25.00 & 0.000 & 4.013 & 0.672 & 2.382 & 1.110 & 3.864 & 11.305 & 8.051 \\
+7 & 0.319 & 41.31 & 0.424 & 3.023 & 0.000 & 1.000 & 25.00 & 0.000 & 1.996 & 0.544 & 1.270 & 1.116 & 1.813 & 12.243 & 8.719 \\
+8 & 0.371 & 40.06 & 0.485 & 3.717 & 0.000 & 1.000 & 25.00 & 0.000 & 2.392 & 0.676 & 1.542 & 1.121 & 2.267 & 13.375 & 9.525 \\
+9 & 0.374 & 38.73 & 0.480 & 3.952 & 0.000 & 2.000 & 20.00 & 0.000 & 2.473 & 0.727 & 1.846 & 1.050 & 2.438 & 14.332 & 10.207 \\
+10 & 0.745 & 36.79 & 0.930 & 8.433 & 0.000 & 2.000 & 20.00 & 0.000 & 5.051 & 1.576 & 3.810 & 1.059 & 5.357 & 16.355 & 11.648 \\
+11 & 0.745 & 34.27 & 0.902 & 9.132 & 0.000 & 2.000 & 20.00 & 0.000 & 5.142 & 1.740 & 3.991 & 1.069 & 6.012 & 18.463 & 13.149 \\
+12 & 0.375 & 32.42 & 0.444 & 4.838 & 0.000 & 2.000 & 20.00 & 0.000 & 2.594 & 0.934 & 2.077 & 1.075 & 3.268 & 19.532 & 13.910 \\
+13 & 0.072 & 31.69 & 0.084 & 0.945 & 0.000 & 2.000 & 20.00 & 0.018 & 0.496 & 0.183 & 0.403 & 1.077 & 0.645 & 19.736 & 14.056 \\
+14 & 0.299 & 31.09 & 0.349 & 3.942 & 0.000 & 2.000 & 20.00 & 0.110 & 2.036 & 0.771 & 1.670 & 1.079 & 2.711 & 20.578 & 14.655 \\
+15 & 0.745 & 29.44 & 0.855 & 9.789 & 0.000 & 2.000 & 20.00 & 0.352 & 4.811 & 1.959 & 4.108 & 1.083 & 6.887 & 22.544 & 16.055 \\
+16 & 0.745 & 27.11 & 0.837 & 9.687 & 0.000 & 2.000 & 20.00 & 0.670 & 4.414 & 2.000 & 4.032 & 1.087 & 7.040 & 24.289 & 17.299 \\
+17 & 0.745 & 24.82 & 0.821 & 9.530 & 0.000 & 2.000 & 20.00 & 0.950 & 4.001 & 2.025 & 3.964 & 1.089 & 7.160 & 25.779 & 18.359 \\
+18 & 0.745 & 22.58 & 0.807 & 9.323 & 0.000 & 2.000 & 20.00 & 1.195 & 3.580 & 2.035 & 3.901 & 1.089 & 7.248 & 26.980 & 19.215 \\
+19 & 0.745 & 20.38 & 0.795 & 9.068 & 0.000 & 2.000 & 20.00 & 1.405 & 3.157 & 2.029 & 3.842 & 1.088 & 7.307 & 27.869 & 19.848 \\
+20 & 0.745 & 18.20 & 0.784 & 8.766 & 0.000 & 2.000 & 20.00 & 1.583 & 2.738 & 2.008 & 3.787 & 1.085 & 7.337 & 28.425 & 20.243 \\
+21 & 0.745 & 16.06 & 0.775 & 8.421 & 0.000 & 2.000 & 20.00 & 1.730 & 2.329 & 1.972 & 3.733 & 1.080 & 7.338 & 28.630 & 20.390 \\
+22 & 0.745 & 13.93 & 0.768 & 8.033 & 0.000 & 2.000 & 20.00 & 1.847 & 1.934 & 1.920 & 3.680 & 1.074 & 7.311 & 28.472 & 20.278 \\
+23 & 0.745 & 11.83 & 0.761 & 7.604 & 0.000 & 2.000 & 20.00 & 1.935 & 1.558 & 1.853 & 3.626 & 1.067 & 7.254 & 27.945 & 19.902 \\
+24 & 0.745 & 9.74 & 0.756 & 7.135 & 0.000 & 2.000 & 20.00 & 1.994 & 1.207 & 1.770 & 3.571 & 1.059 & 7.165 & 27.042 & 19.259 \\
+25 & 0.745 & 7.66 & 0.752 & 6.626 & 0.000 & 2.000 & 20.00 & 2.025 & 0.883 & 1.671 & 3.513 & 1.049 & 7.043 & 25.765 & 18.350 \\
+26 & 0.745 & 5.60 & 0.749 & 6.078 & 0.000 & 2.000 & 20.00 & 2.029 & 0.593 & 1.558 & 3.450 & 1.037 & 6.884 & 24.120 & 17.178 \\
+27 & 0.745 & 3.54 & 0.746 & 5.492 & 0.000 & 2.000 & 20.00 & 2.006 & 0.339 & 1.428 & 3.381 & 1.025 & 6.684 & 22.117 & 15.751 \\
+28 & 0.745 & 1.48 & 0.745 & 4.868 & 0.000 & 2.000 & 20.00 & 1.956 & 0.126 & 1.284 & 3.303 & 1.011 & 6.437 & 19.774 & 14.083 \\
+29 & 0.745 & -0.57 & 0.745 & 4.206 & 0.000 & 2.000 & 20.00 & 1.879 & -0.042 & 1.124 & 3.214 & 0.996 & 6.136 & 17.118 & 12.191 \\
+30 & 0.745 & -2.62 & 0.746 & 3.506 & 0.000 & 2.000 & 20.00 & 1.775 & -0.160 & 0.948 & 3.110 & 0.979 & 5.770 & 14.184 & 10.101 \\
+31 & 0.327 & -4.10 & 0.328 & 1.308 & 0.000 & 2.000 & 20.00 & 1.687 & -0.094 & 0.357 & 1.326 & 0.967 & 2.396 & 12.822 & 9.132 \\
+32 & 0.418 & -5.13 & 0.420 & 1.465 & 0.000 & 2.000 & 20.00 & 1.615 & -0.131 & 0.401 & 1.661 & 0.957 & 2.935 & 11.022 & 7.850 \\
+33 & 0.236 & -6.03 & 0.238 & 0.722 & 0.000 & 2.000 & 20.00 & 1.548 & -0.076 & 0.199 & 0.919 & 0.949 & 1.586 & 9.981 & 7.108 \\
+34 & 0.509 & -7.07 & 0.513 & 1.277 & 0.000 & 2.000 & 20.00 & 1.321 & -0.157 & 0.353 & 1.964 & 0.939 & 3.255 & 7.640 & 5.441 \\
+35 & 0.745 & -8.81 & 0.754 & 1.152 & 0.000 & 2.000 & 20.00 & 0.814 & -0.176 & 0.321 & 2.870 & 0.922 & 4.355 & 3.946 & 2.810 \\
+36 & 0.546 & -10.61 & 0.556 & 0.285 & 0.000 & 2.000 & 20.00 & 0.274 & -0.052 & 0.080 & 2.087 & 0.903 & 2.832 & 1.077 & 0.767 \\
+37 & 0.199 & -11.66 & 0.203 & 0.008 & 0.000 & 2.000 & 20.00 & 0.021 & -0.002 & 0.002 & 0.760 & 0.892 & 0.976 & 0.000 & 0.000 \\
+\midrule
+\rowcolor{grisclaro}$\Sigma$ & 22.350 &  & 26.176 & 183.521 & 20.757 &  &  &  & 84.558 & 40.014 & 105.163 &  &  &  &  \\
+\end{longtable}
+\endgroup
+{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= S$ (momentos divididos por el radio), con $\lambda = 0.7122$. $N$ es la fuerza normal en la base y $E$ y $X$, las fuerzas normal y cortante entre dovelas en la cara del pie de cada dovela (compresión positiva).}
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{crrrrrrrrrrrrrrr}
+\caption{Dovelas del círculo crítico de Morgenstern-Price - condición pseudo-estática}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} & \textbf{\shortstack{$N$\\{}[tonf/m]}} & \textbf{\shortstack{$E$\\{}[tonf/m]}} & \textbf{\shortstack{$X$\\{}[tonf/m]}} \\
+\midrule
+\endfirsthead
+\caption[]{Dovelas del círculo crítico de Morgenstern-Price - condición pseudo-estática (continuación)}\\
+\toprule
+\rowcolor{acentoclaro}\textbf{$n$} & \textbf{\shortstack{$b$\\{}[m]}} & \textbf{\shortstack{$\alpha$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$\Delta l$\\{}[m]}} & \textbf{\shortstack{$W$\\{}[tonf/m]}} & \textbf{\shortstack{$Q$\\{}[tonf/m]}} & \textbf{\shortstack{$c'$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{$\phi'$\\{}[$^{\circ}$]}} & \textbf{\shortstack{$u$\\{}[tonf/m$^2$]}} & \textbf{\shortstack{Actuante\\{}[tonf/m]}} & \textbf{\shortstack{Sismo\\{}[tonf/m]}} & \textbf{\shortstack{Resistente\\{}[tonf/m]}} & \textbf{$m_\alpha$} & \textbf{\shortstack{$N$\\{}[tonf/m]}} & \textbf{\shortstack{$E$\\{}[tonf/m]}} & \textbf{\shortstack{$X$\\{}[tonf/m]}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & 1.226 & 59.12 & 2.389 & 2.263 & 6.131 & 1.000 & 25.00 & 0.000 & 7.203 & 0.326 & 5.125 & 0.990 & 5.868 & 2.553 & 0.142 \\
+2 & 1.226 & 54.22 & 2.097 & 6.403 & 6.131 & 1.000 & 25.00 & 0.000 & 10.169 & 0.978 & 6.518 & 1.035 & 9.480 & 7.549 & 0.834 \\
+3 & 0.834 & 50.50 & 1.311 & 6.393 & 4.171 & 1.000 & 25.00 & 0.000 & 8.151 & 1.022 & 5.019 & 1.065 & 7.952 & 11.723 & 1.725 \\
+4 & 0.392 & 48.43 & 0.591 & 3.514 & 1.960 & 2.000 & 20.00 & 0.000 & 4.096 & 0.576 & 2.622 & 0.988 & 3.958 & 13.623 & 2.236 \\
+5 & 1.226 & 45.86 & 1.761 & 12.830 & 6.131 & 2.000 & 20.00 & 0.000 & 13.608 & 2.161 & 8.522 & 1.008 & 13.738 & 20.108 & 4.345 \\
+6 & 0.223 & 43.61 & 0.308 & 2.621 & 1.114 & 2.000 & 20.00 & 0.000 & 2.577 & 0.452 & 1.600 & 1.023 & 2.703 & 21.347 & 4.809 \\
+7 & 1.003 & 41.80 & 1.346 & 12.839 & 5.017 & 2.000 & 20.00 & 0.393 & 11.902 & 2.254 & 7.226 & 1.034 & 12.985 & 27.284 & 7.247 \\
+8 & 1.226 & 38.62 & 1.570 & 17.867 & 6.131 & 2.000 & 20.00 & 1.207 & 14.980 & 3.233 & 8.832 & 1.052 & 17.536 & 35.156 & 10.978 \\
+9 & 0.633 & 36.06 & 0.783 & 10.091 & 3.167 & 2.000 & 20.00 & 1.825 & 7.804 & 1.867 & 4.576 & 1.064 & 9.696 & 39.363 & 13.188 \\
+10 & 0.593 & 34.42 & 0.719 & 9.932 & 0.000 & 2.000 & 20.00 & 2.190 & 5.614 & 1.862 & 3.356 & 1.070 & 6.846 & 42.795 & 15.212 \\
+11 & 1.226 & 32.06 & 1.447 & 21.901 & 0.000 & 2.000 & 20.00 & 2.676 & 11.625 & 4.178 & 7.023 & 1.078 & 15.218 & 50.089 & 19.774 \\
+12 & 1.181 & 29.01 & 1.350 & 22.676 & 0.000 & 2.000 & 20.00 & 3.254 & 10.996 & 4.416 & 6.912 & 1.085 & 15.963 & 57.160 & 24.497 \\
+13 & 0.045 & 27.48 & 0.051 & 0.898 & 0.000 & 2.000 & 20.00 & 3.525 & 0.415 & 0.177 & 0.269 & 1.087 & 0.638 & 57.429 & 24.682 \\
+14 & 1.226 & 25.94 & 1.364 & 24.078 & 0.000 & 2.000 & 20.00 & 3.764 & 10.531 & 4.834 & 7.126 & 1.089 & 17.217 & 64.260 & 29.564 \\
+15 & 1.226 & 23.00 & 1.332 & 23.563 & 0.000 & 2.000 & 20.00 & 4.187 & 9.206 & 4.909 & 6.899 & 1.090 & 17.213 & 70.205 & 34.071 \\
+16 & 1.226 & 20.12 & 1.306 & 22.877 & 0.000 & 2.000 & 20.00 & 4.535 & 7.869 & 4.930 & 6.735 & 1.088 & 17.250 & 75.194 & 37.991 \\
+17 & 1.226 & 17.30 & 1.284 & 22.029 & 0.000 & 2.000 & 20.00 & 4.814 & 6.549 & 4.895 & 6.624 & 1.084 & 17.326 & 79.154 & 41.131 \\
+18 & 1.226 & 14.51 & 1.267 & 21.027 & 0.000 & 2.000 & 20.00 & 5.028 & 5.270 & 4.807 & 6.558 & 1.077 & 17.426 & 82.014 & 43.330 \\
+19 & 1.226 & 11.77 & 1.253 & 19.879 & 0.000 & 2.000 & 20.00 & 5.178 & 4.054 & 4.663 & 6.523 & 1.067 & 17.525 & 83.705 & 44.467 \\
+20 & 1.226 & 9.05 & 1.242 & 18.587 & 0.000 & 2.000 & 20.00 & 5.267 & 2.922 & 4.465 & 6.503 & 1.056 & 17.585 & 84.172 & 44.470 \\
+21 & 1.226 & 6.35 & 1.234 & 17.158 & 0.000 & 2.000 & 20.00 & 5.297 & 1.897 & 4.213 & 6.478 & 1.042 & 17.554 & 83.383 & 43.328 \\
+22 & 1.226 & 3.66 & 1.229 & 15.592 & 0.000 & 2.000 & 20.00 & 5.268 & 0.996 & 3.906 & 6.423 & 1.026 & 17.368 & 81.346 & 41.099 \\
+23 & 1.226 & 0.98 & 1.226 & 13.892 & 0.000 & 2.000 & 20.00 & 5.181 & 0.238 & 3.544 & 6.310 & 1.007 & 16.951 & 78.122 & 37.914 \\
+24 & 0.238 & -0.61 & 0.238 & 2.488 & 0.000 & 2.000 & 20.00 & 5.109 & -0.027 & 0.641 & 1.204 & 0.995 & 3.216 & 77.370 & 37.201 \\
+25 & 0.655 & -1.59 & 0.655 & 6.488 & 0.000 & 2.000 & 20.00 & 5.049 & -0.180 & 1.682 & 3.270 & 0.988 & 8.693 & 75.104 & 35.107 \\
+26 & 0.334 & -2.67 & 0.334 & 3.098 & 0.000 & 2.000 & 20.00 & 4.885 & -0.144 & 0.808 & 1.653 & 0.979 & 4.336 & 73.828 & 33.966 \\
+27 & 1.226 & -4.37 & 1.230 & 10.042 & 0.000 & 2.000 & 20.00 & 4.310 & -0.765 & 2.645 & 6.074 & 0.964 & 15.230 & 68.345 & 29.373 \\
+28 & 0.240 & -5.98 & 0.241 & 1.715 & 0.000 & 2.000 & 20.00 & 3.762 & -0.179 & 0.456 & 1.182 & 0.949 & 2.828 & 67.144 & 28.422 \\
+29 & 0.986 & -7.32 & 0.994 & 6.758 & 0.000 & 2.000 & 20.00 & 3.606 & -0.861 & 1.796 & 4.913 & 0.937 & 11.621 & 61.804 & 24.399 \\
+30 & 1.226 & -9.76 & 1.244 & 8.008 & 0.000 & 2.000 & 20.00 & 3.437 & -1.358 & 2.121 & 6.235 & 0.912 & 14.569 & 54.319 & 19.309 \\
+31 & 0.787 & -12.00 & 0.805 & 4.860 & 0.000 & 2.000 & 20.00 & 3.248 & -1.010 & 1.282 & 4.027 & 0.888 & 9.256 & 49.101 & 16.112 \\
+32 & 0.439 & -13.37 & 0.451 & 2.594 & 0.000 & 2.000 & 20.00 & 3.112 & -0.600 & 0.683 & 2.236 & 0.873 & 5.070 & 46.085 & 14.390 \\
+33 & 1.226 & -15.25 & 1.271 & 6.740 & 0.000 & 2.000 & 20.00 & 2.893 & -1.772 & 1.766 & 6.158 & 0.851 & 13.613 & 37.367 & 9.926 \\
+34 & 1.226 & -18.04 & 1.290 & 5.885 & 0.000 & 2.000 & 20.00 & 2.526 & -1.823 & 1.530 & 5.926 & 0.817 & 12.452 & 28.494 & 6.157 \\
+35 & 0.859 & -20.44 & 0.917 & 3.535 & 0.000 & 2.000 & 20.00 & 2.166 & -1.235 & 0.912 & 3.949 & 0.786 & 7.800 & 22.379 & 4.027 \\
+36 & 0.367 & -21.88 & 0.396 & 1.350 & 0.000 & 2.000 & 20.00 & 1.933 & -0.503 & 0.346 & 1.629 & 0.766 & 3.066 & 19.824 & 3.254 \\
+37 & 1.226 & -23.77 & 1.340 & 3.712 & 0.000 & 2.000 & 20.00 & 1.589 & -1.496 & 0.946 & 5.144 & 0.740 & 8.899 & 11.698 & 1.292 \\
+38 & 0.656 & -26.03 & 0.730 & 1.456 & 0.000 & 2.000 & 20.00 & 1.159 & -0.639 & 0.368 & 2.554 & 0.708 & 3.848 & 7.695 & 0.625 \\
+39 & 0.570 & -27.52 & 0.643 & 0.930 & 0.000 & 2.000 & 20.00 & 0.818 & -0.430 & 0.233 & 2.107 & 0.686 & 2.782 & 4.451 & 0.247 \\
+40 & 0.277 & -28.57 & 0.315 & 0.333 & 0.000 & 2.000 & 20.00 & 0.547 & -0.159 & 0.083 & 0.989 & 0.671 & 1.157 & 2.959 & 0.127 \\
+41 & 0.669 & -29.75 & 0.770 & 0.455 & 0.000 & 1.000 & 25.00 & 0.228 & -0.226 & 0.113 & 1.459 & 0.593 & 1.654 & 0.760 & 0.010 \\
+42 & 0.281 & -30.95 & 0.327 & 0.043 & 0.000 & 1.000 & 25.00 & 0.000 & -0.022 & 0.010 & 0.534 & 0.572 & 0.442 & 0.000 & 0.000 \\
+\midrule
+\rowcolor{grisclaro}$\Sigma$ & 36.787 &  & 42.650 & 399.400 & 39.954 &  &  &  & 145.244 & 87.089 & 195.021 &  &  &  &  \\
+\end{longtable}
+\endgroup
+{\footnotesize\color{gris} Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= S$ (momentos divididos por el radio), con $\lambda = 0.5312$. $N$ es la fuerza normal en la base y $E$ y $X$, las fuerzas normal y cortante entre dovelas en la cara del pie de cada dovela (compresión positiva).}
 
 \end{apaisado}
 

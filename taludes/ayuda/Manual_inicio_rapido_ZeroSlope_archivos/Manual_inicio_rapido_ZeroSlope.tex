@@ -63,7 +63,7 @@
 {\color{grislinea}\rule{\linewidth}{1pt}}\par\vspace{1cm}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.4cm}X@{}}
 \textbf{Programa} & ZeroSlope, versión 0.5.0 \\
-\textbf{Contenido} & Primer proyecto, atajos, lectura de resultados y solución de problemas \\ \textbf{Fecha} & 14/12/2026 \\
+\textbf{Contenido} & Primer proyecto, atajos, lectura de resultados y solución de problemas \\ \textbf{Fecha} & 15/12/2026 \\
 \end{tabularx}
 \vfill{\color{acento}\rule{\linewidth}{3pt}}\par
 {\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
@@ -81,7 +81,7 @@ El programa analiza la estabilidad de un talud en dos dimensiones por equilibrio
 
 
 \begin{itemize}[itemsep=1pt,topsep=2pt]
-\item Superficies de falla circulares, con los métodos de Fellenius (variante clásica o de Hvorslev) y de Bishop simplificado.
+\item Superficies de falla circulares, con cinco métodos a elegir: Bishop simplificado, Fellenius (variante clásica o de Hvorslev), Janbu corregido, Spencer y Morgenstern-Price (los tres últimos son más lentos).
 \item Búsqueda del círculo crítico en una grilla de centros con niveles de tangencia, o el análisis de un círculo definido por el usuario.
 \item Condición estática y pseudo-estática (coeficiente horizontal kh y vertical kv).
 \item Verificación contra los FS mínimos de la norma elegida: NEC (Ecuador), NSR-10 (Colombia), CE.020 (Perú) o Personalizada.
@@ -152,7 +152,7 @@ En el modo \textbf{Modelo} se dibuja el terreno con el mouse y se edita en la ta
 
 \subsection{Análisis}
 
-En el modo \textbf{Análisis} (o \textbf{Analizar > Opciones de análisis}) se elige entre buscar el círculo crítico o analizar un círculo definido. En la búsqueda se ajustan la grilla de centros y los niveles de tangencia, que también se arrastran en el dibujo. Las opciones incluyen el número de dovelas, la variante de Fellenius, la profundidad mínima, el peso mínimo y el refinamiento alrededor del crítico. \textbf{Calcular} (F5, desde cualquier modo) corre el análisis en segundo plano; se puede cancelar.
+En el modo \textbf{Análisis} (o \textbf{Analizar > Opciones de análisis}) se elige entre buscar el círculo crítico o analizar un círculo definido. En la búsqueda se ajustan la grilla de centros y los niveles de tangencia, que también se arrastran en el dibujo. En \textbf{Métodos} se marcan los que se calculan (al menos uno; por defecto Bishop y Morgenstern-Price). Las opciones incluyen el número de dovelas, la variante de Fellenius (si se calcula Fellenius), la profundidad mínima, el peso mínimo y el refinamiento alrededor del crítico. \textbf{Calcular} (F5, desde cualquier modo) corre el análisis en segundo plano; se puede cancelar.
 
 
 \begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{img_7_manual_analisis.png}\caption{Modo Análisis con la grilla de centros}\end{figure}
@@ -273,7 +273,7 @@ Insertar un vértice & Doble clic sobre la línea seleccionada \\
 
 \begin{itemize}[itemsep=1pt,topsep=2pt]
 \item \textbf{El crítico queda en el borde.} Amplíe la grilla (botón del panel de Resultados o en el modo Análisis) y calcule de nuevo.
-\item \textbf{Un método dice "sin resultado".} El círculo no es válido o Bishop no convergió. Pruebe otra grilla, más tangencias o menos exigencia en la profundidad y el peso mínimos.
+\item \textbf{Un método dice "sin resultado".} El círculo no es válido o el método no convergió. Pruebe otra grilla, más tangencias o menos exigencia en la profundidad y el peso mínimos.
 \item \textbf{Aviso de agua sobre el terreno.} El nivel freático estaba por encima de la superficie; el programa lo recortó a la superficie. Revise la línea del nivel freático.
 \item \textbf{La memoria no se genera.} Necesita Tectonic. Si falta, el programa lo indica; el error completo queda en el registro del documento.
 \item \textbf{El programa no abre.} Los errores de arranque se guardan en {\ttfamily\small error.\allowbreak{}txt} dentro de la carpeta de datos.

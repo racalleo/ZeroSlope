@@ -71,6 +71,16 @@ class PanelAnalisis(QWidget):
         self.combo_modo.activated.connect(self._modo_elegido)
         gl.addWidget(self.combo_modo, 0, 0)
         lay.addWidget(g)
+        g, gl = estilo.grupo("Métodos")
+        self.casillas_metodos: dict[str, QCheckBox] = {}
+        for k, (clave, nombre) in enumerate(METODOS):
+            c = QCheckBox(nombre)
+            c.clicked.connect(lambda _v=False, m=clave: self._metodo_cambiado(m))
+            gl.addWidget(c, k, 0)
+            self.casillas_metodos[clave] = c
+        gl.addWidget(estilo.nota("Janbu, Spencer y Morgenstern-Price satisfacen más condiciones de equilibrio y "
+                                 "tardan más. El veredicto usa solo los métodos marcados."), len(METODOS), 0)
+        lay.addWidget(g)
 
         self.grupo_grilla, gl = estilo.grupo("Grilla de centros")
         self._campos_en(gl, "grilla", columnas=2)
@@ -97,16 +107,6 @@ class PanelAnalisis(QWidget):
                                  "derecha cambia el radio."), 3, 0, 1, 2)
         lay.addWidget(self.grupo_circulo)
 
-        g, gl = estilo.grupo("Métodos")
-        self.casillas_metodos: dict[str, QCheckBox] = {}
-        for k, (clave, nombre) in enumerate(METODOS):
-            c = QCheckBox(nombre)
-            c.clicked.connect(lambda _v=False, m=clave: self._metodo_cambiado(m))
-            gl.addWidget(c, k, 0)
-            self.casillas_metodos[clave] = c
-        gl.addWidget(estilo.nota("Janbu, Spencer y Morgenstern-Price satisfacen más condiciones de equilibrio y "
-                                 "tardan más. El veredicto usa solo los métodos marcados."), len(METODOS), 0)
-        lay.addWidget(g)
 
         g, gl = estilo.grupo("Opciones")
         gl.addWidget(QLabel("Dovelas"), 0, 0)

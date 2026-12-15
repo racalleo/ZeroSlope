@@ -665,24 +665,37 @@ LaTeX Info: Redefining \% on input line 1.
  (Memoria_ejemplo.lot
 LaTeX Info: Redefining \. on input line 1.
 LaTeX Info: Redefining \% on input line 1.
-)
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [3])
 \tf@lot=\write6
 \openout6 = `Memoria_ejemplo.lot'.
 
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
- [3]
+ [4]
+Overfull \hbox (27.29367pt too wide) in paragraph at lines 154--155
+[]\TU/texgyreheros(0)/m/n/10.95 En Fellenius y Bishop el FS resulta del equilib
+rio de momentos respecto al centro del círculo: $\OML/cmm/m/it/10.95 FS \OT1/cm
+r/m/n/10.95 = \OML/cmm/m/it/10.95 M[]\OT1/cmr/m/n/10.95 /\OML/cmm/m/it/10.95 M[
+]$\TU/texgyreheros(0)/m/n/10.95 . 
+ []
+
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
- [4]
+[5]
+Overfull \hbox (32.96631pt too wide) detected at line 181
+\OML/cmm/m/it/10.95 F \OT1/cmr/m/n/10.95 = []\OML/cmm/m/it/10.95 ;  S[] \OT1/cm
+r/m/n/10.95 = \OML/cmm/m/it/10.95 c[] \OT1/cmr/m/n/10.95 ^^A\OML/cmm/m/it/10.95
+ l[] \OT1/cmr/m/n/10.95 + [] [] \OML/cmm/m/it/10.95 ^^^[];  N[] \OT1/cmr/m/n/10
+.95 = []
+ []
+
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+[6]
 File: modelo.png Graphic file (type bmp)
 <modelo.png>
-File: logo_empresa.png Graphic file (type bmp)
-<logo_empresa.png>
- [5]
-File: logo_empresa.png Graphic file (type bmp)
-<logo_empresa.png>
- [6]
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
  [7]
@@ -692,55 +705,129 @@ File: logo_empresa.png Graphic file (type bmp)
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
  [9]
+Overfull \hbox (33.21239pt too wide) in paragraph at lines 384--396
+ [][] 
+ []
+
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+[10]
+Overfull \hbox (87.6818pt too wide) in paragraph at lines 459--477
+ [][] 
+ []
+
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+[11]
 File: critico_estatico_bishop.png Graphic file (type bmp)
 <critico_estatico_bishop.png>
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [12]
 File: mapa_estatico_bishop.png Graphic file (type bmp)
 <mapa_estatico_bishop.png>
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
-
-[10]
+ [13]
 File: critico_estatico_fellenius.png Graphic file (type bmp)
 <critico_estatico_fellenius.png>
-File: logo_empresa.png Graphic file (type bmp)
-<logo_empresa.png>
- [11]
 File: mapa_estatico_fellenius.png Graphic file (type bmp)
 <mapa_estatico_fellenius.png>
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
- [12]
-File: critico_pseudoestatico_bishop.png Graphic file (type bmp)
-<critico_pseudoestatico_bishop.png>
+ [14]
+File: critico_estatico_janbu.png Graphic file (type bmp)
+<critico_estatico_janbu.png>
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
- [13]
+ [15]
+File: mapa_estatico_janbu.png Graphic file (type bmp)
+<mapa_estatico_janbu.png>
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [16]
+File: critico_estatico_spencer.png Graphic file (type bmp)
+<critico_estatico_spencer.png>
+File: mapa_estatico_spencer.png Graphic file (type bmp)
+<mapa_estatico_spencer.png>
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [17]
+File: critico_estatico_mp.png Graphic file (type bmp)
+<critico_estatico_mp.png>
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [18]
+File: mapa_estatico_mp.png Graphic file (type bmp)
+<mapa_estatico_mp.png>
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [19]
+Overfull \hbox (79.48299pt too wide) in paragraph at lines 585--603
+ [][] 
+ []
+
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+[20]
+File: critico_pseudoestatico_bishop.png Graphic file (type bmp)
+<critico_pseudoestatico_bishop.png>
 File: mapa_pseudoestatico_bishop.png Graphic file (type bmp)
 <mapa_pseudoestatico_bishop.png>
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
- [14]
+ [21]
 File: critico_pseudoestatico_fellenius.png Graphic file (type bmp)
 <critico_pseudoestatico_fellenius.png>
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [22]
 File: mapa_pseudoestatico_fellenius.png Graphic file (type bmp)
 <mapa_pseudoestatico_fellenius.png>
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
- [15]
+ [23]
+File: critico_pseudoestatico_janbu.png Graphic file (type bmp)
+<critico_pseudoestatico_janbu.png>
+File: mapa_pseudoestatico_janbu.png Graphic file (type bmp)
+<mapa_pseudoestatico_janbu.png>
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
- [16]
+ [24]
+File: critico_pseudoestatico_spencer.png Graphic file (type bmp)
+<critico_pseudoestatico_spencer.png>
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
- [17]
+ [25]
+File: mapa_pseudoestatico_spencer.png Graphic file (type bmp)
+<mapa_pseudoestatico_spencer.png>
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [26]
+File: critico_pseudoestatico_mp.png Graphic file (type bmp)
+<critico_pseudoestatico_mp.png>
+File: mapa_pseudoestatico_mp.png Graphic file (type bmp)
+<mapa_pseudoestatico_mp.png>
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [27]
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [28]
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [29]
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [30]
 File: adjunto_1.png Graphic file (type bmp)
 <adjunto_1.png>
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
- [18]
+ [31]
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
- [19]
+ [32]
 *geometry* verbose mode - [ newgeometry ] result:
 * driver: xetex
 * paper: letterpaper
@@ -775,19 +862,50 @@ File: logo_empresa.png Graphic file (type bmp)
 * (1in=72.27pt=25.4mm, 1cm=28.453pt)
 
 LaTeX Font Info:    Font shape `TU/texgyreheros(0)/b/n' will be
-(Font)              scaled to size 7.35999pt on input line 616.
+(Font)              scaled to size 7.35999pt on input line 813.
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
- [20
+ [33
 
 
 ]
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
- [21]
+ [34]
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
- [22]
+
+[35]
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [36]
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [37]
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [38]
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [39]
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [40]
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [41]
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [42]
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [43]
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [44]
+File: logo_empresa.png Graphic file (type bmp)
+<logo_empresa.png>
+ [45]
 
 AED: lastpage setting LastPage
 (Memoria_ejemplo.aux
@@ -797,4 +915,4 @@ LaTeX Info: Redefining \% on input line 21.
 Package rerunfilecheck Info: File `Memoria_ejemplo.out' has not changed.
 (rerunfilecheck)             Checksum: 4D7111E0C8576BB6C514CA0A71866CF6;4939.
  )
-Output written on Memoria_ejemplo.xdv (22 pages, 409644 bytes).
+Output written on Memoria_ejemplo.xdv (45 pages, 976336 bytes).

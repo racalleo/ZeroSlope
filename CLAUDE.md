@@ -64,13 +64,14 @@ marca y forma de trabajo.
 ## Ejecutar
 ```
 python main.py                            # abre el programa (una sola área de trabajo: modos Modelo, Análisis y Resultados)
-python -m pytest -q                       # 811 pruebas (~4 a 14 min según la máquina)
+python -m pytest -q                       # 873 pruebas (~5 a 20 min según la máquina)
 python docs/fuentes/validacion_fase1.py   # Maple y PUCE con dovelas dadas -> docs/validacion/fase1.md
 python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Slide2 -> fase2.md (~2 min)
 python docs/fuentes/dibujo_fase2.py       # PNG del modelo, el círculo y las dovelas (~2 min)
 python docs/fuentes/validacion_fase3.py   # búsqueda frente a Slide2 y rendimiento -> fase3.md (~30 s)
 python docs/fuentes/dibujo_fase3.py       # mapas de FS y círculo crítico -> fase3_*.png
 python main.py --autoprueba <carpeta>     # prueba sin ventanas (cálculo, ACADS 1(c), archivo, figuras, memoria); reporte en <carpeta>/autoprueba.txt, código de salida 0 si todo OK
+python docs/fuentes/validacion_metodos_rigurosos.py  # Janbu, Spencer y M-P frente a Slide2 (ACADS 1a, 1c, 1d) y tiempos -> docs/validacion/metodos_rigurosos.md (~1.5 min)
 python docs/fuentes/validacion_fase8.py   # ruta completa (Proyecto -> calculo.ejecutar) frente a Slide2 -> fase8_ruta_completa.md (~20 s)
 python docs/fuentes/generar_ayuda.py      # regenera los 3 PDF de taludes/ayuda/ (corre validaciones, suite y memoria; ~2.5 min; --rapido las omite)
 python docs/fuentes/captura_interfaz.py   # 3 modos (1400x850 y 1100x680, claro y oscuro) y cada ventana -> docs/validacion/interfaz_*.png (~30 s)
@@ -95,7 +96,7 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | - | Memoria adaptable por usuario (perfil de empresa, textos propios, adjuntos, Carta y A4, cuatro subpestañas en Memoria) | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-11-memoria-adaptable.md`) |
 | 10 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente: **siguiente** (incluir `taludes/ayuda/*.pdf` y la caché de Tectonic) |
 | 11 | Licencias, activación, protección, firma | Aplazable |
-| - | Janbu y Morgenstern-Price | Pendiente, sin número |
+| - | Janbu corregido, Spencer y Morgenstern-Price (motor GLE, métodos elegibles en Análisis, memoria y validación) | **Lista para revisión (15/12/2026)** en la rama `janbu-mp` (plan: `docs/superpowers/plans/2026-12-15-janbu-mp-spencer.md`), diferencia máxima 0.70 % frente a Slide2 |
 
 **Fase 5, puntos de partida.** La interfaz usa PySide6 y **copia y adapta** de ZeroBeam:
 - `beam_design/gui/qtk.py` (Lienzo con QPainter, Texto, Arbol, Var);
@@ -205,18 +206,32 @@ también en blanco y negro; el único color es un rojo apagado (#8B2E2E) en "NO 
 |---|---|
 | `modelo.py` | `Dovela(b, alfa, W, c, phi, u, d, Q, dl)`; `Material`, `CargaPuntual`, `CargaDistribuida`, `Circulo` y `Modelo` (superficie, materiales, y_fondo, contactos, nivel_freatico, cargas, gamma_w) |
 | `geometria.py` | `Polilinea` (x creciente, `y_en`), `cruces()`, `cortes_circulo()` |
+| `gle.py` | `janbu(...)` (Janbu simplificado por equilibrio de fuerzas con `f0` de Janbu, b1 0.69 / 0.31 / 0.50), `spencer(...)` y `morgenstern_price(...)` (formulación GLE: N, E, X por dovela en forma cerrada, `Fm` y `Ff`, λ con `Fm = Ff`; Spencer con f = 1 y M-P con semiseno; Newton conjunto en (F, λ) con respaldo robusto por secante y barrido; sin convergencia devuelve `fs=None` y el aviso `sin_convergencia`). Devuelven `ResultadoFS` con `lam`, `f0`, `fs_sin_corregir` y filas con `normal`, `E`, `X` |
 | `metodos.py` | `fellenius(dovelas, R, variante="clasica"\|"hvorslev", kh, kv, M_externo)` y `bishop(...)`, que devuelven `ResultadoFS` (fs, sumas, filas, avisos `Aviso(codigo, mensaje, dovela)`) |
 | `dovelas.py` | `discretizar(modelo, circulo, n=30)` devuelve `Discretizacion` (valida, motivo, dovelas, x_entrada, x_salida, sentido, bordes, avisos) |
-| `analisis.py` | `analizar_circulo(modelo, circulo, n, kh, kv, variante)` devuelve `AnalisisCirculo` (fellenius y bishop, o None) |
-| `busqueda.py` | `buscar(modelo, GrillaCentros, Tangencias, OpcionesBusqueda, progreso)` devuelve `ResultadoBusqueda` (crítico por método, mapa, descartados, avisos, cancelada); `grilla_propuesta(modelo)`; `circulo_por_punto()` |
+| `analisis.py` | registro `METODOS` (bishop, fellenius, janbu, spencer, mp), `NOMBRES_METODOS`, `NOMBRES_CORTOS`, `RIGUROSOS`, `validar_metodos`; `analizar_circulo(modelo, circulo, n, kh, kv, variante, metodos=("fellenius","bishop"))` devuelve `AnalisisCirculo` (un campo por método, `.resultado(metodo)`, None si no se calculó) |
+| `busqueda.py` | `buscar(modelo, GrillaCentros, Tangencias, OpcionesBusqueda, progreso)` devuelve `ResultadoBusqueda` (`OpcionesBusqueda.metodos`; `.critico(m)` y un mapa `FsCentro.valor(m)` por método, descartados, avisos, cancelada); `grilla_propuesta(modelo)`; `circulo_por_punto()` |
 | `normas/` | `NORMAS["NEC"\|"NSR-10"\|"CE.020"\|"Personalizada"]`, con `.campos()`, `.coeficiente_sismico(datos, condicion)` (kh + `Paso` con `Cita`) y `.fs_minimos(condicion, datos=None)`. `verificar(fs, minimo)` devuelve `Verificacion` (cumple, margen, estado: cumple / no cumple / inestable / sin resultado) |
 
 Casos de prueba: `tests/casos.py` (Maple, PUCE A/B/C) y `tests/casos_geometria.py` (ACADS 1a/1c/1d y
 Yamagami-Ueta, con los valores de Slide2).
 
+## Métodos elegibles (rama `janbu-mp`)
+- El proyecto guarda `analisis["metodos"]` (nuevo: `["bishop", "mp"]`; un `.talud` antiguo sin la clave abre con Fellenius
+  y Bishop). Cálculo, veredicto, resultados, figuras y memoria usan solo los elegidos (`ResultadoCondicion.metodos`,
+  `.nombres_metodos`, `.critico(m)`, `.verificacion(m)`); el motor sin opciones sigue calculando Fellenius y Bishop con
+  los mismos números de antes.
+- Interfaz: grupo "Métodos" en el modo Análisis (no deja quitar el último); la tabla de dovelas suma N (Janbu) y N, E, X
+  (Spencer y M-P). Memoria: teoría, tablas, limitaciones, notación y referencias solo de los métodos calculados.
+- Validación: `docs/validacion/metodos_rigurosos.md` (ACADS 1(a), 1(c), 1(d) frente a Slide2, máx. 0.70 %; búsqueda
+  Bishop + M-P ~5 s por condición, los cinco ~8 a 12 s). Fórmulas y citas en `docs/bases_de_calculo.md`, sección 4b.
+
 ## Decisiones tomadas (no reabrir sin que el autor lo pida)
 - **Contactos entre estratos como en GEO5:** polilíneas de borde a borde, recortadas a la superficie; pueden
   coincidir, pero no cruzarse.
+- **Janbu, Spencer y M-P:** Janbu ignora el momento externo (no plantea momentos); f = 0 en la última dovela (X_n = 0);
+  una solución con avisos (tracción entre dovelas, normal efectiva negativa, m_alfa bajo) no se acepta del Newton
+  rápido y se rehace con el método robusto; sin convergencia no se informa FS.
 - **Fellenius:** la variante predeterminada es la clásica `u·Δl`; la del informe de la PUCE (`u·Δl·cos²α`) se llama
   "hvorslev".
 - **Bishop:**
@@ -254,6 +269,7 @@ Yamagami-Ueta, con los valores de Slide2).
   - con muchos vértices salen más de n dovelas, porque se corta en cada vértice para que las áreas sean exactas;
   - los círculos con "Bishop sin solución" se cuentan como válidos y como descartados a la vez;
   - si la base cae justo sobre un contacto, toma el material de arriba; falta documentarlo.
+  - Janbu, Spencer y Morgenstern-Price pueden no converger en algunos círculos muy planos o con tracción entre dovelas (se descartan como "sin solución"); en 2904 comparaciones del Newton rápido con el método robusto hubo 22 casos así, ninguno en un círculo crítico de los casos validados.
 - **Memoria (fase 7, menores):**
   - la caché de Tectonic incluida y el empaquetado quedan para la fase 10;
   - en el modo "resumido" la tabla de dovelas se reduce a los totales.

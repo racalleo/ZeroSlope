@@ -74,3 +74,9 @@ def test_main_devuelve_codigo_de_salida(tmp_path):
                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
     assert (tmp_path / "autoprueba.txt").exists()
     assert r.returncode == (0 if memoria.buscar_tectonic() else 1), r.stdout + r.stderr
+
+
+def test_la_referencia_incluye_los_metodos_rigurosos(corrida):
+    _, pasos = corrida
+    ref = pasos[1]
+    assert ref.ok and all(m in ref.detalle for m in ("janbu", "spencer", "mp"))
