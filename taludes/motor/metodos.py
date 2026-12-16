@@ -20,7 +20,7 @@ class Aviso:
     """Advertencia sobre la fiabilidad del resultado.
 
     codigo: "m_alfa_bajo" | "m_alfa_no_positivo" | "sin_momento_actuante" | "sin_convergencia"
-            | "normal_efectiva_negativa" | "sin_solucion"
+            | "normal_efectiva_negativa" | "sin_solucion" | "traccion_entre_dovelas" | "sin_equilibrio"
     """
 
     codigo: str
@@ -37,6 +37,9 @@ class FilaDovela:
     sismo: float
     resistente: float
     m_alfa: float | None = None
+    normal: float | None = None      # N total en la base (tonf), solo Janbu, Spencer y Morgenstern-Price
+    E: float | None = None           # fuerza normal entre dovelas en la cara del pie (tonf), compresión positiva
+    X: float | None = None           # fuerza cortante entre dovelas en la cara del pie (tonf)
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,9 @@ class ResultadoFS:
     iteraciones: int
     filas: tuple[FilaDovela, ...]
     avisos: tuple[Aviso, ...]
+    lam: float | None = None               # λ de la función entre dovelas (Spencer, Morgenstern-Price)
+    f0: float | None = None                # factor de corrección de Janbu
+    fs_sin_corregir: float | None = None   # FS de Janbu simplificado, antes de multiplicar por f0
 
 
 def fellenius(dovelas: Sequence[Dovela], R: float, *, variante: str = "clasica",

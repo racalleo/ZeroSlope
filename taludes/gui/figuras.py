@@ -82,7 +82,7 @@ def generar_figuras(proyecto: Proyecto, resultado: ResultadoCalculo, carpeta: st
         lienzos.append(circulo)
         for cond_clave, _ in CONDICIONES:
             cond = resultado.condicion_de(cond_clave)
-            for met_clave, _ in METODOS:
+            for met_clave, _ in cond.nombres_metodos:
                 texto, estado = _leyenda_critico(cond, cond_clave, met_clave)
                 circulo.mostrar(cond.critico(met_clave), texto, estado)
                 exportar(circulo, f"critico_{cond_clave}_{met_clave}")
@@ -93,7 +93,7 @@ def generar_figuras(proyecto: Proyecto, resultado: ResultadoCalculo, carpeta: st
                 cond = resultado.condicion_de(cond_clave)
                 if cond.busqueda is None:
                     continue
-                for met_clave, met_nombre in METODOS:
+                for met_clave, met_nombre in cond.nombres_metodos:
                     mapa.mostrar(cond.busqueda.mapa, met_clave,
                                  f"Mapa de FS - {met_nombre} - {NOMBRE_CONDICION[cond_clave]}")
                     exportar(mapa, f"mapa_{cond_clave}_{met_clave}")

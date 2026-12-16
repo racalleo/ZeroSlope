@@ -81,6 +81,7 @@ def proyecto_de_la_memoria():
                     "registro": "Reg. 0000", "fecha": "11/12/2026",
                     "notas": "Memoria de ejemplo generada con datos ficticios."})
     p.agregar_carga_distribuida(1.0, 9.0, 5.0)
+    p.poner_analisis(metodos=["bishop", "fellenius", "janbu", "spencer", "mp"])
     p.poner_sismo_dato("zona", "V")
     p.poner_sismo_dato("perfil", "D")
     return p
@@ -110,8 +111,8 @@ def main():
         {"rev": "0", "fecha": "01/12/2026", "elaboro": "Nombre Apellido", "descripcion": "Emisión para revisión"},
         {"rev": "1", "fecha": "11/12/2026", "elaboro": "Nombre Apellido", "descripcion": "Incorpora la sobrecarga"}])
     p.poner_memoria_texto("alcance", memoria.alcance_base(p) + "\n\nLa memoria cubre la sección A-A del croquis "
-                          "adjunto:\n- verificación estática y pseudo-estática;\n- método de Fellenius y de Bishop "
-                          "simplificado.")
+                          "adjunto:\n- verificación estática y pseudo-estática;\n- los cinco métodos de equilibrio "
+                          "límite del programa.")
     p.poner_memoria_texto("observaciones", "Los resultados corresponden a los parámetros de ejemplo.\n- Se recomienda "
                           "verificarlos con los ensayos del sitio antes de usar esta memoria.")
 

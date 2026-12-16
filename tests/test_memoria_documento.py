@@ -31,7 +31,7 @@ def test_resultados_por_condicion_y_metodo_con_los_fs_mostrados():
     assert "Condición estática" in s and "Condición pseudo-estática" in s
     for c, _ in CONDICIONES:
         cond = r.condicion_de(c)
-        for m, nombre in METODOS:
+        for m, nombre in cond.nombres_metodos:
             v = cond.verificacion(m)
             assert memoria.tx(fs_texto(v.fs)) in s and nombre in s
             crit = cond.critico(m)
@@ -47,8 +47,8 @@ def test_estados_con_cumple_nocumple_inestable():
 
 def _que_cumple(r):
     def cond(c):
-        return dataclasses.replace(c, verificacion_fellenius=verificar(2.0, c.minimo),
-                                   verificacion_bishop=verificar(2.1, c.minimo))
+        return dataclasses.replace(c, verificaciones={"bishop": verificar(2.1, c.minimo),
+                                                         "fellenius": verificar(2.0, c.minimo)})
     return dataclasses.replace(r, estatico=cond(r.estatico), pseudoestatico=cond(r.pseudoestatico))
 
 
@@ -81,10 +81,12 @@ def test_tabla_de_dovelas_completa_va_al_anexo_con_n_filas_y_totales():
     sec5 = memoria.sec_resultados(p, r, {}, memoria.OpcionesMemoria("completo"))
     assert _filas_de_dovelas(sec5) == [] and "Totales de las" in sec5       # en la sección 5 solo los totales
     s = memoria.anexo_dovelas(p, r)
-    n_total = sum(len(r.condicion_de(c).critico("bishop").discretizacion.dovelas) for c, _ in CONDICIONES)
+    n_total = sum(len(r.condicion_de(c).critico(m).discretizacion.dovelas)
+                  for c, _ in CONDICIONES for m in r.metodos)       # una tabla por método y por condición
     assert len(_filas_de_dovelas(s)) == n_total
-    assert s.count(r"\rowcolor{grisclaro}") == 2                   # una fila de totales por condición
-    assert r"\scriptsize" in s and s.count(r"\begin{longtable}") == 2
+    n_tablas = 2 * len(r.metodos)
+    assert s.count(r"\rowcolor{grisclaro}") == n_tablas             # una fila de totales por tabla
+    assert r"\scriptsize" in s and s.count(r"\begin{longtable}") == n_tablas
     res = r.estatico.critico("bishop").bishop
     assert num(res.suma_resistente, 3) in s
 

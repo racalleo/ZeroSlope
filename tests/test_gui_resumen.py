@@ -37,8 +37,7 @@ def ventana(qapp):
 def _con_fs(resultado, estatico, pseudo):
     """Copia del resultado con los FS de Bishop y Fellenius de cada condición (None = sin resultado)."""
     def cambiar(cond, fs):
-        return replace(cond, verificacion_bishop=verificar(fs, cond.minimo),
-                       verificacion_fellenius=verificar(fs, cond.minimo))
+        return replace(cond, verificaciones={m: verificar(fs, cond.minimo) for m in cond.verificaciones})
     return replace(resultado, estatico=cambiar(resultado.estatico, estatico),
                    pseudoestatico=cambiar(resultado.pseudoestatico, pseudo))
 

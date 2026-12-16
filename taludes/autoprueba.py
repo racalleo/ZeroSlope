@@ -3,7 +3,8 @@ r"""Autoprueba del programa (sin ventanas visibles): comprueba que el cálculo, 
 Uso:  python main.py --autoprueba <carpeta>   (o ZeroSlope.exe --autoprueba <carpeta> en el programa instalado)
 Escribe <carpeta>/autoprueba.txt con el resultado de cada paso y devuelve código de salida 0 si todo salió bien.
 
-El paso 2 compara el cálculo con una referencia publicada (ACADS 1(c), Slide2: FS de Bishop 1.405), de modo que quien
+El paso 2 compara el cálculo con una referencia publicada (ACADS 1(c), Slide2: FS de Bishop 1.405, Janbu corregido
+1.357, Spencer 1.375 y Morgenstern-Price 1.374), de modo que quien
 instala el programa verifica el cálculo en su propia máquina.
 """
 from __future__ import annotations
@@ -24,6 +25,8 @@ from .proyecto import MaterialDatos, Proyecto, proyecto_ejemplo
 # Los mismos datos que tests/casos_geometria.py (una prueba comprueba que no se separen).
 ACADS_1C_FS_SLIDE2 = 1.405
 ACADS_1C_TOLERANCIA = 0.03
+# Slide2, mismo problema (tabla del manual): Janbu corregido, Spencer y GLE/Morgenstern-Price
+ACADS_1C_FS_RIGUROSOS = {"janbu": 1.357, "spencer": 1.375, "mp": 1.374}
 
 
 class ResultadoPaso(NamedTuple):
@@ -59,7 +62,7 @@ def proyecto_de_la_prueba() -> Proyecto:
 
 
 def _fs_de(res) -> list:
-    return [v.fs for c in (res.estatico, res.pseudoestatico) for v in (c.verificacion_bishop, c.verificacion_fellenius)]
+    return [v.fs for c in (res.estatico, res.pseudoestatico) for v in c.verificaciones.values()]
 
 
 def ejecutar(carpeta: str | None = None, extra: dict | None = None) -> list[ResultadoPaso]:
@@ -95,16 +98,25 @@ def ejecutar(carpeta: str | None = None, extra: dict | None = None) -> list[Resu
         if not all(f is not None and math.isfinite(f) and f > 0 for f in fs):
             raise RuntimeError(f"algún FS no es finito: {fs}")
         ctx["p"], ctx["res"] = p, res
-        return "FS Bishop estático %.3f, pseudo-estático %.3f" % (fs[0], fs[2])
+        return "FS %s estático %.3f, pseudo-estático %.3f" % (res.nombres_metodos[0][1], fs[0],
+                                                              fs[len(res.metodos)])
 
     def referencia():
-        res = calculo.ejecutar(proyecto_acads_1c())
-        fs = res.estatico.critico_bishop.bishop.fs
-        dif = (fs - ACADS_1C_FS_SLIDE2) / ACADS_1C_FS_SLIDE2
-        if abs(dif) > ACADS_1C_TOLERANCIA:
-            raise RuntimeError(f"ACADS 1(c): FS de Bishop {fs:.3f} frente a {ACADS_1C_FS_SLIDE2} de Slide2 "
-                               f"({dif * 100:+.2f} %, límite {ACADS_1C_TOLERANCIA * 100:g} %)")
-        return f"ACADS 1(c): Bishop {fs:.3f} frente a {ACADS_1C_FS_SLIDE2} de Slide2 ({dif * 100:+.2f} %)"
+        p = proyecto_acads_1c()
+        p.poner_analisis(metodos=["bishop", "janbu", "spencer", "mp"])
+        res = calculo.ejecutar(p)
+        refs = {"bishop": ACADS_1C_FS_SLIDE2, **ACADS_1C_FS_RIGUROSOS}
+        partes = []
+        for metodo, ref in refs.items():
+            fs = res.estatico.critico(metodo).resultado(metodo).fs
+            if fs is None:
+                raise RuntimeError(f"ACADS 1(c): {metodo} no dio solución")
+            dif = (fs - ref) / ref
+            if abs(dif) > ACADS_1C_TOLERANCIA:
+                raise RuntimeError(f"ACADS 1(c): FS de {dict(res.estatico.nombres_metodos)[metodo]} {fs:.3f} frente a "
+                                   f"{ref} de Slide2 ({dif * 100:+.2f} %, límite {ACADS_1C_TOLERANCIA * 100:g} %)")
+            partes.append(f"{metodo} {fs:.3f} ({dif * 100:+.2f} %)")
+        return "ACADS 1(c) frente a Slide2: " + ", ".join(partes)
 
     def archivo():
         p = proyecto_de_la_prueba()

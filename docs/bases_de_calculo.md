@@ -70,6 +70,57 @@ m_α,i = cos α_i + (sin α_i · tan φ'_i) / FS
 - **Control numérico:** si `m_α < ~0.2` (dovelas con α muy negativo y φ' alto), el resultado no es fiable → advertir al usuario.
 - Si `φ' = 0` → `m_α = cos α` y Bishop **coincide exactamente** con Fellenius (por eso en las fallas A y B del informe PUCE ambos dan 2.03 y 1.99).
 
+## 4b. Janbu corregido, Spencer y Morgenstern-Price (verificado 15/12/2026)
+
+Fuentes consultadas (documentos oficiales o publicados; el cuerpo se parafrasea):
+- Rocscience, *Slide2 Documentation, Analysis Methods*:
+  `https://www.rocscience.com/help/slide2/documentation/slide-model/project-settings/methods/analysis-methods`
+- Rocscience, *RS2 / Slide2 Slope Stability Verification Manual, Part 1* (problemas #1 a #4, ACADS 1(a) a 1(d)).
+- Krahn, J. (2003). *The 2001 R.M. Hardy Lecture: The limits of limit equilibrium analyses.* Can. Geotech. J. 40: 643-660
+  (`https://www.eoas.ubc.ca/courses/eosc433/lecture-material/Krahn-2002HardyAddress.pdf`).
+- Fredlund, D.G. y Krahn, J. (1977). *Comparison of slope stability methods of analysis.* Can. Geotech. J. 14.
+
+**Janbu corregido.** La página de Rocscience dice que el FS corregido es el FS de Janbu simplificado multiplicado por un
+factor de modificación `f0`, obtenido por Janbu de las curvas empíricas que comparan el método simplificado con el
+generalizado en taludes homogéneos. La imagen de la ecuación de esa página dice:
+
+```
+f0 = 1.0 + b1 · [ d/L − 1.4 · (d/L)² ]
+FS_Janbu corregido = f0 · FS_Janbu simplificado
+```
+
+con `L` la longitud de la cuerda de la superficie de falla (entrada a salida) y `d` la máxima distancia perpendicular de
+la superficie a esa cuerda. El coeficiente `b1` depende del suelo: **0.69** solo con cohesión (φ = 0), **0.31** solo con
+fricción (c = 0) y **0.50** con c y φ. La página indica 0.50 también para varios materiales y el programa lo aplica
+así. Janbu simplificado satisface el equilibrio de fuerzas horizontales y supone cero el cortante entre dovelas.
+Decisión del programa: `f0` se calcula con `d` medido sobre los vértices de la base de las dovelas (la cuerda del arco
+de cada dovela) y Janbu ignora el momento de una carga externa M_externo, porque no plantea equilibrio de momentos.
+
+**Formulación general (GLE) de Fredlund y Krahn.** Krahn (2003) resume que la formulación tiene dos factores de seguridad,
+`Fm` por equilibrio de momentos y `Ff` por equilibrio de fuerzas horizontales, y que el cortante entre dovelas se
+expresa como `X = λ · f(x) · E` (ecuación de Morgenstern y Price), con `E` la fuerza normal entre dovelas, `f(x)` una
+función y `λ` la fracción usada de ella. Con `λ = 0` (sin cortante) `Fm` es Bishop simplificado y `Ff` es Janbu
+simplificado. Spencer y Morgenstern-Price son el punto en que `Fm = Ff`: Spencer con `f(x)` constante y
+Morgenstern-Price con una función general. Krahn muestra la función de semiseno como ejemplo (con λ = 0.43 y f = 0.83,
+X = 0.43 · 0.83 · E).
+
+**Función por omisión de Slide2.** La página de Rocscience dice que, por omisión, el método GLE usa la función de
+semiseno entre dovelas (se puede cambiar). El manual de verificación dice que los problemas con GLE/Morgenstern-Price
+se corrieron con la función de semiseno. El programa usa `f(x) = sin[π(x − x_cabeza)/(x_pie − x_cabeza)]` en la cara
+del pie de cada dovela, con `f = 0` en la última para que `X_n = 0`; en Spencer `f = 1` con la misma condición en el
+extremo. Se resuelve cada dovela en forma cerrada (mismas ecuaciones de N, E y X que iterar X, pero exacta) y se busca
+`F` y `λ` con `Fm = Ff` por Newton conjunto con respaldo robusto (secante y barrido). Si no converge, no se informa un FS.
+
+**Valores de Slide2 usados como referencia** (tabla del manual de verificación, Parte 1):
+
+| Caso | Bishop simplificado | Spencer | GLE / Morgenstern-Price | Janbu corregido |
+|---|---|---|---|---|
+| ACADS 1(a) | 0.987 | 0.986 | 0.986 | 0.990 |
+| ACADS 1(c) | 1.405 | 1.375 | 1.374 | 1.357 |
+| ACADS 1(d) (kh = 0.15) | 1.015 | 0.991 | 0.989 | 0.965 |
+
+Comparación del programa: `docs/validacion/metodos_rigurosos.md` (diferencia máxima 0.70 %).
+
 ## 5. Cargas externas en la corona
 
 **Informe PUCE (carga puntual de torre):** se suma al denominador como momento respecto al centro dividido por R:
@@ -238,6 +289,7 @@ Texto oficial: https://www.idrd.gov.co/sites/default/files/documentos/Construcci
 | PUCE Falla C estática (incluye estrato φ=40°) | tablas pág. 24–25 | Fellenius 2.90 / Bishop 2.93 |
 | PUCE A / B / C pseudo-estático, k_h = 0.34 | tablas pág. 27–32 | 0.91 / 0.93 / 1.16–1.17 |
 | WJARR (talud 71.57°, Q = 25 kPa, c = 4–20 kPa) | geometría parcial | Fellenius 0.534 → 1.086 |
+| ACADS 1(a), 1(c), 1(d) (Slide2) | manual de verificación de Rocscience | Bishop, Spencer, GLE/M-P y Janbu corregido: ver 4b |
 
 Los casos PUCE con datos por dovela sirven como **pruebas automáticas** del motor de cálculo.
 

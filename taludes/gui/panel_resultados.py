@@ -29,11 +29,14 @@ COLUMNAS_DOVELAS = ("n", "b (m)", "α (°)", "Δl (m)", "W ({fuerza})", "Q ({fue
                     "u ({presion})", "Actuante", "Sismo", "Resistente", "m_α")
 MAGNITUD_DOVELAS = (None, None, None, None, "fuerza", "fuerza", "presion", None, "presion", "fuerza", "fuerza",
                     "fuerza", None)
+# columnas de más según el método: Janbu da la normal N; Spencer y Morgenstern-Price, N y las fuerzas entre dovelas
+COLUMNAS_EXTRA = {"janbu": ("N ({fuerza})",), "spencer": ("N ({fuerza})", "E ({fuerza})", "X ({fuerza})"),
+                  "mp": ("N ({fuerza})", "E ({fuerza})", "X ({fuerza})")}
 
 
-def encabezados_dovelas(sistema: str) -> list[str]:
+def encabezados_dovelas(sistema: str, metodo: str | None = None) -> list[str]:
     et = unidades.etiquetas(sistema)
-    return [t.format_map(et) for t in COLUMNAS_DOVELAS]
+    return [t.format_map(et) for t in COLUMNAS_DOVELAS + COLUMNAS_EXTRA.get(metodo, ())]
 NOMBRE_CONDICION = dict(CONDICIONES)
 NOMBRE_METODO = dict(METODOS)
 
@@ -71,15 +74,29 @@ class TarjetaCondicion(QFrame):
         estilo.poner_caja(self.etiqueta_estado, "info")
         lay.addWidget(self.etiqueta_estado)
         self.lineas = {}
-        for clave, _nombre in METODOS:
+        self.zona_lineas = QVBoxLayout()
+        self.zona_lineas.setSpacing(5)
+        lay.addLayout(self.zona_lineas)
+
+    def _preparar_lineas(self, claves: tuple) -> None:
+        """Una línea por método calculado (se rehacen solo si cambia el conjunto de métodos)."""
+        if tuple(self.lineas) == claves:
+            return
+        while self.zona_lineas.count():
+            w = self.zona_lineas.takeAt(0).widget()
+            if w is not None:
+                w.deleteLater()
+        self.lineas = {}
+        for clave in claves:
             e = QLabel("")
             e.setTextFormat(Qt.TextFormat.RichText)
             e.setWordWrap(True)
-            lay.addWidget(e)
+            self.zona_lineas.addWidget(e)
             self.lineas[clave] = e
 
     def poner(self, estado: str, filas: dict, kh: float | None):
         """`filas`: {método: (nombre, fs, mínimo, margen, estado)}."""
+        self._preparar_lineas(tuple(filas))
         self.etiqueta_estado.setText(VEREDICTO[estado])
         estilo.poner_caja(self.etiqueta_estado, CAJA_ESTADO[estado])
         self.etiqueta_kh.setText(f"k<sub>h</sub> = <b>{kh_texto(kh)}</b>")
@@ -181,8 +198,8 @@ class PanelResultados(QWidget):
         sel.addWidget(self.combo_condicion, 0, 1, 1, 2)
         sel.addWidget(QLabel("Método"), 1, 0)
         self.combo_metodo = QComboBox()
-        for clave, texto in METODOS:
-            self.combo_metodo.addItem(texto, clave)
+        self._claves_combo: tuple = ()
+        self._poner_metodos_combo(tuple(c for c, _ in METODOS if c in self.documento.proyecto.analisis["metodos"]))
         self.combo_metodo.activated.connect(lambda _i: self._cambio_seleccion())
         sel.addWidget(self.combo_metodo, 1, 1, 1, 2)
         sel.addWidget(QLabel("Vista"), 2, 0)
@@ -365,7 +382,22 @@ class PanelResultados(QWidget):
         if nuevo:
             self._actualizar_vistas(r)
 
+    def _poner_metodos_combo(self, claves: tuple) -> None:
+        """El selector de método lleva solo los métodos calculados; conserva la elección si sigue disponible."""
+        if tuple(claves) == self._claves_combo:
+            return
+        actual = self.combo_metodo.currentData()
+        self.combo_metodo.blockSignals(True)
+        self.combo_metodo.clear()
+        for clave in claves:
+            self.combo_metodo.addItem(NOMBRE_METODO[clave], clave)
+        i = self.combo_metodo.findData(actual)
+        self.combo_metodo.setCurrentIndex(i if i >= 0 else 0)
+        self.combo_metodo.blockSignals(False)
+        self._claves_combo = tuple(claves)
+
     def _actualizar_vistas(self, r):
+        self._poner_metodos_combo(tuple(c for c, _ in r.nombres_metodos))
         self.etiqueta_info.setText(f"{r.norma} - {'Permanente' if r.condicion == 'permanente' else 'Temporal'} - "
                                    f"k<sub>h</sub> = {kh_texto(r.coeficiente.kh)}")
         self._llenar_resumen(r)
@@ -377,9 +409,11 @@ class PanelResultados(QWidget):
     def _llenar_resumen(self, r):
         modo = "Búsqueda del círculo crítico" if r.modo == "busqueda" else "Círculo definido"
         variante = "Hvorslev" if r.variante == "hvorslev" else "clásica"
+        metodos = ", ".join(n for _c, n in r.nombres_metodos)
+        fellenius = f", Fellenius {variante}" if "fellenius" in r.metodos else ""
         self.etiqueta_datos.setText(
             f"<b>{r.norma}</b> - condición {'permanente' if r.condicion == 'permanente' else 'temporal'}. "
-            f"{modo}, {r.n_dovelas} dovelas, Fellenius {variante}. "
+            f"{modo}, {r.n_dovelas} dovelas{fellenius}. Métodos: {metodos}. "
             f"k<sub>h</sub> (pseudo-estática) = <b>{kh_texto(r.pseudoestatico.kh)}</b>, "
             f"k<sub>v</sub> = {num(r.pseudoestatico.kv, 3)}.")
         ok, fallas = memoria.veredicto(r)
@@ -392,13 +426,18 @@ class PanelResultados(QWidget):
         estilo.poner_caja(self.etiqueta_veredicto, "cumple" if ok else "nocumple")
         t = self.tabla_resumen
         t_ui = tema.actual()
-        t.setRowCount(4)
+        n_filas = 2 * len(r.metodos)
+        t.setRowCount(n_filas)
+        t.setMinimumHeight(34 + n_filas * 30)
+        t.setMaximumHeight(34 + n_filas * 30)
+        if self.ventana_resumen.height() < 150 + n_filas * 30:
+            self.ventana_resumen.resize(self.ventana_resumen.width(), 150 + n_filas * 30)
         fila = 0
         for cond_clave, cond_nombre in CONDICIONES:
             cond = r.condicion_de(cond_clave)
             tarjeta = {}
             estados = []
-            for met_clave, met_nombre in METODOS:
+            for met_clave, met_nombre in cond.nombres_metodos:
                 v = cond.verificacion(met_clave)
                 crit = cond.critico(met_clave)
                 fg, bg = estado_color(v.estado, t_ui)
@@ -511,10 +550,16 @@ class PanelResultados(QWidget):
     def _llenar_dovelas(self, r):
         cond = r.condicion_de(self.condicion)
         crit = cond.critico(self.metodo)
-        res = None if crit is None else (crit.bishop if self.metodo == "bishop" else crit.fellenius)
+        res = None if crit is None else crit.resultado(self.metodo)
         t = self.tabla_dovelas
+        encabezados = encabezados_dovelas(self.documento.proyecto.unidades, self.metodo)
         for tabla in (t, self.tabla_totales):
-            tabla.setHorizontalHeaderLabels(encabezados_dovelas(self.documento.proyecto.unidades))
+            if tabla.columnCount() != len(encabezados):
+                tabla.setColumnCount(len(encabezados))
+            tabla.setHorizontalHeaderLabels(encabezados)
+        ancho = 1040 + 70 * (len(encabezados) - len(COLUMNAS_DOVELAS))
+        if self.ventana_dovelas.width() < ancho:
+            self.ventana_dovelas.resize(ancho, self.ventana_dovelas.height())
         if crit is None or res is None or not crit.discretizacion.valida:
             t.setRowCount(0)
             for col in range(self.tabla_totales.columnCount()):
@@ -532,6 +577,8 @@ class PanelResultados(QWidget):
                        f(dv.Q, "fuerza"), f(dv.c, "presion"), num(dv.phi, 2), f(dv.u, "presion"),
                        f(fila.actuante, "fuerza"), f(fila.sismo, "fuerza"), f(fila.resistente, "fuerza"),
                        num(fila.m_alfa, 3) if fila.m_alfa is not None else "-")
+            valores += tuple(f(v, "fuerza") if v is not None else "-"
+                             for v in (fila.normal, fila.E, fila.X)[:len(COLUMNAS_EXTRA.get(self.metodo, ()))])
             for col, texto in enumerate(valores):
                 poner_celda(t, i, col, texto, False)
                 t.item(i, col).setBackground(QBrush())
@@ -540,6 +587,9 @@ class PanelResultados(QWidget):
         totales = ("Σ", suma(d.b for d in dovelas), "", suma(d.largo_base for d in dovelas), sumau(d.W for d in dovelas),
                    sumau(d.Q for d in dovelas), "", "", "", sumau(x.actuante for x in res.filas),
                    sumau(x.sismo for x in res.filas), sumau(x.resistente for x in res.filas), "")
+        totales += ("",) * len(COLUMNAS_EXTRA.get(self.metodo, ()))
+        if self.metodo == "janbu":
+            totales = totales[:-1] + (sumau(x.normal for x in res.filas),)
         fg, bg = tema.actual().info[:2]
         tt = self.tabla_totales
         for col, texto in enumerate(totales):
@@ -556,8 +606,19 @@ class PanelResultados(QWidget):
             f"<b>{NOMBRE_METODO[self.metodo]} - {NOMBRE_CONDICION[self.condicion].lower()}</b>: "
             f"Σ resistente = {f(res.suma_resistente, 'fuerza')} {unidades.etiqueta('fuerza', sis)}, "
             f"Σ actuante (con sismo) = {f(res.suma_actuante, 'fuerza')} {unidades.etiqueta('fuerza', sis)}, "
-            f"FS = <b>{fs_texto(v.fs)}</b>. "
-            "Los términos son momentos divididos por el radio.")
+            f"FS = <b>{fs_texto(v.fs)}</b>. {self._nota_metodo(res)}")
+
+    @staticmethod
+    def _nota_metodo(res) -> str:
+        """Texto bajo la tabla de dovelas: qué representan los términos y los datos propios del método."""
+        if res.f0 is not None:
+            return (f"Los términos son fuerzas horizontales (resistente = S·cos α, actuante = N·sin α). Janbu "
+                    f"simplificado: FS = {num(res.fs_sin_corregir, 3)}; factor de corrección f<sub>0</sub> = "
+                    f"<b>{num(res.f0, 3)}</b>; FS corregido = f<sub>0</sub> x FS simplificado. N en la base.")
+        if res.lam is not None:
+            return (f"Los términos son momentos divididos por el radio. λ = <b>{num(res.lam, 3)}</b>; N en la base y "
+                    "fuerzas E y X entre dovelas (E positiva en compresión, en la cara del pie de cada dovela).")
+        return "Los términos son momentos divididos por el radio."
 
     # ------------------------------------------------------------------ mapa de FS
     def _llenar_mapa(self, r):

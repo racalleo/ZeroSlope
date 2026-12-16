@@ -91,8 +91,8 @@ def test_portada_con_resultado_que_no_cumple_lleva_el_banner():
 def _que_cumple(r):
     """El mismo resultado con todas las verificaciones en verde (construido a mano con las dataclasses)."""
     def cond(c):
-        return dataclasses.replace(c, verificacion_fellenius=verificar(2.0, c.minimo),
-                                   verificacion_bishop=verificar(2.1, c.minimo))
+        return dataclasses.replace(c, verificaciones={"bishop": verificar(2.1, c.minimo),
+                                                         "fellenius": verificar(2.0, c.minimo)})
     return dataclasses.replace(r, estatico=cond(r.estatico), pseudoestatico=cond(r.pseudoestatico))
 
 
@@ -106,7 +106,8 @@ def test_portada_que_cumple_no_lleva_banner():
 
 def test_veredicto_un_metodo_sin_resultado_no_cumple():
     r = _que_cumple(resultado_de())
-    sin = dataclasses.replace(r.estatico, verificacion_bishop=verificar(None, 1.5))
+    sin = dataclasses.replace(r.estatico, verificaciones={**r.estatico.verificaciones,
+                                                           "bishop": verificar(None, 1.5)})
     ok, fallas = memoria.veredicto(dataclasses.replace(r, estatico=sin))
     assert not ok and len(fallas) == 1 and "sin resultado" in fallas[0]
 

@@ -53,7 +53,8 @@ def test_arbol_completo(ventana):
     for esperado in ("Geometría", "Superficie (4 puntos)", "Contactos (1)", "Contacto 1 (2 puntos)",
                      "Nivel freático (2 puntos)", "Estratos", "Estrato 1 - Relleno", "Estrato 2 - Arcilla",
                      "Materiales", "Relleno", "Arcilla", "Cargas (0)", "Norma y sismo: NEC, permanente",
-                     "Análisis: búsqueda del círculo crítico", "Resultados: sin calcular"):
+                     "Análisis: búsqueda del círculo crítico (Bishop simplificado, Morgenstern-Price)",
+                     "Resultados: sin calcular"):
         assert esperado in textos
     assert not ex.elemento(("estrato", 0)).icon(0).isNull() and not ex.elemento(("material", 1)).icon(0).isNull()
 

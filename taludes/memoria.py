@@ -23,6 +23,7 @@ from pathlib import Path
 
 from . import perfil as _perfil, rutas, unidades, version
 from .calculo import CONDICIONES, METODOS, ResultadoCalculo
+from .motor.analisis import NOMBRES_CORTOS, RIGUROSOS
 from .formato import estado_texto, fs_texto, kh_texto, margen_texto, num, num_corto
 from .perfil import PerfilEmpresa
 from .proyecto import Proyecto
@@ -31,6 +32,23 @@ RECURSOS = Path(__file__).parent / "gui" / "recursos"
 EMPRESA = version.EMPRESA
 NOMBRE_CONDICION = dict(CONDICIONES)
 NOMBRE_METODO = dict(METODOS)
+
+
+def _lista(nombres) -> str:
+    """'A', 'A y B', 'A, B y C'."""
+    nombres = list(nombres)
+    if len(nombres) <= 1:
+        return "".join(nombres)
+    return ", ".join(nombres[:-1]) + " y " + nombres[-1]
+
+
+def nombres_calculados(resultado: ResultadoCalculo) -> str:
+    """Los métodos que se calcularon, en texto: solo esos se mencionan en la memoria."""
+    return _lista(n for _, n in resultado.nombres_metodos)
+
+
+def _tiene(resultado: ResultadoCalculo, *claves: str) -> bool:
+    return any(c in resultado.metodos for c in claves)
 NIVELES = ("completo", "resumido")
 
 
@@ -251,12 +269,12 @@ def figura(ruta: str | None, titulo: str, ancho: str = r"\linewidth") -> str:
 
 # --------------------------------------------------------------------------------------------- veredicto
 def veredicto(resultado: ResultadoCalculo) -> tuple[bool, list[str]]:
-    """Estado global (True = CUMPLE) y la lista de incumplimientos. Exige que cumplan los dos métodos en las dos
+    """Estado global (True = CUMPLE) y la lista de incumplimientos. Exige que cumplan los métodos calculados en las dos
     condiciones; un método sin resultado cuenta como incumplimiento (no se puede afirmar que cumple)."""
     fallas: list[str] = []
     for cond_clave, cond_nombre in CONDICIONES:
         cond = resultado.condicion_de(cond_clave)
-        for met_clave, met_nombre in METODOS:
+        for met_clave, met_nombre in cond.nombres_metodos:
             v = cond.verificacion(met_clave)
             if v.cumple:
                 continue
@@ -436,7 +454,7 @@ def portada(proyecto: Proyecto, resultado: ResultadoCalculo, titulo_doc: str, pe
                ("Cliente", d.get("cliente", "")), ("Código", d.get("codigo", "")),
                ("Norma", _norma_nombre(resultado.norma)),
                ("Condición", texto_condicion(resultado.condicion)),
-               ("Métodos", f"Fellenius y Bishop simplificado, {modo}"),
+               ("Métodos", f"{nombres_calculados(resultado)}, {modo}"),
                ("Memoria Nº", d.get("numero_memoria", "")), ("Plano de referencia", d.get("plano", ""))]
     tab = "\n".join(rf"\textbf{{{tx(a)}}} & {tx(b) or '-'} \\" for a, b in filas_p)
     banner = ""
@@ -512,9 +530,11 @@ _HIPOTESIS = r"""\begin{itemize}[itemsep=1pt]
 \item Equilibrio límite con superficie de falla circular de centro $(x_c, y_c)$ y radio $R$, en dos dimensiones y por
 metro de profundidad.
 \item Criterio de Mohr-Coulomb en esfuerzos efectivos: $\tau = c' + (\sigma - u)\tan\phi'$.
-\item El factor de seguridad es constante a lo largo de la superficie y resulta del equilibrio de momentos respecto
-al centro del círculo: $FS = M_{\mathrm{resistente}} / M_{\mathrm{actuante}}$.
+\item El factor de seguridad es constante a lo largo de la superficie.
 \end{itemize}"""
+
+_MOMENTOS = (r"En Fellenius y Bishop el FS resulta del equilibrio de momentos respecto al centro del círculo: "
+             r"$FS = M_{\mathrm{resistente}} / M_{\mathrm{actuante}}$.")
 
 _DOVELA = r"""La masa deslizante se divide en dovelas verticales. Para cada dovela $i$:
 \begin{align*}
@@ -537,6 +557,26 @@ FS = \frac{\sum\left[c'\,\Delta l + \left(W'\cos\alpha - u\,\Delta l\cos^{2}\alp
 \]""",
 }
 
+_JANBU = r"""\[
+F = \frac{\displaystyle\sum S_i\cos\alpha_i}{\sum N_i\sin\alpha_i + \sum k_h\,W_i}, \qquad
+S_i = c'\,\Delta l_i + \left(N_i - u_i\,\Delta l_i\right)\tan\phi', \qquad
+N_i = \frac{W'_i - \left(c'\,\Delta l_i - u_i\,\Delta l_i\tan\phi'\right)\sin\alpha_i / F}{m_\alpha}
+\]
+\[
+FS = f_0\,F, \qquad f_0 = 1 + b_1\left[\frac{d}{L} - 1.4\left(\frac{d}{L}\right)^{2}\right]
+\]"""
+
+_GLE = r"""\begin{align*}
+N_i &= \frac{W'_i + X_{i-1} - X_i - \left(c'\,\Delta l_i - u_i\,\Delta l_i\tan\phi'\right)\sin\alpha_i / F}{m_\alpha},
+\qquad X_i = \lambda\,f(x_i)\,E_i, \\
+E_i &= E_{i-1} + N_i\sin\alpha_i - \frac{S_i}{F}\cos\alpha_i + k_h\,W_i, \qquad
+S_i = c'\,\Delta l_i + \left(N_i - u_i\,\Delta l_i\right)\tan\phi'
+\end{align*}
+\[
+F_m = \frac{\sum S_i}{\sum W'_i\sin\alpha_i + \sum k_h\,W_i\,d_i / R}, \qquad
+F_f = \frac{\sum S_i\cos\alpha_i}{\sum N_i\sin\alpha_i + \sum k_h\,W_i}
+\]"""
+
 _BISHOP = r"""\[
 FS = \frac{\displaystyle\sum \frac{c'\,b + \left(W' - u\,b\right)\tan\phi'}{m_\alpha}}
 {\sum W'\sin\alpha + \sum k_h\,W\,d\,/\,R}, \qquad
@@ -549,12 +589,21 @@ def _criterios(proyecto: Proyecto, resultado: ResultadoCalculo) -> list[str]:
     kv = resultado.pseudoestatico.kv
     variante = ("clásica, con la presión de poros $u\\,\\Delta l$" if resultado.variante == "clasica"
                 else "de Hvorslev, con la presión de poros $u\\,\\Delta l\\cos^{2}\\alpha$")
+    usados = []
+    if "fellenius" in resultado.metodos:
+        usados.append(f"Variante de Fellenius usada: {variante}.")
+    if "bishop" in resultado.metodos:
+        usados.append("Bishop simplificado usa $b = \\Delta l\\cos\\alpha$.")
+    if _tiene(resultado, *RIGUROSOS):
+        riguroso = _lista(n for c, n in resultado.nombres_metodos if c in RIGUROSOS)
+        usados.append(f"{riguroso}: usan $b = \\Delta l\\cos\\alpha$ y ordenan las dovelas de la cabeza al pie; si no "
+                      "convergen o algún $m_\\alpha \\leq 0$, no informan un FS.")
     items = [
         "Las cargas externas se toman de servicio, sin mayorar (factor 1.0 salvo que el usuario haya indicado otro, "
         "como se ve en las tablas de cargas), y no reciben fuerza sísmica. Se suman al peso de las dovelas que cargan "
         f"($W' = W(1 - k_v) + Q$); la carga puntual se reparte entre las dos dovelas vecinas de modo que su momento "
         "sea exacto.",
-        f"Variante de Fellenius usada: {variante}. Bishop simplificado usa $b = \\Delta l\\cos\\alpha$.",
+        " ".join(usados),
         "Si el nivel freático queda por encima del terreno, se recorta a la superficie (aviso "
         + tx("agua_sobre_terreno") + "): no se considera el peso ni el empuje del agua embalsada y el FS puede "
         "diferir del de otros programas.",
@@ -582,6 +631,10 @@ def _criterios(proyecto: Proyecto, resultado: ResultadoCalculo) -> list[str]:
     return items
 
 
+def _nombres_del_proyecto(proyecto: Proyecto) -> str:
+    return _lista(n for c, n in METODOS if c in proyecto.analisis["metodos"])
+
+
 def alcance_base(proyecto: Proyecto, resultado: ResultadoCalculo | None = None) -> str:
     """Texto base de "Objeto y alcance" en texto plano (el que la interfaz carga para que el usuario lo edite)."""
     d = proyecto.datos
@@ -592,8 +645,9 @@ def alcance_base(proyecto: Proyecto, resultado: ResultadoCalculo | None = None) 
     modo = ("con búsqueda del círculo crítico" if proyecto.analisis["modo"] == "busqueda"
             else "sobre el círculo definido por el usuario")
     norma = resultado.norma if resultado is not None else proyecto.norma
+    nombres = nombres_calculados(resultado) if resultado is not None else _nombres_del_proyecto(proyecto)
     return (f"Esta memoria presenta el análisis de estabilidad del talud{donde} por equilibrio límite, con los métodos "
-            f"de Fellenius y de Bishop simplificado, {modo}. Se verifica la condición estática y la pseudo-estática "
+            f"de {nombres}, {modo}. Se verifica la condición estática y la pseudo-estática "
             f"(sismo representado por un coeficiente horizontal kh) y se compara el factor de seguridad FS de cada "
             f"método con el mínimo de la norma {norma}.")
 
@@ -612,7 +666,7 @@ def sec_general(proyecto: Proyecto, resultado: ResultadoCalculo, opciones: Opcio
     out = [r"\section{Información general}", r"\subsection{Objeto y alcance}",
            parrafos(alcance) if alcance is not None else
            f"Esta memoria presenta el análisis de estabilidad del talud{donde} por equilibrio límite, con los métodos "
-           f"de Fellenius y de Bishop simplificado, {modo}. Se verifica la condición estática y la pseudo-estática "
+           f"de {tx(nombres_calculados(resultado))}, {modo}. Se verifica la condición estática y la pseudo-estática "
            f"(sismo representado por un coeficiente horizontal $k_h$) y se compara el factor de seguridad FS de cada "
            f"método con el mínimo de la norma {tx(resultado.norma)}.",
            r"\subsection{Norma y condición}",
@@ -629,30 +683,70 @@ def sec_general(proyecto: Proyecto, resultado: ResultadoCalculo, opciones: Opcio
            r"base de la dovela sube hacia la cresta.",
            r"\subsection{Metodología}"]
     if opciones.completo:
-        fel = _FELLENIUS[resultado.variante]
-        out += [
-            _HIPOTESIS, _DOVELA,
-            r"\paragraph{Fellenius (método ordinario, 1927).} Se desprecian las fuerzas entre dovelas, "
-            r"$N'_i = W'_i\cos\alpha_i - u_i\,\Delta l_i$ en la variante clásica. Variante usada en esta memoria:",
-            fel,
-            r"con $W' = W(1 - k_v) + Q$, donde $Q$ es la carga externa sobre la dovela, y $d$ el brazo vertical entre "
-            r"el centro del círculo y el centroide de la dovela. El método es explícito.",
-            r"\paragraph{Bishop simplificado (1955).} Las fuerzas entre dovelas son horizontales; se plantea el "
-            r"equilibrio vertical de cada dovela y el equilibrio global de momentos:",
-            _BISHOP,
-            r"con $b = \Delta l\cos\alpha$. Es iterativo: se parte del FS de Fellenius y se repite hasta que la "
-            r"diferencia entre dos iteraciones sea menor que $10^{-4}$; si no converge, se toma la menor raíz válida "
-            r"por barrido y bisección. Si $m_\alpha < 0.2$ el programa avisa de que el resultado es poco fiable. "
-            r"Con $\phi' = 0$, Bishop coincide con Fellenius.",
-            r"\paragraph{Análisis pseudo-estático.} La fuerza sísmica horizontal de cada dovela es "
-            r"$F_{h,i} = k_h\,W_i$ (Kramer, 1996) y su momento se suma al denominador de ambos métodos. En Bishop, "
-            r"$m_\alpha$ no cambia, porque la fuerza horizontal no entra en el equilibrio vertical.",
-        ]
+        out += [_HIPOTESIS, _DOVELA]
+        if _tiene(resultado, "fellenius", "bishop"):
+            out.append(_MOMENTOS)
+        if "fellenius" in resultado.metodos:
+            out += [
+                r"\paragraph{Fellenius (método ordinario, 1927).} Se desprecian las fuerzas entre dovelas, "
+                r"$N'_i = W'_i\cos\alpha_i - u_i\,\Delta l_i$ en la variante clásica. Variante usada en esta memoria:",
+                _FELLENIUS[resultado.variante],
+                r"con $W' = W(1 - k_v) + Q$, donde $Q$ es la carga externa sobre la dovela, y $d$ el brazo vertical entre "
+                r"el centro del círculo y el centroide de la dovela. El método es explícito."]
+        if "bishop" in resultado.metodos:
+            out += [
+                r"\paragraph{Bishop simplificado (1955).} Las fuerzas entre dovelas son horizontales; se plantea el "
+                r"equilibrio vertical de cada dovela y el equilibrio global de momentos:",
+                _BISHOP,
+                r"con $b = \Delta l\cos\alpha$. Es iterativo: se parte del FS de Fellenius y se repite hasta que la "
+                r"diferencia entre dos iteraciones sea menor que $10^{-4}$; si no converge, se toma la menor raíz válida "
+                r"por barrido y bisección. Si $m_\alpha < 0.2$ el programa avisa de que el resultado es poco fiable. "
+                r"Con $\phi' = 0$, Bishop coincide con Fellenius."]
+        if "janbu" in resultado.metodos:
+            out += [
+                r"\paragraph{Janbu corregido (1957).} Satisface el equilibrio de fuerzas horizontales de toda la masa "
+                r"y no el de momentos; las fuerzas cortantes entre dovelas se desprecian. El FS simplificado $F$ se "
+                r"corrige con el factor $f_0$ de Janbu, que depende de la relación $d/L$ entre la flecha máxima $d$ de "
+                r"la superficie de falla y la longitud $L$ de su cuerda, y de $b_1$ (0.69 si solo hay cohesión, 0.31 "
+                r"si solo hay fricción y 0.50 en los demás casos, incluidos los suelos estratificados):",
+                _JANBU,
+                r"El método es iterativo y no incluye el momento de cargas externas."]
+        if _tiene(resultado, "spencer", "mp"):
+            out += [
+                r"\paragraph{" + _lista(t for c, t in (("spencer", "Spencer (1967)"), ("mp", "Morgenstern-Price (1965)"))
+                                        if c in resultado.metodos) + r".} Formulación general de equilibrio límite "
+                r"(Fredlund y Krahn, 1977): se resuelven dos factores de seguridad, $F_m$ por equilibrio de momentos "
+                r"y $F_f$ por equilibrio de fuerzas horizontales. La fuerza cortante entre dovelas es "
+                r"$X = \lambda\,f(x)\,E$, con $E$ la fuerza normal entre dovelas. El FS es el valor en que "
+                r"$F_m = F_f$ y se obtiene junto con $\lambda$:",
+                _GLE]
+            if "spencer" in resultado.metodos:
+                out.append(r"En Spencer la función es constante, $f(x) = 1$: la inclinación de la resultante entre "
+                           r"dovelas es la misma para todas.")
+            if "mp" in resultado.metodos:
+                out.append(r"En Morgenstern-Price se usa la función de semiseno, $f(x) = \sin(\pi x / L)$, con $x$ "
+                           r"medido a lo largo de la masa deslizante (la que Slide2 usa por omisión).")
+            out.append(r"Se parte de $\lambda = 0$ (sin fuerzas cortantes entre dovelas). Si "
+                       r"aparece tracción entre dovelas o la normal efectiva en la base es negativa, el programa lo "
+                       r"avisa; si no converge, no informa un FS.")
+        out.append(r"\paragraph{Análisis pseudo-estático.} La fuerza sísmica horizontal de cada dovela es "
+                   r"$F_{h,i} = k_h\,W_i$ (Kramer, 1996). En los planteamientos por momentos se suma su momento al "
+                   r"denominador y en los de fuerzas, su valor $k_h\,W_i$ a la fuerza actuante. $m_\alpha$ no cambia, "
+                   r"porque la fuerza horizontal no entra en el equilibrio vertical.")
     else:
-        out.append("Fellenius (método ordinario) desprecia las fuerzas entre dovelas y se calcula de forma explícita. "
-                   "Bishop simplificado supone fuerzas entre dovelas horizontales y se resuelve por iteración. En "
-                   "ambos, el sismo entra como una fuerza horizontal $k_h\\,W$ en cada dovela. Las fórmulas completas "
-                   "están en la versión completa de la memoria.")
+        resumen = []
+        if "fellenius" in resultado.metodos:
+            resumen.append("Fellenius (método ordinario) desprecia las fuerzas entre dovelas y se calcula de forma explícita.")
+        if "bishop" in resultado.metodos:
+            resumen.append("Bishop simplificado supone fuerzas entre dovelas horizontales y se resuelve por iteración.")
+        if "janbu" in resultado.metodos:
+            resumen.append("Janbu corregido satisface el equilibrio de fuerzas horizontales y corrige el resultado con "
+                           "el factor $f_0$.")
+        if _tiene(resultado, "spencer", "mp"):
+            resumen.append("Spencer y Morgenstern-Price satisfacen el equilibrio de fuerzas y de momentos, con una "
+                           "relación entre las fuerzas cortante y normal entre dovelas.")
+        out.append(" ".join(resumen) + " El sismo entra como una fuerza horizontal $k_h\\,W$ en cada dovela. Las fórmulas "
+                   "completas están en la versión completa de la memoria.")
     if resultado.modo == "busqueda":
         out.append(r"\paragraph{Búsqueda del círculo crítico.} Para cada centro $(x_c, y_c)$ de una grilla y cada "
                    r"nivel de tangencia $y_t$ se analiza el círculo de radio $R = y_c - y_t$, tangente a la recta "
@@ -791,8 +885,10 @@ def sec_analisis(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
                    "niveles de tangencia.")
     else:
         out.append("Se analizó un único círculo, definido por el usuario, en cada condición.")
-    op = [["Número de dovelas", str(resultado.n_dovelas), "-"],
-          ["Variante de Fellenius", "clásica" if resultado.variante == "clasica" else "Hvorslev", "-"]]
+    op = [["Métodos de cálculo", tx(nombres_calculados(resultado)), "-"],
+          ["Número de dovelas", str(resultado.n_dovelas), "-"]]
+    if "fellenius" in resultado.metodos:
+        op.append(["Variante de Fellenius", "clásica" if resultado.variante == "clasica" else "Hvorslev", "-"])
     if resultado.modo == "busqueda":
         op += [["Profundidad mínima del círculo", dato(a["profundidad_min"]), "m"],
                ["Peso mínimo de la masa deslizante", _du(a["peso_min"], "fuerza", proyecto.unidades),
@@ -856,15 +952,15 @@ def estado_tex(v) -> str:
 def _resultado_fs(crit, metodo: str):
     if crit is None:
         return None
-    return crit.bishop if metodo == "bishop" else crit.fellenius
+    return crit.resultado(metodo)
 
 
 def _tabla_critico(cond, sis: str = "tonf") -> str:
-    """Círculo crítico, sumas y verificación de los dos métodos de una condición."""
-    cols = [("Concepto", "l")] + [(NOMBRE_METODO[m], "r") for m, _ in METODOS]
+    """Círculo crítico, sumas y verificación de los métodos calculados de una condición."""
+    cols = [("Concepto", "l")] + [(NOMBRE_METODO[m], "r") for m, _ in cond.nombres_metodos]
     celdas: dict[str, list[str]] = {k: [] for k in ("xc", "yc", "R", "xe", "xs", "n", "res", "act", "fs", "min",
                                                      "margen", "estado")}
-    for met, _ in METODOS:
+    for met, _ in cond.nombres_metodos:
         crit = cond.critico(met)
         v = cond.verificacion(met)
         res = _resultado_fs(crit, met)
@@ -900,54 +996,105 @@ def _sustitucion(cond, metodo: str, sis: str = "tonf") -> str:
         return ""
     act = sum(f.actuante for f in res.filas)
     sismo = sum(f.sismo for f in res.filas)
+    fz = _e("fuerza", sis)
+    if metodo == "janbu":
+        simple = res.fs_sin_corregir if res.fs_sin_corregir is not None else res.fs
+        lineas = [rf"$\Sigma$ actuante $= \Sigma N\sin\alpha + \Sigma k_h W = {_nu(act, 'fuerza', sis)} + "
+                  rf"{_nu(sismo, 'fuerza', sis)} = {_nu(res.suma_actuante, 'fuerza', sis)}$ {fz}",
+                  rf"$F = \dfrac{{\Sigma S\cos\alpha}}{{\Sigma\ \mathrm{{actuante}}}} = "
+                  rf"\dfrac{{{_nu(res.suma_resistente, 'fuerza', sis)}}}{{{_nu(res.suma_actuante, 'fuerza', sis)}}} = "
+                  rf"{tx(fs_texto(simple))}$"]
+        if res.f0 is not None:
+            lineas.append(rf"$FS = f_0\,F = {num(res.f0, 3)} \times {tx(fs_texto(simple))} = {tx(fs_texto(res.fs))}$")
+        return r"\begin{calculo}" + r" \\ ".join(lineas) + r"\end{calculo}"
     lineas = [rf"$\Sigma$ actuante $= \Sigma W'\sin\alpha + \Sigma k_h W d/R = {_nu(act, 'fuerza', sis)} + "
-              rf"{_nu(sismo, 'fuerza', sis)} = {_nu(res.suma_actuante, 'fuerza', sis)}$ {_e('fuerza', sis)}",
+              rf"{_nu(sismo, 'fuerza', sis)} = {_nu(res.suma_actuante, 'fuerza', sis)}$ {fz}",
               rf"$FS = \dfrac{{\Sigma\ \mathrm{{resistente}}}}{{\Sigma\ \mathrm{{actuante}}}} = "
               rf"\dfrac{{{_nu(res.suma_resistente, 'fuerza', sis)}}}{{{_nu(res.suma_actuante, 'fuerza', sis)}}} = "
               rf"{tx(fs_texto(res.fs))}$"]
     if metodo == "bishop":
         lineas.insert(0, rf"Bishop simplificado: {res.iteraciones} iteración(es) hasta la convergencia.")
+    if res.lam is not None:
+        lineas.insert(0, rf"{NOMBRE_METODO[metodo]}: $\lambda = {num(res.lam, 4)}$, con $F_m = F_f$ (equilibrio de "
+                         r"momentos y de fuerzas).")
     return r"\begin{calculo}" + r" \\ ".join(lineas) + r"\end{calculo}"
 
 
-def _cabecera_dovelas(sis: str = "tonf") -> list[tuple[str, str]]:
+def _cabecera_dovelas(sis: str = "tonf", metodo: str | None = None, con_m_alfa: bool = True) -> list[tuple[str, str]]:
     F, P = f"[{_e('fuerza', sis)}]", f"[{_e('presion', sis)}]"
     def h(a: str, u: str) -> str:
         return rf"\shortstack{{{a}\\{{}}{u}}}"
-    return [("$n$", "c"), (h("$b$", "[m]"), "r"), (h(r"$\alpha$", r"[$^{\circ}$]"), "r"),
+    cols = [("$n$", "c"), (h("$b$", "[m]"), "r"), (h(r"$\alpha$", r"[$^{\circ}$]"), "r"),
             (h(r"$\Delta l$", "[m]"), "r"), (h("$W$", F), "r"), (h("$Q$", F), "r"),
             (h("$c'$", P), "r"), (h(r"$\phi'$", r"[$^{\circ}$]"), "r"),
             (h("$u$", P), "r"), (h("Actuante", F), "r"), (h("Sismo", F), "r"),
-            (h("Resistente", F), "r"), (r"$m_\alpha$", "r")]
+            (h("Resistente", F), "r")]
+    if con_m_alfa:
+        cols.append((r"$m_\alpha$", "r"))
+    if metodo in RIGUROSOS:
+        cols.append((h("$N$", F), "r"))
+    if metodo in ("spencer", "mp"):
+        cols += [(h("$E$", F), "r"), (h("$X$", F), "r")]
+    return cols
 
 
-def _tabla_dovelas(cond, cond_nombre: str, completo: bool, sis: str = "tonf") -> str:
-    crit = cond.critico("bishop")
-    res = _resultado_fs(crit, "bishop")
-    if crit is None or res is None or not crit.discretizacion.valida:
-        return "El método de Bishop no dio solución para esta condición: no hay tabla de dovelas."
+def _pie_dovelas(metodo: str, res) -> str:
+    if metodo == "janbu":
+        return (r"Actuante $= N\sin\alpha$ y sismo $= k_h W$; resistente $= S\cos\alpha$, con "
+                r"$S = c'\,\Delta l + (N - u\,\Delta l)\tan\phi'$. Son fuerzas horizontales; el FS corregido "
+                r"es $f_0\,F$.")
+    if metodo in ("spencer", "mp"):
+        return (rf"Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= S$ (momentos divididos por el radio), "
+                rf"con $\lambda = {num(res.lam, 4)}$. $N$ es la fuerza normal en la base y $E$ y $X$, las fuerzas normal "
+                r"y cortante entre dovelas en la cara del pie de cada dovela (compresión positiva).")
+    if metodo == "bishop":
+        return (r"Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= [c'\,b + (W' - u\,b)\tan\phi']/m_\alpha$. "
+                r"Los términos son momentos divididos por el radio.")
+    return (r"Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= c'\,\Delta l + (W'\cos\alpha - u\,\Delta l)"
+            r"\tan\phi'$. Los términos son momentos divididos por el radio.")
+
+
+def _tabla_dovelas(cond, cond_nombre: str, completo: bool, sis: str = "tonf", metodo: str = "bishop") -> str:
+    crit = cond.critico(metodo)
+    res = _resultado_fs(crit, metodo)
+    corto = NOMBRES_CORTOS[metodo]
+    if crit is None or res is None or not crit.discretizacion.valida or not res.filas:
+        return f"El método de {corto} no dio solución para esta condición: no hay tabla de dovelas."
     dov = crit.discretizacion.dovelas
+    con_m = any(f.m_alfa is not None for f in res.filas) and metodo != "fellenius"
     suma = lambda vals: num(sum(vals), 3)  # noqa: E731
     sumaf = lambda vals: _nu(sum(vals), "fuerza", sis)  # noqa: E731
     totales = [r"$\Sigma$", suma(d.b for d in dov), "", suma(d.largo_base for d in dov), sumaf(d.W for d in dov),
                sumaf(d.Q for d in dov), "", "", "", sumaf(f.actuante for f in res.filas),
-               sumaf(f.sismo for f in res.filas), sumaf(f.resistente for f in res.filas), ""]
-    titulo = f"Dovelas del círculo crítico de Bishop - condición {cond_nombre.lower()}"
-    pie = (r"Actuante $= W'\sin\alpha$ y sismo $= k_h W d/R$; resistente $= [c'\,b + (W' - u\,b)\tan\phi']/m_\alpha$. "
-           r"Los términos son momentos divididos por el radio.")
+               sumaf(f.sismo for f in res.filas), sumaf(f.resistente for f in res.filas)]
+    if con_m:
+        totales.append("")
+    if metodo in RIGUROSOS:
+        totales.append(sumaf(f.normal for f in res.filas) if metodo == "janbu" else "")
+    if metodo in ("spencer", "mp"):
+        totales += ["", ""]
+    titulo = f"Dovelas del círculo crítico de {corto} - condición {cond_nombre.lower()}"
+    pie = _pie_dovelas(metodo, res)
     if completo:
         filas = []
         for dv, f in zip(dov, res.filas):
-            filas.append([str(f.numero), num(dv.b, 3), num(dv.alfa, 2), num(dv.largo_base, 3),
-                          _nu(dv.W, "fuerza", sis), _nu(dv.Q, "fuerza", sis), _nu(dv.c, "presion", sis),
-                          num(dv.phi, 2), _nu(dv.u, "presion", sis), _nu(f.actuante, "fuerza", sis),
-                          _nu(f.sismo, "fuerza", sis), _nu(f.resistente, "fuerza", sis),
-                          num(f.m_alfa, 3) if f.m_alfa is not None else "-"])
-        return tabla_larga(_cabecera_dovelas(sis), filas, titulo, totales, pie)
+            fila = [str(f.numero), num(dv.b, 3), num(dv.alfa, 2), num(dv.largo_base, 3),
+                    _nu(dv.W, "fuerza", sis), _nu(dv.Q, "fuerza", sis), _nu(dv.c, "presion", sis),
+                    num(dv.phi, 2), _nu(dv.u, "presion", sis), _nu(f.actuante, "fuerza", sis),
+                    _nu(f.sismo, "fuerza", sis), _nu(f.resistente, "fuerza", sis)]
+            if con_m:
+                fila.append(num(f.m_alfa, 3) if f.m_alfa is not None else "-")
+            if metodo in RIGUROSOS:
+                fila.append(_nu(f.normal, "fuerza", sis) if f.normal is not None else "-")
+            if metodo in ("spencer", "mp"):
+                fila += [_nu(f.E, "fuerza", sis) if f.E is not None else "-",
+                         _nu(f.X, "fuerza", sis) if f.X is not None else "-"]
+            filas.append(fila)
+        return tabla_larga(_cabecera_dovelas(sis, metodo, con_m), filas, titulo, totales, pie)
     cols = [(r"$\Sigma b$ [m]", "r"), (r"$\Sigma\,\Delta l$ [m]", "r"), (rf"$\Sigma W$ [{_e('fuerza', sis)}]", "r"),
             (rf"$\Sigma Q$ [{_e('fuerza', sis)}]", "r"), ("Actuante", "r"), ("Sismo", "r"), ("Resistente", "r")]
     fila = [totales[1], totales[3], totales[4], totales[5], totales[9], totales[10], totales[11]]
-    return tabla(cols, [fila], f"Totales de las {len(dov)} dovelas del círculo crítico de Bishop - condición "
+    return tabla(cols, [fila], f"Totales de las {len(dov)} dovelas del círculo crítico de {corto} - condición "
                                f"{cond_nombre.lower()}", pie)
 
 
@@ -964,7 +1111,7 @@ def sec_resultados(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict |
         out.append(f"{'Círculo crítico de cada método' if resultado.modo == 'busqueda' else 'Círculo definido'}; "
                    f"{sismo}; FS mínimo de la norma: {num(cond.minimo, 2)}.")
         out.append(_tabla_critico(cond, proyecto.unidades))
-        for met_clave, met_nombre in METODOS:
+        for met_clave, met_nombre in cond.nombres_metodos:
             crit = cond.critico(met_clave)
             out.append(rf"\paragraph{{{met_nombre}}}")
             if crit is None:
@@ -982,7 +1129,8 @@ def sec_resultados(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict |
                                   f"Mapa de FS por centro de la grilla ({met_nombre}) - condición "
                                   f"{cond_nombre.lower()}.", r"\linewidth"))
         if opciones.incluir_dovelas:
-            out.append(_tabla_dovelas(cond, cond_nombre, False, proyecto.unidades))
+            for met_clave, _ in cond.nombres_metodos:
+                out.append(_tabla_dovelas(cond, cond_nombre, False, proyecto.unidades, met_clave))
     out.append(r"\subsection{Avisos del cálculo}")
     if resultado.avisos:
         out.append(lista_avisos(resultado.avisos))
@@ -992,6 +1140,17 @@ def sec_resultados(proyecto: Proyecto, resultado: ResultadoCalculo, figs: dict |
 
 
 # --------------------------------------------------------------------------------------------- limitaciones
+def _limite_equilibrio(resultado: ResultadoCalculo) -> str:
+    """Qué equilibrio satisfacen (y cuál no) los métodos calculados."""
+    parciales = [n for c, n in resultado.nombres_metodos if c in ("fellenius", "bishop", "janbu")]
+    if "spencer" in resultado.metodos or "mp" in resultado.metodos:
+        txt = "Spencer y Morgenstern-Price satisfacen el equilibrio de fuerzas y de momentos"
+        if parciales:
+            txt += f", pero {tx(_lista(parciales))} no resuelven el equilibrio completo de fuerzas entre dovelas"
+        return txt + "; en todos se supone una función de las fuerzas entre dovelas o se las desprecia."
+    return "no se resuelve el equilibrio completo de fuerzas entre dovelas."
+
+
 def sec_limitaciones(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
     """Hechos del programa; sin frases legales."""
     if resultado.norma == "CE.020":
@@ -1004,8 +1163,8 @@ def sec_limitaciones(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
                  "(análisis pseudo-estático)")
     items = [
         "Solo se analizan superficies de falla circulares; no se evalúan superficies no circulares.",
-        "Se usan los métodos de Fellenius y de Bishop simplificado, por equilibrio límite en dos dimensiones y por "
-        "metro de profundidad; no se resuelve el equilibrio completo de fuerzas entre dovelas.",
+        f"Se usan los métodos de {tx(nombres_calculados(resultado))}, por equilibrio límite en dos dimensiones y por "
+        "metro de profundidad; " + _limite_equilibrio(resultado),
         "No se modelan grietas de tracción ni elementos de refuerzo (anclajes, geosintéticos, pilotes u otros).",
         f"En la condición pseudo-estática, {sismo}; no se hace un análisis dinámico.",
         "Las cargas externas se toman de servicio, sin mayorar, y no reciben fuerza sísmica.",
@@ -1027,7 +1186,8 @@ def sec_resumen(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
     if cumple:
         out.append(r"\noindent\colorbox{negroestado}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}\textbf{\ding{51}\ El talud CUMPLE} los "
                    r"factores de seguridad mínimos de la norma en la condición estática y en la pseudo-estática, con "
-                   r"los dos métodos.}}")
+                   + ("el método calculado" if len(resultado.metodos) == 1 else "todos los métodos calculados")
+                   + ".}}")
     else:
         out.append(r"{\setlength{\fboxrule}{1.4pt}\noindent\fcolorbox{black}{white}{\parbox{\dimexpr\linewidth-2\fboxsep-2.8pt}{\textbf{\ding{55}\ El talud \textcolor{rojo}{NO "
                    r"CUMPLE}} los siguientes requisitos. El diseño debe corregirse antes de su presentación.}}}")
@@ -1037,7 +1197,7 @@ def sec_resumen(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
     filas = []
     for cond_clave, cond_nombre in CONDICIONES:
         cond = resultado.condicion_de(cond_clave)
-        for met_clave, met_nombre in METODOS:
+        for met_clave, met_nombre in cond.nombres_metodos:
             v = cond.verificacion(met_clave)
             filas.append([cond_nombre, met_nombre, rf"\textbf{{{tx(fs_texto(v.fs))}}}", num(v.minimo, 2),
                           tx(margen_texto(v.margen)), estado_tex(v)])
@@ -1062,10 +1222,28 @@ _REFERENCIAS = (
     "Fellenius (1927). Método ordinario de dovelas.",
     "Bishop (1955). Método simplificado de dovelas.",
     "Kramer (1996). Análisis pseudo-estático: fuerza sísmica horizontal en cada dovela.",
+    "Janbu (1954, 1957). Método de dovelas con equilibrio de fuerzas y factor de corrección $f_0$.",
+    "Spencer (1967). Método de dovelas con relación constante entre las fuerzas entre dovelas.",
+    "Morgenstern y Price (1965). Método de dovelas con función de las fuerzas entre dovelas.",
+    "Fredlund y Krahn (1977). Formulación general de equilibrio límite (GLE).",
+    "Krahn (2003). The 2001 R.M. Hardy Lecture: The limits of limit equilibrium analyses. Can. Geotech. J. 40: 643-660.",
     "Agbelele et al. (2023), WJARR-2023-0874. Fellenius con presión de poros $u\\,\\Delta l$ y sobrecarga (variante "
     "clásica).",
     "Hvorslev y Turnbull. Variante de Fellenius con $u\\,\\Delta l\\cos^{2}\\alpha$.",
 )
+
+
+def _referencia_usada(ref: str, resultado: ResultadoCalculo) -> bool:
+    """Solo se citan los métodos que se calcularon."""
+    gle = _tiene(resultado, "spencer", "mp")
+    reglas = {"Fellenius (1927)": _tiene(resultado, "fellenius"), "Hvorslev": _tiene(resultado, "fellenius"),
+              "Agbelele": _tiene(resultado, "fellenius"), "Bishop (1955)": _tiene(resultado, "bishop"),
+              "Janbu": _tiene(resultado, "janbu"), "Spencer (1967)": _tiene(resultado, "spencer"),
+              "Morgenstern y Price": _tiene(resultado, "mp"), "Fredlund": gle, "Krahn": gle}
+    for clave, usado in reglas.items():
+        if ref.startswith(clave):
+            return usado
+    return True
 
 
 def _citas_de_la_norma(resultado: ResultadoCalculo) -> list[str]:
@@ -1080,9 +1258,11 @@ def _citas_de_la_norma(resultado: ResultadoCalculo) -> list[str]:
 def anexo_dovelas(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
     """Tablas de dovelas completas (nivel completo), en páginas horizontales para que se lean las 13 columnas."""
     out = [r"\begin{apaisado}", r"\section{Tablas de dovelas}",
-           "Dovelas del círculo crítico de Bishop de cada condición, con los términos de la sumatoria del FS."]
+           "Dovelas del círculo crítico de cada método y de cada condición, con los términos de la sumatoria del FS."]
     for cond_clave, cond_nombre in CONDICIONES:
-        out.append(_tabla_dovelas(resultado.condicion_de(cond_clave), cond_nombre, True, proyecto.unidades))
+        cond = resultado.condicion_de(cond_clave)
+        for met_clave, _ in cond.nombres_metodos:
+            out.append(_tabla_dovelas(cond, cond_nombre, True, proyecto.unidades, met_clave))
     out.append(r"\end{apaisado}")
     return "\n\n".join(out)
 
@@ -1112,12 +1292,21 @@ def anexos(proyecto: Proyecto, resultado: ResultadoCalculo, opciones: OpcionesMe
         (r"$c'$, $\phi'$", f"cohesión [{P}] y ángulo de fricción efectivos [$^{{\\circ}}$]"),
         (r"$u$", f"presión de poros en la base de la dovela [{P}]"),
         (r"$\gamma_{\mathrm{nat}}$, $\gamma_{\mathrm{sat}}$, $\gamma_w$", f"pesos unitarios natural, saturado y del agua [{G}]"),
-        (r"$m_\alpha$", r"factor $\cos\alpha + \sin\alpha\tan\phi'/FS$ de Bishop"),
+        (r"$m_\alpha$", r"factor $\cos\alpha + \sin\alpha\tan\phi'/FS$"),
         (r"$k_h$, $k_v$", "coeficientes sísmicos horizontal y vertical"),
         (r"$d$", "brazo vertical entre el centro del círculo y el centroide de la dovela [m]"),
         (r"$y_t$", "nivel de tangencia: el círculo es tangente a la recta $y = y_t$ [m]"),
     ]
-    refs = list(_REFERENCIAS) + [tx(t) for t in _citas_de_la_norma(resultado)]
+    if _tiene(resultado, *RIGUROSOS):
+        notacion.insert(8, (r"$N$, $S$", f"fuerza normal total y resistencia al corte en la base de la dovela [{F}]"))
+    if _tiene(resultado, "janbu"):
+        notacion.append((r"$f_0$, $b_1$, $d/L$", "factor de corrección de Janbu, su coeficiente y la relación entre la "
+                                                  "flecha máxima y la cuerda de la superficie de falla"))
+    if _tiene(resultado, "spencer", "mp"):
+        notacion += [(r"$E$, $X$", f"fuerzas normal y cortante entre dovelas [{F}]"),
+                     (r"$\lambda$, $f(x)$", "porción de la función entre dovelas usada y la función ($X = \\lambda f E$)"),
+                     (r"$F_m$, $F_f$", "factores de seguridad por equilibrio de momentos y de fuerzas")]
+    refs = [r for r in _REFERENCIAS if _referencia_usada(r, resultado)] + [tx(t) for t in _citas_de_la_norma(resultado)]
     return "\n\n".join([
         r"\appendix", r"\section{Notación}",
         r"\begin{tabularx}{\linewidth}{@{}p{4.2cm}X@{}}" + " ".join(rf"{a} & {b} \\" for a, b in notacion)

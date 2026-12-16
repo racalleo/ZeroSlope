@@ -30,7 +30,8 @@ from taludes import memoria, version  # noqa: E402
 
 VALIDACION = RAIZ / "docs" / "validacion"
 AYUDA = RAIZ / "taludes" / "ayuda"
-SCRIPTS_VALIDACION = ("validacion_fase1.py", "validacion_fase2.py", "validacion_fase3.py", "validacion_fase8.py")
+SCRIPTS_VALIDACION = ("validacion_fase1.py", "validacion_fase2.py", "validacion_fase3.py", "validacion_fase8.py",
+                      "validacion_metodos_rigurosos.py")
 FIGURAS_F2 = (("fase2_acads_1a.png", "ACADS 1(a)"), ("fase2_acads_1c.png", "ACADS 1(c)"),
               ("fase2_acads_1d.png", "ACADS 1(d)"), ("fase2_yamagami.png", "Yamagami-Ueta"))
 FIGURAS_F3 = (("fase3_acads_1a.png", "ACADS 1(a)"), ("fase3_acads_1c.png", "ACADS 1(c)"),
@@ -38,14 +39,14 @@ FIGURAS_F3 = (("fase3_acads_1a.png", "ACADS 1(a)"), ("fase3_acads_1c.png", "ACAD
 
 # área de la suite -> prefijos de los archivos de prueba (el primero que coincide gana; el resto es "Otras")
 AREAS = OrderedDict([
-    ("Motor de cálculo (Fellenius, Bishop, modelo, cargas)",
-     ("test_fellenius", "test_bishop", "test_modelo.py", "test_carga_externa")),
+    ("Motor de cálculo (Fellenius, Bishop, Janbu, Spencer, Morgenstern-Price, modelo, cargas)",
+     ("test_fellenius", "test_bishop", "test_gle", "test_modelo.py", "test_carga_externa")),
     ("Geometría y discretización", ("test_geometria", "test_dovelas", "test_analisis")),
     ("Búsqueda del círculo crítico", ("test_busqueda",)),
     ("Normas", ("test_normas",)),
-    ("Capa de cálculo y formato", ("test_calculo", "test_formato")),
+    ("Capa de cálculo y formato", ("test_calculo", "test_formato", "test_metodos_elegidos")),
     ("Memoria PDF y figuras", ("test_memoria", "test_perfil", "test_proyecto_memoria", "test_gui_memoria", "test_gui_figuras")),
-    ("Validación, ayuda y autoprueba", ("test_ruta_completa", "test_docs_latex", "test_ayuda", "test_autoprueba",
+    ("Validación, ayuda y autoprueba", ("test_ruta_completa", "test_validacion_gle", "test_docs_latex", "test_ayuda", "test_autoprueba",
                                         "test_revision_normativa")),
     ("Interfaz y proyecto", ("test_gui", "test_lienzo", "test_herramientas", "test_vista", "test_documento",
                              "test_proyecto", "test_modelo_talud", "test_trabajo", "test_marca", "test_version",
@@ -124,7 +125,8 @@ Criterios de aprobación:
 - hasta 3 % frente a otros programas (Slide2), porque la discretización y la búsqueda del círculo son distintas; cada
   diferencia se explica en su sección.
 
-Alcance: superficies de falla circulares, métodos de Fellenius y Bishop simplificado, sin grieta de tracción ni
+Alcance: superficies de falla circulares, métodos de Fellenius, Bishop simplificado, Janbu corregido, Spencer y
+Morgenstern-Price, sin grieta de tracción ni
 refuerzo. Las cifras de las tablas se generan con los mismos scripts del repositorio; no se transcribieron a mano.
 """, desplazar=0)
 
@@ -153,6 +155,12 @@ refuerzo. Las cifras de las tablas se generan con los mismos scripts del reposit
     doc.texto("Los mismos cuatro casos, ejecutados por el camino real del usuario.", desplazar=0)
     doc.archivo_md(VALIDACION / "fase8_ruta_completa.md", desplazar=0, sin_titulo=True)
 
+    doc.seccion("Janbu corregido, Spencer y Morgenstern-Price")
+    doc.texto("Los tres métodos rigurosos, con los cinco métodos calculados por el camino real del usuario, frente a los "
+              "valores de Slide2 de ACADS 1(a), 1(c) y 1(d). No se ajustó ningún método ni tolerancia para acercarse "
+              "a Slide2.", desplazar=0)
+    doc.archivo_md(VALIDACION / "metodos_rigurosos.md", desplazar=0, sin_titulo=True)
+
     doc.seccion("Pruebas automáticas")
     doc.texto(f"La suite del programa tiene **{total} pruebas** y todas pasan "
               "(`python -m pytest -q`). Distribución por área:", desplazar=0)
@@ -165,6 +173,7 @@ refuerzo. Las cifras de las tablas se generan con los mismos scripts del reposit
         ["Geometría y discretización", "Slide2", diferencia_maxima("fase2.md"), "3"],
         ["Búsqueda del círculo crítico", "Slide2", diferencia_maxima("fase3.md"), "3"],
         ["Ruta completa del programa", "Slide2", diferencia_maxima("fase8_ruta_completa.md"), "3"],
+        ["Janbu, Spencer y Morgenstern-Price", "Slide2", diferencia_maxima("metodos_rigurosos.md"), "1.5"],
     ]
     doc.tabla(["Bloque", "Referencia", "Diferencia máxima (%)", "Criterio (%)"], filas, ["l", "l", "c", "c"])
     doc.texto("**Limitaciones conocidas**\n\n"
