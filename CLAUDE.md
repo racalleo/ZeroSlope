@@ -96,7 +96,7 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | - | Memoria adaptable por usuario (perfil de empresa, textos propios, adjuntos, Carta y A4, cuatro subpestañas en Memoria) | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-11-memoria-adaptable.md`) |
 | 10 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente: **siguiente** (incluir `taludes/ayuda/*.pdf` y la caché de Tectonic) |
 | 11 | Licencias, activación, protección, firma | Aplazable |
-| - | Janbu corregido, Spencer y Morgenstern-Price (motor GLE, métodos elegibles en Análisis, memoria y validación) | **Lista para revisión (15/12/2026)** en la rama `janbu-mp` (plan: `docs/superpowers/plans/2026-12-15-janbu-mp-spencer.md`), diferencia máxima 0.70 % frente a Slide2 |
+| - | Janbu corregido, Spencer y Morgenstern-Price (motor GLE, métodos elegibles en Análisis, memoria y validación) | **Aprobada (15/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-15-janbu-mp-spencer.md`), diferencia máxima 0.70 % frente a Slide2 |
 
 **Fase 5, puntos de partida.** La interfaz usa PySide6 y **copia y adapta** de ZeroBeam:
 - `beam_design/gui/qtk.py` (Lienzo con QPainter, Texto, Arbol, Var);
@@ -216,7 +216,7 @@ también en blanco y negro; el único color es un rojo apagado (#8B2E2E) en "NO 
 Casos de prueba: `tests/casos.py` (Maple, PUCE A/B/C) y `tests/casos_geometria.py` (ACADS 1a/1c/1d y
 Yamagami-Ueta, con los valores de Slide2).
 
-## Métodos elegibles (rama `janbu-mp`)
+## Métodos elegibles
 - El proyecto guarda `analisis["metodos"]` (nuevo: `["bishop", "mp"]`; un `.talud` antiguo sin la clave abre con Fellenius
   y Bishop). Cálculo, veredicto, resultados, figuras y memoria usan solo los elegidos (`ResultadoCondicion.metodos`,
   `.nombres_metodos`, `.critico(m)`, `.verificacion(m)`); el motor sin opciones sigue calculando Fellenius y Bishop con
