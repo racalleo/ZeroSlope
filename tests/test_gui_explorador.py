@@ -144,3 +144,18 @@ def test_el_explorador_cede_alto_al_panel_del_modo_y_recuerda_lo_arrastrado(vent
     ventana.poner_modo("modelo")
     assert abs(ventana.lateral.sizes()[0] - 120) <= 2
     assert ventana.alto_explorador["resultados"] < ventana.alto_explorador["modelo"]
+
+
+def test_todo_icono_de_las_barras_tiene_tooltip_con_nombre_y_atajo(ventana):
+    from PySide6.QtWidgets import QToolBar, QWidgetAction
+    barras = ventana.findChildren(QToolBar)
+    assert len(barras) == 2
+    for barra in barras:
+        for a in barra.actions():
+            if a.isSeparator() or isinstance(a, QWidgetAction):
+                continue
+            tip = a.toolTip()
+            assert tip and not a.icon().isNull(), a.text()
+            atajo = a.shortcut().toString()
+            if atajo:
+                assert atajo in tip, (a.text(), tip)

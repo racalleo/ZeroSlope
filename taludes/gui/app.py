@@ -168,10 +168,10 @@ class App(QMainWindow):
         A("rehacer", "Rehacer", self.rehacer, "Ctrl+Y", "rehacer")
 
         A("materiales", "Materiales...", lambda: self.definir("materiales"), "Ctrl+M", "materiales")
-        A("estratos", "Estratos (asignación)...", lambda: self.definir("estratos"), icono="estratos",
+        A("estratos", "Estratos (asignación)...", lambda: self.definir("estratos"), "Ctrl+Shift+T", icono="estratos",
           pista="Asignar materiales a los estratos")
-        A("sismo", "Norma y sismo...", lambda: self.definir("sismo"), icono="sismo")
-        A("cargas", "Cargas...", lambda: self.definir("cargas"), icono="cargas")
+        A("sismo", "Norma y sismo...", lambda: self.definir("sismo"), "Ctrl+Shift+E", "sismo")
+        A("cargas", "Cargas...", lambda: self.definir("cargas"), "Ctrl+Shift+C", "cargas")
         A("def_modelo", "Modelo (y_fondo, γw)...", lambda: self.definir("modelo"), icono="modelo")
 
         grupo = QActionGroup(self)
@@ -182,24 +182,24 @@ class App(QMainWindow):
             grupo.addAction(a)
         self.acciones["seleccionar"].setChecked(True)
         A("borrar", "Borrar", self.borrar_seleccion, icono="borrar", atajo_visible="Supr")
-        g = A("grilla", "Ajustar a grilla", lambda: None, icono="grilla", marcable=True)
+        g = A("grilla", "Ajustar a grilla", lambda: None, "F9", "grilla", marcable=True)
         g.setChecked(True)
         g.toggled.connect(lambda v: self.controles.casilla.setChecked(v))
 
-        A("opciones", "Opciones de análisis", lambda: self.poner_modo("analisis"), icono="opciones")
+        A("opciones", "Opciones de análisis", lambda: self.poner_modo("analisis"), "F6", "opciones")
         A("proponer", "Proponer grilla", self.proponer_grilla)
         A("calcular", "Calcular", self.calcular, "F5", "calcular").setIconText("CALCULAR")
         A("cancelar", "Cancelar cálculo", self.cancelar_calculo, icono="cancelar")
 
         A("ver_modelo", "Mostrar modelo", lambda: self.poner_modo("modelo"))
-        A("ver_circulo", "Círculo crítico", lambda: self.ver_resultados("circulo"), icono="resultados",
+        A("ver_circulo", "Círculo crítico", lambda: self.ver_resultados("circulo"), "F7", icono="resultados",
           pista="Resultados: círculo crítico")
         A("ver_mapa", "Mapa de FS", lambda: self.ver_resultados("mapa"))
         A("resumen", "Resumen", self.ver_resumen)
-        A("dovelas", "Tabla de dovelas...", self.ver_dovelas, icono="dovelas")
+        A("dovelas", "Tabla de dovelas...", self.ver_dovelas, "F8", "dovelas")
         A("imagen", "Guardar imagen...", self.guardar_imagen)
 
-        A("memoria", "Generar memoria...", lambda: self.memoria("generar"), icono="memoria",
+        A("memoria", "Generar memoria...", lambda: self.memoria("generar"), "Ctrl+Shift+M", icono="memoria",
           pista="Memoria de cálculo")
         A("perfil", "Perfil de empresa...", lambda: self.memoria("perfil"))
 
