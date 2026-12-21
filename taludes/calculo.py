@@ -178,7 +178,7 @@ def configurar(proyecto: Proyecto) -> Configuracion:
     circulo = grilla = tangencias = None
     if a["modo"] == "circulo":
         if a["circulo"] is None:
-            raise ValueError("falta definir el círculo (centro y radio) en la pestaña Análisis")
+            raise ValueError("falta definir el círculo (centro y radio) en el modo Análisis")
         circulo = Circulo(**a["circulo"])
     else:
         grilla, tangencias = grilla_efectiva(proyecto, modelo)

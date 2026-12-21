@@ -355,7 +355,7 @@ class PanelAnalisis(QWidget):
         try:
             calculo.configurar(p)                               # valida antes de abrir el hilo
         except ValueError as e:
-            texto = str(e).replace("en la pestaña Análisis", "en el modo Análisis")
+            texto = str(e)
             self._mostrar_estado("No se puede calcular: " + texto[0].lower() + texto[1:], "error")
             self.mensaje(texto)
             return

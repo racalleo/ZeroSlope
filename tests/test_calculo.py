@@ -66,7 +66,7 @@ def test_modo_circulo_definido(res_1a):
 def test_modo_circulo_sin_circulo_lanza():
     p = _personalizada(proyecto_desde_modelo(ACADS_1A["modelo"]), 0.0)
     p.poner_analisis(modo="circulo")
-    with pytest.raises(ValueError, match="círculo"):
+    with pytest.raises(ValueError, match="en el modo Análisis"):
         calculo.configurar(p)
 
 
