@@ -97,3 +97,13 @@ def test_documento_completo_sin_separador():
     tex = doc.latex()
     assert r"\begin{document}" in tex and "COTA CERO" in tex and " · " not in tex
     assert r"\tableofcontents" in tex
+
+
+def test_archivo_md_omite_titulo_y_linea_generado_por(tmp_path):
+    md = tmp_path / "v.md"
+    md.write_text("# Titulo\n\nGenerado por `x.py`. Diferencia = a.\nResto de la primera linea.\n\nSegundo parrafo.\n",
+                  encoding="utf-8")
+    doc = latex_doc.DocumentoLatex("T", "S", [])
+    doc.archivo_md(md, desplazar=0, sin_titulo=True)
+    tex = "\n".join(doc.cuerpo)
+    assert "Generado por" not in tex and "Segundo parrafo" in tex

@@ -65,10 +65,22 @@ def test_resumen_observaciones_y_firmas():
     p, r = proyecto_de(), resultado_de()
     p.datos["notas"] = "Primera línea\nSegunda línea con 50 % y _guion_"
     s = memoria.sec_resumen(p, r)
-    assert "Observaciones del calculista" in s and "Primera línea" in s and r"50 \%" in s and r"\_guion\_" in s
+    assert r"\subsection{Observaciones}" in s and "Primera línea" in s and r"50 \%" in s and r"\_guion\_" in s
     assert "Elaborado por" not in s                                # las firmas están en la portada
     p.datos["notas"] = ""
-    assert "Observaciones del calculista" not in memoria.sec_resumen(p, r)
+    assert "Observaciones" not in memoria.sec_resumen(p, r)
+
+
+def test_una_sola_seccion_de_observaciones_sin_texto_repetido():
+    p, r = proyecto_de(), resultado_de()
+    p.datos["notas"] = "Revisar drenaje"
+    p.memoria["observaciones"] = "Revisar drenaje\nTaludes de corte con bermas"
+    s = memoria.sec_resumen(p, r)
+    assert s.count("Observaciones") == 1 and "del calculista" not in s and "del profesional" not in s
+    assert s.count("Revisar drenaje") == 1 and "Taludes de corte con bermas" in s
+    p.datos["notas"] = ""
+    s = memoria.sec_resumen(p, r)
+    assert s.count(r"\subsection{Observaciones}") == 1 and "Revisar drenaje" in s
 
 
 def _filas_de_dovelas(s):

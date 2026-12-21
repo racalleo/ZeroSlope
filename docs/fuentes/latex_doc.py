@@ -259,6 +259,8 @@ class DocumentoLatex:
         texto = ruta.read_text(encoding="utf-8")
         if sin_titulo:
             texto = re.sub(r"\A\s*#[^\n]*\n", "", texto)
+            # la línea "Generado por <script>..." es del repositorio, no del documento (el PDF ya lo dice una vez)
+            texto = re.sub(r"\A\s*Generado por [^\n]*\n", "", texto)
         self.texto(texto, ruta.parent, desplazar)
 
     def latex_crudo(self, tex: str) -> None:
