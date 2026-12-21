@@ -138,6 +138,9 @@ class LienzoMapaFS(LienzoPerezoso):
         super()._reservar(p)
         if self.titulo:
             self._colocador.ocupar(self.rect_leyenda(self.titulo))
+        for m in self.mapa:                                     # los puntos de la grilla: ningún rótulo los tapa
+            px, py = self._a_px(m.xc, m.yc)
+            self._colocador.ocupar((px - 7.0, py - 7.0, px + 7.0, py + 7.0))
         if self.mapa:                                           # la escala de colores, arriba a la derecha
             e = self.escala_texto
             self._colocador.ocupar((self.vista.ancho - 106.0 * e, 26.0, self.vista.ancho - 4.0, 40.0 + 162.0 * e))

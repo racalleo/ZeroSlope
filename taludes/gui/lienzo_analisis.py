@@ -51,14 +51,20 @@ class LienzoPerezoso(LienzoModelo):
         if getattr(self, "_sucio", False):
             self.redibujar()
 
-    def rect_leyenda(self, texto: str, x: float = 10.0, y: float = 10.0):
+    def _x_leyenda(self) -> float:
+        """Borde izquierdo de los recuadros: a la derecha de la columna de números del eje y (no los tapan)."""
+        return 8.0 + 32.0 * self.escala_texto
+
+    def rect_leyenda(self, texto: str, x: float | None = None, y: float = 10.0):
         """Rectángulo (x0, y0, x1, y1) que ocupa `leyenda(texto)`."""
+        x = self._x_leyenda() if x is None else x
         item = {"c": [x + 7, y + 4], "text": texto, "font": ("Segoe UI", 9, "bold"), "anchor": "nw"}
         caja = self._caja_texto(item)
         return x, y, x + caja.width() + 14, y + caja.height() + 8
 
-    def leyenda(self, texto: str, color: str, fondo: str, x: float = 10.0, y: float = 10.0):
-        """Recuadro de texto en la esquina superior izquierda del lienzo."""
+    def leyenda(self, texto: str, color: str, fondo: str, x: float | None = None, y: float = 10.0):
+        """Recuadro de texto en la esquina superior izquierda del lienzo (fuera de los números del eje y)."""
+        x = self._x_leyenda() if x is None else x
         x0, y0, x1, y1 = self.rect_leyenda(texto, x, y)
         self.create_rectangle(x0, y0, x1, y1, fill=fondo, outline=color)
         self.create_text(x + 7, y + 4, text=texto, anchor="nw", fill=color, font=("Segoe UI", 9, "bold"))
