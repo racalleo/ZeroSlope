@@ -10,11 +10,11 @@ Búsqueda: `grilla_propuesta` (15 x 15 centros, 15 niveles de tangencia) más re
 
 | Caso | Método | FS Slide2 | FS programa | Diferencia (%) | FS barrido fase 2 | Centro y radio | Tiempo (s) |
 |---|---|---|---|---|---|---|---|
-| ACADS 1(a) | Bishop simplificado | 0.987 | 0.994 | +0.70 | 0.986 | (31.5; 48.6), R = 23.5 | 1.9 |
-| ACADS 1(c) | Bishop simplificado | 1.405 | 1.403 | -0.12 | 1.405 | (34.5; 42.6), R = 18.3 | 3.5 |
-| ACADS 1(d) | Bishop simplificado | 1.015 | 1.016 | +0.13 | 1.015 | (35.5; 50.5), R = 26.4 | 3.4 |
-| Yamagami-Ueta | Bishop simplificado | 1.344 | 1.345 | +0.08 | 1.350 | (8.5; 14.0), R = 9.7 | 1.5 |
-| Yamagami-Ueta | Ordinario (Fellenius clásica) | 1.278 | 1.277 | -0.07 | 1.279 | (8.7; 13.0), R = 9.4 | 1.5 |
+| ACADS 1(a) | Bishop simplificado | 0.987 | 0.994 | +0.70 | 0.986 | (31.5; 48.6), R = 23.5 | 1.2 |
+| ACADS 1(c) | Bishop simplificado | 1.405 | 1.403 | -0.12 | 1.405 | (34.5; 42.6), R = 18.3 | 2.3 |
+| ACADS 1(d) | Bishop simplificado | 1.015 | 1.016 | +0.13 | 1.015 | (35.5; 50.5), R = 26.4 | 2.3 |
+| Yamagami-Ueta | Bishop simplificado | 1.344 | 1.345 | +0.08 | 1.350 | (8.5; 14.0), R = 9.7 | 1.1 |
+| Yamagami-Ueta | Ordinario (Fellenius clásica) | 1.278 | 1.277 | -0.07 | 1.279 | (8.7; 13.0), R = 9.4 | 1.1 |
 
 ## Fellenius sin referencia de Slide2
 
@@ -30,6 +30,6 @@ ACADS 1(c) (30 dovelas, Fellenius y Bishop en cada círculo): centros 20 x 20 en
 
 | Círculos evaluados | Tiempo (s) | Límite (s) | ms por círculo |
 |---|---|---|---|
-| 8000 | 8.4 | 15 | 1.04 |
+| 8000 | 5.4 | 15 | 0.68 |
 
 Diferencia máxima frente a Slide2: 0.70 %.

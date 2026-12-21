@@ -64,7 +64,7 @@ marca y forma de trabajo.
 ## Ejecutar
 ```
 python main.py                            # abre el programa (una sola área de trabajo: modos Modelo, Análisis y Resultados)
-python -m pytest -q                       # 873 pruebas (~5 a 20 min según la máquina)
+python -m pytest -q                       # 879 pruebas (~5 a 20 min según la máquina)
 python docs/fuentes/validacion_fase1.py   # Maple y PUCE con dovelas dadas -> docs/validacion/fase1.md
 python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Slide2 -> fase2.md (~2 min)
 python docs/fuentes/dibujo_fase2.py       # PNG del modelo, el círculo y las dovelas (~2 min)
@@ -96,6 +96,7 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | - | Memoria adaptable por usuario (perfil de empresa, textos propios, adjuntos, Carta y A4, cuatro subpestañas en Memoria) | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-11-memoria-adaptable.md`) |
 | 10 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente: **siguiente** (incluir `taludes/ayuda/*.pdf` y la caché de Tectonic) |
 | 11 | Licencias, activación, protección, firma | Modelo definido el 21/12/2026 (`docs/comercializacion.md`): pago único, sin prueba, clave en línea una vez y luego sin internet; falta precio y proveedor |
+| - | Ajustes de interfaz (explorador que cede alto por modo, iconos y atajos, memoria con una sola sección Observaciones, textos y dibujo) | **Aprobada (21/12/2026)**, unida a `main` |
 | - | Janbu corregido, Spencer y Morgenstern-Price (motor GLE, métodos elegibles en Análisis, memoria y validación) | **Aprobada (15/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-15-janbu-mp-spencer.md`), diferencia máxima 0.70 % frente a Slide2 |
 
 **Fase 5, puntos de partida.** La interfaz usa PySide6 y **copia y adapta** de ZeroBeam:
