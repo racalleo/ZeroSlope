@@ -218,3 +218,30 @@ def test_ventanas_de_dovelas_y_resumen_no_modales(ventana, resultado, qapp):
     assert ventana.modo == "resultados"
     ventana.documento.editar("Carga", lambda p: p.agregar_carga_puntual(3.0, 5.0))
     assert not any(w.isVisible() for w in r.ventanas())            # no quedan cifras que ya no valen
+
+
+def test_los_rotulos_de_carga_no_tapan_los_puntos_del_mapa(ventana, resultado):
+    from taludes.gui.etiquetas import choca
+    from taludes.motor.busqueda import FsCentro
+    ventana.documento.proyecto.agregar_carga_distribuida(0.0, 9.0, 5.0)
+    ventana.documento.poner_resultado(resultado)
+    ventana.ver_resultados("mapa")
+    m = ventana.panel_resultados.lienzo_mapa
+    puntos = tuple(FsCentro(x, y, {"bishop": 1.2 + 0.01 * x}) for x in (0.0, 3.0, 6.0, 9.0) for y in (11.5, 13.0))
+    m.mostrar(puntos, "bishop", "Mapa de prueba")
+    m.redibujar(forzar=True)
+    assert m._rotulos_carga and all(r is not None for r in m._rotulos_carga.values())
+    for r in m._rotulos_carga.values():
+        for p in puntos:
+            px, py = m._a_px(p.xc, p.yc)
+            assert not choca(r, (px - 4, py - 4, px + 4, py + 4)), (r, px, py)
+
+
+def test_el_recuadro_de_titulo_no_tapa_los_numeros_del_eje_y(ventana, resultado):
+    ventana.documento.poner_resultado(resultado)
+    ventana.ver_resultados("mapa")
+    m = ventana.panel_resultados.lienzo_mapa
+    m.redibujar(forzar=True)
+    x0 = m.rect_leyenda("Mapa de FS")[0]
+    rotulos = [m._caja_texto(it) for it in m._items if it["tipo"] == "texto" and it["anchor"] == "sw"]
+    assert rotulos and all(x0 > r.right() for r in rotulos)

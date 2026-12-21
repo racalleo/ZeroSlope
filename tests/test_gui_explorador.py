@@ -128,3 +128,34 @@ def test_el_panel_de_analisis_tiene_calcular_cancelar_y_avance(ventana):
     assert a.lienzo.parent() is not a                          # el dibujo va al centro, no en el panel
     ventana.acciones["proponer"].trigger()
     assert ventana.modo == "analisis"
+
+
+def test_el_explorador_cede_alto_al_panel_del_modo_y_recuerda_lo_arrastrado(ventana, qapp):
+    ventana.poner_modo("analisis")
+    qapp.processEvents()
+    alto_analisis = ventana.lateral.sizes()[0]
+    ventana.poner_modo("modelo")
+    qapp.processEvents()
+    alto_modelo = ventana.lateral.sizes()[0]
+    assert alto_analisis < alto_modelo
+    ventana.lateral.setSizes([120, sum(ventana.lateral.sizes()) - 120])
+    ventana.lateral.splitterMoved.emit(120, 1)                  # el usuario arrastra el divisor
+    ventana.poner_modo("analisis")
+    ventana.poner_modo("modelo")
+    assert abs(ventana.lateral.sizes()[0] - 120) <= 2
+    assert ventana.alto_explorador["resultados"] < ventana.alto_explorador["modelo"]
+
+
+def test_todo_icono_de_las_barras_tiene_tooltip_con_nombre_y_atajo(ventana):
+    from PySide6.QtWidgets import QToolBar, QWidgetAction
+    barras = ventana.findChildren(QToolBar)
+    assert len(barras) == 2
+    for barra in barras:
+        for a in barra.actions():
+            if a.isSeparator() or isinstance(a, QWidgetAction):
+                continue
+            tip = a.toolTip()
+            assert tip and not a.icon().isNull(), a.text()
+            atajo = a.shortcut().toString()
+            if atajo:
+                assert atajo in tip, (a.text(), tip)

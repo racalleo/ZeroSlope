@@ -25,7 +25,7 @@ from .motor.normas import NORMAS
 FORMATO = 1
 SEP_X = 0.01                      # separación mínima en x entre vértices vecinos (m)
 CLAVES_DATOS = ("proyecto", "ubicacion", "cliente", "calculista", "fecha", "notas",
-                # datos del documento de la memoria (se editan en la pestaña Memoria)
+                # datos del documento de la memoria (se editan en la ventana Memoria)
                 "codigo", "titulo_calculista", "registro", "revisor", "numero_memoria", "revision", "plano")
 NORMAS_POR_PAIS = {"Ecuador": ["NEC", "Personalizada"],
                    "Colombia": ["NSR-10", "Personalizada"],

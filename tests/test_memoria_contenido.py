@@ -49,11 +49,11 @@ def test_alcance_base_y_editable():
 
 def test_observaciones_en_las_conclusiones():
     p = proyecto_de()
-    assert "Observaciones del profesional" not in _doc(p)
+    assert r"\subsection{Observaciones}" not in _doc(p)
     p.poner_memoria_texto("observaciones", "Se recomienda monitoreo.\n- inclinómetro")
     t = _doc(p)
-    assert "Observaciones del profesional" in t and "Se recomienda monitoreo." in t
-    assert t.index("Observaciones del profesional") > t.index(r"\label{sec:resumen}")
+    assert r"\subsection{Observaciones}" in t and "Se recomienda monitoreo." in t
+    assert t.index(r"\subsection{Observaciones}") > t.index(r"\label{sec:resumen}")
 
 
 # ---------------------------------------------------------------------- listas y limitaciones
@@ -89,6 +89,8 @@ def test_adjuntos_con_leyendas_figura_a():
     t = _doc(p, logos=logos)
     assert "Documentos adjuntos" in t and "Figura A1:" in t and "Figura A2:" in t
     assert "Planta del sitio" in t and r"Corte \& perfil" in t and "adjunto_2.jpg" in t
+    assert t.count(r"\addcontentsline{lof}{figure}") == 2         # los adjuntos salen en la lista de figuras
+    assert r"{Figura A1: Planta del sitio}" in t and r"{Figura A2: Corte \& perfil}" in t
     assert "Documentos adjuntos" not in _doc(p, OpcionesMemoria(incluir_adjuntos=False), logos)
     assert "Documentos adjuntos" not in _doc(p)                     # sin adjuntos no hay anexo
 

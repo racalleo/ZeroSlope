@@ -862,7 +862,7 @@ File: logo_empresa.png Graphic file (type bmp)
 * (1in=72.27pt=25.4mm, 1cm=28.453pt)
 
 LaTeX Font Info:    Font shape `TU/texgyreheros(0)/b/n' will be
-(Font)              scaled to size 7.35999pt on input line 813.
+(Font)              scaled to size 7.35999pt on input line 811.
 File: logo_empresa.png Graphic file (type bmp)
 <logo_empresa.png>
  [33
@@ -913,6 +913,6 @@ LaTeX Info: Redefining \. on input line 21.
 LaTeX Info: Redefining \% on input line 21.
 )
 Package rerunfilecheck Info: File `Memoria_ejemplo.out' has not changed.
-(rerunfilecheck)             Checksum: 4D7111E0C8576BB6C514CA0A71866CF6;4939.
+(rerunfilecheck)             Checksum: E9E55BB25E8169AE312CEAB185E603BD;4649.
  )
-Output written on Memoria_ejemplo.xdv (45 pages, 976336 bytes).
+Output written on Memoria_ejemplo.xdv (45 pages, 975452 bytes).

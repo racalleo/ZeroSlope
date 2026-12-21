@@ -157,8 +157,7 @@ refuerzo. Las cifras de las tablas se generan con los mismos scripts del reposit
 
     doc.seccion("Janbu corregido, Spencer y Morgenstern-Price")
     doc.texto("Los tres métodos rigurosos, con los cinco métodos calculados por el camino real del usuario, frente a los "
-              "valores de Slide2 de ACADS 1(a), 1(c) y 1(d). No se ajustó ningún método ni tolerancia para acercarse "
-              "a Slide2.", desplazar=0)
+              "valores de Slide2 de ACADS 1(a), 1(c) y 1(d).", desplazar=0)
     doc.archivo_md(VALIDACION / "metodos_rigurosos.md", desplazar=0, sin_titulo=True)
 
     doc.seccion("Pruebas automáticas")

@@ -1205,14 +1205,15 @@ def sec_resumen(proyecto: Proyecto, resultado: ResultadoCalculo) -> str:
                       ("Estado", "c")], filas, "Resumen de la verificación",
                      f"Norma {tx(resultado.norma)}, condición {tx(resultado.condicion)}. Cumple si FS $\\geq$ FS "
                      "mínimo; FS menor que 1.0 es inestable."))
-    notas = proyecto.datos.get("notas", "").strip()
-    if notas:
-        out.append(r"\subsection{Observaciones del calculista}")
-        out.append(r" \\ ".join(tx(linea) for linea in notas.splitlines() if linea.strip()))
-    obs = proyecto.memoria.get("observaciones", "")
-    if obs.strip():
-        out.append(r"\subsection{Observaciones del profesional}")
-        out.append(parrafos(obs))
+    # una sola sección: las notas del proyecto y las observaciones de la memoria, sin repetir un mismo texto
+    bloques: list[str] = []
+    for texto in (proyecto.datos.get("notas", ""), proyecto.memoria.get("observaciones", "")):
+        texto = texto.strip()
+        if texto and not any(texto in b for b in bloques):
+            bloques = [b for b in bloques if b not in texto] + [texto]
+    if bloques:
+        out.append(r"\subsection{Observaciones}")
+        out.append("\n\n".join(parrafos(b) for b in bloques))
     return "\n\n".join(x for x in out if x)
 
 
@@ -1271,7 +1272,9 @@ def anexo_adjuntos(logos: Logos) -> str:
     out = [r"\section{Documentos adjuntos}"]
     for i, (archivo, titulo) in enumerate(logos.adjuntos, start=1):
         pie = rf"\textbf{{Figura A{i}:}} {tx(titulo)}" if titulo.strip() else rf"\textbf{{Figura A{i}}}"
-        out.append(r"\begin{figure}[H]\centering" + rf"\includegraphics[width=\linewidth,height=0.8\textheight,"
+        lista = f"Figura A{i}: {tx(titulo)}" if titulo.strip() else f"Figura A{i}"
+        out.append(r"\begin{figure}[H]\centering" + rf"\addcontentsline{{lof}}{{figure}}{{{lista}}}"
+                   + rf"\includegraphics[width=\linewidth,height=0.8\textheight,"
                    rf"keepaspectratio]{{{archivo}}}" + "\n" + rf"\caption*{{{pie}}}\end{{figure}}")
     return "\n\n".join(out)
 
