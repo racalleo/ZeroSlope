@@ -25,6 +25,7 @@ HERRAMIENTAS = (("seleccionar", "Seleccionar", "Esc"), ("superficie", "Superfici
                 ("carga_puntual", "Carga puntual", None), ("carga_distribuida", "Carga distribuida", None))
 AYUDA_RESULTADOS = "Rueda: acercar. Botón central: desplazar. Clic derecho: menú."
 ANCHO_LATERAL = 360
+ALTO_EXPLORADOR = {"modelo": 250, "analisis": 200, "resultados": 100}   # alto inicial del explorador en cada modo
 FACTOR_ZOOM = 1.25
 
 
@@ -340,6 +341,10 @@ class App(QMainWindow):
         self.lateral.setStretchFactor(1, 1)
         self.lateral.setSizes([250, 490])
         self.lateral.setMinimumWidth(330)
+        # alto del explorador por modo (el del panel del modo activo es el resto); lo que el usuario arrastra se recuerda
+        self.alto_explorador = dict(ALTO_EXPLORADOR)
+        self.lateral.splitterMoved.connect(self._recordar_alto_explorador)
+        self._ajustando_lateral = False
 
         self.divisor = QSplitter(Qt.Orientation.Horizontal)
         self.divisor.addWidget(self.pila_lienzo)
@@ -424,10 +429,27 @@ class App(QMainWindow):
         self.pila_lienzo.setCurrentIndex(indice)
         self.pila_panel.setCurrentIndex(indice)
         self.botones_modo[modo].setChecked(True)
+        self._repartir_lateral()
         self.controles.coordenadas(None, None)
         self._actualizar_ayuda()
         self._actualizar_acciones()
         return True
+
+    def _repartir_lateral(self):
+        """El panel del modo activo tiene prioridad: el explorador toma el alto que le toca a ese modo."""
+        if not self.explorador.isVisible() and self.explorador.isHidden():
+            return
+        total = sum(self.lateral.sizes()) or self.lateral.height()
+        alto = max(0, min(self.alto_explorador.get(self.modo, 250), total - 120))
+        self._ajustando_lateral = True
+        try:
+            self.lateral.setSizes([alto, total - alto])
+        finally:
+            self._ajustando_lateral = False
+
+    def _recordar_alto_explorador(self, *_):
+        if not self._ajustando_lateral:
+            self.alto_explorador[self.modo] = self.lateral.sizes()[0]
 
     def lienzo_actual(self):
         """El lienzo que se ve en el área de trabajo (None si solo hay un cartel)."""
