@@ -263,7 +263,7 @@ Yamagami-Ueta, con los valores de Slide2).
 - **Interfaz (menores):**
   - mapa de círculos con FS menor que el mínimo (fuera de alcance de la fase 6);
   - círculos definidos por un punto de paso en la interfaz (el motor ya tiene `circulo_por_punto`);
-  - la tabla de dovelas lleva los totales como última fila (hay que desplazarse para verlos).
+  - PDF de la memoria: en las páginas de resultados queda espacio en blanco cuando una figura [H] no cabe en la página.
 - **Normas:** la ayuda de kh desde la Z de la E.030 (Perú) está aplazada hasta verificar esa norma.
 - **Motor (menores):**
   - con muchos vértices salen más de n dovelas, porque se corta en cada vértice para que las áreas sean exactas;
