@@ -3,7 +3,7 @@
 PRODUCTO = "ZeroSlope"   # nombre provisional
 PROGRAMA = "ZeroSlope - Estabilidad de taludes"
 DESCRIPCION = "Estabilidad de taludes por equilibrio límite"
-VERSION = "0.5.0"
+VERSION = "1.0.0"
 EMPRESA = "COTA CERO INGENIERÍA"
 EXTENSION = ".talud"
 
