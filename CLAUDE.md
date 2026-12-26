@@ -70,6 +70,7 @@ python docs/fuentes/validacion_fase2.py   # barrido ACADS y Yamagami-Ueta vs Sli
 python docs/fuentes/dibujo_fase2.py       # PNG del modelo, el círculo y las dovelas (~2 min)
 python docs/fuentes/validacion_fase3.py   # búsqueda frente a Slide2 y rendimiento -> fase3.md (~30 s)
 python docs/fuentes/dibujo_fase3.py       # mapas de FS y círculo crítico -> fase3_*.png
+python instalador/construir.py            # Setup_ZeroSlope_1.0.0.exe en instalador/salida (PyInstaller + Inno Setup; autoprueba del .exe; ~12 min, --sin-ayuda si los 4 PDF ya están)
 python main.py --autoprueba <carpeta>     # prueba sin ventanas (cálculo, ACADS 1(c), archivo, figuras, memoria); reporte en <carpeta>/autoprueba.txt, código de salida 0 si todo OK
 python docs/fuentes/validacion_metodos_rigurosos.py  # Janbu, Spencer y M-P frente a Slide2 (ACADS 1a, 1c, 1d) y tiempos -> docs/validacion/metodos_rigurosos.md (~1.5 min)
 python docs/fuentes/validacion_fase8.py   # ruta completa (Proyecto -> calculo.ejecutar) frente a Slide2 -> fase8_ruta_completa.md (~20 s)
@@ -94,7 +95,7 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | 9 | Pulido para la venta, tanda 1: tema claro/oscuro, tramas y leyenda, etiquetas sin superponer, Resultados rediseñado, unidades tonf/kN/kgf, PDF sobrios con logo monocromático, manual de inicio rápido | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-10-fase9-pulido.md`) |
 | - | Interfaz de una sola área de trabajo (menús Definir, Dibujar y Analizar, barra de iconos, explorador, ventanas emergentes, sin pestañas) | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-14-interfaz-csi.md`) |
 | - | Memoria adaptable por usuario (perfil de empresa, textos propios, adjuntos, Carta y A4, cuatro subpestañas en Memoria) | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-11-memoria-adaptable.md`) |
-| 10 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente: **siguiente** (incluir `taludes/ayuda/*.pdf` y la caché de Tectonic) |
+| 10 | Instalador (PyInstaller + Inno Setup, como ZeroBeam): `Setup_ZeroSlope_1.0.0.exe`, versión 1.0.0, licencia MIT | **Hecha, pendiente de aprobación** (rama `fase10-instalador`; plan: `docs/superpowers/plans/2026-12-26-fase10-instalador.md`) |
 | 11 | Cuentas y distribución | Cambiado el 25/12/2026: gratuito y de código abierto (MIT), con cuenta obligatoria en cotacero.xyz para descargar (usuario, correo, país, teléfono; sin verificar). La web con cuentas está unida a su `main` (repositorio `Website`), sin publicar; falta crear el repositorio de GitHub y publicar |
 | - | Ajustes de interfaz (explorador que cede alto por modo, iconos y atajos, memoria con una sola sección Observaciones, textos y dibujo) | **Aprobada (21/12/2026)**, unida a `main` |
 | - | Janbu corregido, Spencer y Morgenstern-Price (motor GLE, métodos elegibles en Análisis, memoria y validación) | **Aprobada (15/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-15-janbu-mp-spencer.md`), diferencia máxima 0.70 % frente a Slide2 |
@@ -201,6 +202,13 @@ Las pruebas redirigen `perfil.carpeta_defecto` a una carpeta temporal (`tests/co
 Los PDF (memoria, validación, revisión normativa, manual) son sobrios: gris, negro y blanco, logo `zeroslope_mono_negro.png`,
 sin verde; `\cumple` (recuadro negro con texto blanco), `\nocumple` e `\inestable` (recuadro de borde grueso) se distinguen
 también en blanco y negro; el único color es un rojo apagado (#8B2E2E) en "NO CUMPLE" y el banner de la portada.
+
+## Mapa del instalador (`instalador/`, fase 10)
+- `zeroslope.spec` (PyInstaller, carpeta `ZeroSlope`; datos: recursos, `tectonic_cache` y `tectonic.exe` en `taludes/bin`), `zeroslope.iss` (Inno Setup, `{autopf}\ZeroSlope`, admin, se borra `%LOCALAPPDATA%\ZeroSlope` al desinstalar).
+- `construir.py`: imágenes, PDF de ayuda, PyInstaller, copia de los 4 PDF a `dist/ZeroSlope/ayuda`, `LICENCIA.txt`, `terceros.py` (carpeta `licencias`), autoprueba del .exe con `LOCALAPPDATA` temporal y Inno Setup. `taludes/ayuda.carpeta()` busca `ayuda` junto al .exe.
+- `imagenes.py` (BMP del asistente), `licencia.txt` (MIT), `LEEME_INSTALACION.txt`, `version_info.txt`, `licencias_base/` (LGPL y GPL de Qt).
+- `tectonic_cache/` (copiada de ZeroBeam, 43 MB, suficiente para la memoria sin internet), `dist/`, `build/` y `salida/` no se versionan.
+- Resultado: programa ~243 MB, Setup ~63 MB. Sin firma digital.
 
 ## Mapa del motor (`taludes/motor/`)
 | Archivo | Contenido |

@@ -39,6 +39,14 @@ def test_carpeta_empaquetada(monkeypatch, tmp_path):
     assert ayuda.carpeta() == tmp_path / "ayuda"
 
 
+def test_carpeta_empaquetada_junto_al_exe(monkeypatch, tmp_path):
+    (tmp_path / "ayuda").mkdir()
+    monkeypatch.setattr(ayuda.rutas, "empaquetado", lambda: True)
+    monkeypatch.setattr(ayuda.sys, "executable", str(tmp_path / "ZeroSlope.exe"))
+    monkeypatch.setattr(ayuda.sys, "_MEIPASS", str(tmp_path / "_internal"), raising=False)
+    assert ayuda.carpeta() == tmp_path / "ayuda"
+
+
 # ------------------------------------------------------------------ interfaz
 pytest.importorskip("PySide6")
 from PySide6.QtCore import QEvent, Qt  # noqa: E402

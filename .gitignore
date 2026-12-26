@@ -8,3 +8,9 @@ build/
 Marco_Teorico/
 taludes/ayuda/*_archivos/*
 !taludes/ayuda/*_archivos/*.tex
+instalador/tectonic_cache/
+instalador/dist/
+instalador/build/
+instalador/salida/
+instalador/ayuda/
+instalador/*_log.txt

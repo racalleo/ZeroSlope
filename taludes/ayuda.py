@@ -22,8 +22,11 @@ DOCUMENTOS = (
 def carpeta() -> Path:
     """Carpeta con los PDF de ayuda."""
     if rutas.empaquetado():
+        junto_al_exe = Path(sys.executable).parent / "ayuda"      # instalador: <app>\ayuda
+        if junto_al_exe.is_dir():
+            return junto_al_exe
         base = getattr(sys, "_MEIPASS", None)
-        return Path(base) / "ayuda" if base else Path(sys.executable).parent / "ayuda"
+        return Path(base) / "ayuda" if base else junto_al_exe
     return Path(__file__).parent / "ayuda"
 
 

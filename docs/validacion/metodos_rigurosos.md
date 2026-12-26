@@ -33,11 +33,11 @@ Diferencia máxima frente a Slide2: 0.70 %.
 
 | Caso | Métodos | Círculos evaluados | Tiempo (s) |
 |---|---|---|---|
-| ACADS 1(a) | Bishop y Morgenstern-Price | 3500 | 2.5 |
-| ACADS 1(a) | Los cinco métodos | 3500 | 4.2 |
-| ACADS 1(c) | Bishop y Morgenstern-Price | 3500 | 3.0 |
-| ACADS 1(c) | Los cinco métodos | 3750 | 5.0 |
-| ACADS 1(d) | Bishop y Morgenstern-Price | 3625 | 3.1 |
-| ACADS 1(d) | Los cinco métodos | 3875 | 7.8 |
+| ACADS 1(a) | Bishop y Morgenstern-Price | 3500 | 2.3 |
+| ACADS 1(a) | Los cinco métodos | 3500 | 3.8 |
+| ACADS 1(c) | Bishop y Morgenstern-Price | 3500 | 2.8 |
+| ACADS 1(c) | Los cinco métodos | 3750 | 4.8 |
+| ACADS 1(d) | Bishop y Morgenstern-Price | 3625 | 2.9 |
+| ACADS 1(d) | Los cinco métodos | 3875 | 7.3 |
 
 El tiempo depende de la máquina y de su carga en ese momento; la comparación entre filas es la que interesa. Objetivo: menos de 60 s por condición con Bishop y Morgenstern-Price.

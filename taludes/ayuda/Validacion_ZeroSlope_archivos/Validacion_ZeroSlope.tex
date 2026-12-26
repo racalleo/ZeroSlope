@@ -62,8 +62,8 @@
 {\Large Resultados del programa frente a casos publicados}\par\vspace{4mm}
 {\color{grislinea}\rule{\linewidth}{1pt}}\par\vspace{1cm}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.4cm}X@{}}
-\textbf{Programa} & ZeroSlope, versión 0.5.0 \\
-\textbf{Contenido} & Motor, geometría, búsqueda y ruta completa del programa \\ \textbf{Referencias} & Rocscience (Slide2), ACADS, Yamagami-Ueta, informe PUCE, Maple Flow \\ \textbf{Fecha} & 21/12/2026 \\
+\textbf{Programa} & ZeroSlope, versión 1.0.0 \\
+\textbf{Contenido} & Motor, geometría, búsqueda y ruta completa del programa \\ \textbf{Referencias} & Rocscience (Slide2), ACADS, Yamagami-Ueta, informe PUCE, Maple Flow \\ \textbf{Fecha} & 26/12/2026 \\
 \end{tabularx}
 \vfill{\color{acento}\rule{\linewidth}{3pt}}\par
 {\footnotesize\color{gris} © 2026 COTA CERO INGENIERÍA. Todos los derechos reservados.}
@@ -247,11 +247,11 @@ Búsqueda: {\ttfamily\small grilla\_\allowbreak{}propuesta} (15 x 15 centros, 15
 \textbf{Caso} & \textbf{Método} & \textbf{FS Slide2} & \textbf{FS programa} & \textbf{Diferencia (\%)} & \textbf{FS barrido fase 2} & \textbf{Centro y radio} & \textbf{Tiempo (s)} \\
 \midrule\endhead
 \bottomrule\endfoot
-ACADS 1(a) & Bishop simplificado & 0.987 & 0.994 & +0.70 & 0.986 & (31.5; 48.6), R = 23.5 & 1.2 \\
-ACADS 1(c) & Bishop simplificado & 1.405 & 1.403 & -0.12 & 1.405 & (34.5; 42.6), R = 18.3 & 2.3 \\
-ACADS 1(d) & Bishop simplificado & 1.015 & 1.016 & +0.13 & 1.015 & (35.5; 50.5), R = 26.4 & 2.3 \\
-Yamagami-Ueta & Bishop simplificado & 1.344 & 1.345 & +0.08 & 1.350 & (8.5; 14.0), R = 9.7 & 1.1 \\
-Yamagami-Ueta & Ordinario (Fellenius clásica) & 1.278 & 1.277 & -0.07 & 1.279 & (8.7; 13.0), R = 9.4 & 1.1 \\
+ACADS 1(a) & Bishop simplificado & 0.987 & 0.994 & +0.70 & 0.986 & (31.5; 48.6), R = 23.5 & 1.1 \\
+ACADS 1(c) & Bishop simplificado & 1.405 & 1.403 & -0.12 & 1.405 & (34.5; 42.6), R = 18.3 & 2.1 \\
+ACADS 1(d) & Bishop simplificado & 1.015 & 1.016 & +0.13 & 1.015 & (35.5; 50.5), R = 26.4 & 2.2 \\
+Yamagami-Ueta & Bishop simplificado & 1.344 & 1.345 & +0.08 & 1.350 & (8.5; 14.0), R = 9.7 & 1.0 \\
+Yamagami-Ueta & Ordinario (Fellenius clásica) & 1.278 & 1.277 & -0.07 & 1.279 & (8.7; 13.0), R = 9.4 & 1.0 \\
 \end{longtable}
 \endgroup
 
@@ -286,7 +286,7 @@ ACADS 1(c) (30 dovelas, Fellenius y Bishop en cada círculo): centros 20 x 20 en
 \textbf{Círculos evaluados} & \textbf{Tiempo (s)} & \textbf{Límite (s)} & \textbf{ms por círculo} \\
 \midrule\endhead
 \bottomrule\endfoot
-8000 & 5.4 & 15 & 0.68 \\
+8000 & 5.0 & 15 & 0.63 \\
 \end{longtable}
 \endgroup
 
@@ -323,11 +323,11 @@ Camino: {\ttfamily\small Proyecto} y {\ttfamily\small calculo.\allowbreak{}ejecu
 \textbf{Caso} & \textbf{Condición} & \textbf{Método} & \textbf{FS Slide2} & \textbf{FS programa} & \textbf{Diferencia (\%)} & \textbf{FS búsqueda directa (fase 3)} & \textbf{Diferencia (\%)} & \textbf{Centro y radio} & \textbf{Cálculo completo (s)} \\
 \midrule\endhead
 \bottomrule\endfoot
-ACADS 1(a) & Estático & Bishop simplificado & 0.987 & 0.994 & +0.70 & 0.994 & +0.00 & (31.5; 48.6), R = 23.5 & 2.4 \\
-ACADS 1(c) & Estático & Bishop simplificado & 1.405 & 1.403 & -0.12 & 1.403 & +0.00 & (34.5; 42.6), R = 18.3 & 4.5 \\
-ACADS 1(d) & Pseudo-estático (kh = 0.15) & Bishop simplificado & 1.015 & 1.016 & +0.13 & 1.016 & +0.00 & (35.5; 50.5), R = 26.4 & 4.5 \\
-Yamagami-Ueta & Estático & Bishop simplificado & 1.344 & 1.345 & +0.08 & 1.345 & +0.00 & (8.5; 14.0), R = 9.7 & 2.1 \\
-Yamagami-Ueta & Estático & Ordinario (Fellenius clásica) & 1.278 & 1.277 & -0.07 & 1.277 & +0.00 & (8.7; 13.0), R = 9.4 & 2.1 \\
+ACADS 1(a) & Estático & Bishop simplificado & 0.987 & 0.994 & +0.70 & 0.994 & +0.00 & (31.5; 48.6), R = 23.5 & 2.2 \\
+ACADS 1(c) & Estático & Bishop simplificado & 1.405 & 1.403 & -0.12 & 1.403 & +0.00 & (34.5; 42.6), R = 18.3 & 4.2 \\
+ACADS 1(d) & Pseudo-estático (kh = 0.15) & Bishop simplificado & 1.015 & 1.016 & +0.13 & 1.016 & +0.00 & (35.5; 50.5), R = 26.4 & 4.3 \\
+Yamagami-Ueta & Estático & Bishop simplificado & 1.344 & 1.345 & +0.08 & 1.345 & +0.00 & (8.5; 14.0), R = 9.7 & 2.0 \\
+Yamagami-Ueta & Estático & Ordinario (Fellenius clásica) & 1.278 & 1.277 & -0.07 & 1.277 & +0.00 & (8.7; 13.0), R = 9.4 & 2.0 \\
 \end{longtable}
 \endgroup
 
@@ -394,12 +394,12 @@ Diferencia máxima frente a Slide2: 0.70 \%.
 \textbf{Caso} & \textbf{Métodos} & \textbf{Círculos evaluados} & \textbf{Tiempo (s)} \\
 \midrule\endhead
 \bottomrule\endfoot
-ACADS 1(a) & Bishop y Morgenstern-Price & 3500 & 2.5 \\
-ACADS 1(a) & Los cinco métodos & 3500 & 4.2 \\
-ACADS 1(c) & Bishop y Morgenstern-Price & 3500 & 3.0 \\
-ACADS 1(c) & Los cinco métodos & 3750 & 5.0 \\
-ACADS 1(d) & Bishop y Morgenstern-Price & 3625 & 3.1 \\
-ACADS 1(d) & Los cinco métodos & 3875 & 7.8 \\
+ACADS 1(a) & Bishop y Morgenstern-Price & 3500 & 2.3 \\
+ACADS 1(a) & Los cinco métodos & 3500 & 3.8 \\
+ACADS 1(c) & Bishop y Morgenstern-Price & 3500 & 2.8 \\
+ACADS 1(c) & Los cinco métodos & 3750 & 4.8 \\
+ACADS 1(d) & Bishop y Morgenstern-Price & 3625 & 2.9 \\
+ACADS 1(d) & Los cinco métodos & 3875 & 7.3 \\
 \end{longtable}
 \endgroup
 
@@ -408,7 +408,7 @@ El tiempo depende de la máquina y de su carga en ese momento; la comparación e
 
 \section{Pruebas automáticas}
 
-La suite del programa tiene \textbf{879 pruebas} y todas pasan ({\ttfamily\small python -m pytest -q}). Distribución por área:
+La suite del programa tiene \textbf{881 pruebas} y todas pasan ({\ttfamily\small python -m pytest -q}). Distribución por área:
 
 
 \begingroup\footnotesize\setlength{\tabcolsep}{3pt}\rowcolors{2}{white}{grisclaro}
@@ -426,10 +426,10 @@ Búsqueda del círculo crítico & 24 \\
 Normas & 55 \\
 Capa de cálculo y formato & 37 \\
 Memoria PDF y figuras & 166 \\
-Validación, ayuda y autoprueba & 40 \\
-Interfaz y proyecto & 407 \\
+Validación, ayuda y autoprueba & 41 \\
+Interfaz y proyecto & 408 \\
 Otras & 20 \\
-Total & 879 \\
+Total & 881 \\
 \end{longtable}
 \endgroup
 
