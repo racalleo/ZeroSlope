@@ -59,7 +59,7 @@ marca y forma de trabajo.
   - cada fase en una rama `faseN-<tema>`;
   - con la aprobación del autor: `git merge` a `main`, borrar la rama y marcar "Aprobada (fecha)" en la tabla de abajo;
   - sin push: no hay remoto;
-  - los commits van en español y terminan con la línea `Co-Authored-By` del modelo que los hizo.
+  - los commits van en español y **sin** línea `Co-Authored-By` ni mención de Claude (pedido del autor el 26/12/2026; el repositorio es público).
 
 ## Ejecutar
 ```
@@ -95,7 +95,7 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | 9 | Pulido para la venta, tanda 1: tema claro/oscuro, tramas y leyenda, etiquetas sin superponer, Resultados rediseñado, unidades tonf/kN/kgf, PDF sobrios con logo monocromático, manual de inicio rápido | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-10-fase9-pulido.md`) |
 | - | Interfaz de una sola área de trabajo (menús Definir, Dibujar y Analizar, barra de iconos, explorador, ventanas emergentes, sin pestañas) | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-14-interfaz-csi.md`) |
 | - | Memoria adaptable por usuario (perfil de empresa, textos propios, adjuntos, Carta y A4, cuatro subpestañas en Memoria) | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-11-memoria-adaptable.md`) |
-| 10 | Instalador (PyInstaller + Inno Setup, como ZeroBeam): `Setup_ZeroSlope_1.0.0.exe`, versión 1.0.0, licencia MIT | **Hecha, pendiente de aprobación** (rama `fase10-instalador`; plan: `docs/superpowers/plans/2026-12-26-fase10-instalador.md`) |
+| 10 | Instalador (PyInstaller + Inno Setup, como ZeroBeam): `Setup_ZeroSlope_1.0.0.exe`, versión 1.0.0, licencia MIT | **Aprobada (26/12/2026)**, unida a `main` ( plan: `docs/superpowers/plans/2026-12-26-fase10-instalador.md`) |
 | 11 | Cuentas y distribución | Cambiado el 25/12/2026: gratuito y de código abierto (MIT), con cuenta obligatoria en cotacero.xyz para descargar (usuario, correo, país, teléfono; sin verificar). La web con cuentas está unida a su `main` (repositorio `Website`), sin publicar; falta crear el repositorio de GitHub y publicar |
 | - | Ajustes de interfaz (explorador que cede alto por modo, iconos y atajos, memoria con una sola sección Observaciones, textos y dibujo) | **Aprobada (21/12/2026)**, unida a `main` |
 | - | Janbu corregido, Spencer y Morgenstern-Price (motor GLE, métodos elegibles en Análisis, memoria y validación) | **Aprobada (15/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-15-janbu-mp-spencer.md`), diferencia máxima 0.70 % frente a Slide2 |
