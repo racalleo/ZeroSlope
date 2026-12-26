@@ -13,3 +13,4 @@ instalador/dist/
 instalador/build/
 instalador/salida/
 instalador/ayuda/
+instalador/*_log.txt

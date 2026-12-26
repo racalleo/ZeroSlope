@@ -1,0 +1,25 @@
+﻿ZeroSlope - Estabilidad de taludes, versión 1.0.0
+COTA CERO INGENIERÍA
+
+REQUISITOS
+- Windows 10 u 11 de 64 bits.
+- No necesita internet: la memoria de cálculo PDF se genera sin conexión.
+
+AVISO DE WINDOWS AL INSTALAR
+Si Windows muestra "Windows protegió su PC", haga clic en "Más información" y luego en "Ejecutar de todas formas".
+El aviso aparece porque el instalador todavía no tiene firma digital. Por el mismo motivo, algún antivirus puede
+analizarlo con más cuidado la primera vez. Descargue ZeroSlope solo desde https://github.com/racalleo/ZeroSlope/releases.
+
+DÓNDE QUEDA CADA COSA
+- Programa: C:\Program Files\ZeroSlope
+- Manual, validación, revisión normativa y memoria de ejemplo: menú Ayuda del programa.
+- Datos del programa: %LOCALAPPDATA%\ZeroSlope (perfil de empresa de la memoria, caché de LaTeX, registro de errores
+  y configuración). Se borran al desinstalar.
+- Sus proyectos (.talud) y memorias PDF quedan donde usted los guarde.
+- Licencia (MIT): LICENCIA.txt. Componentes de terceros y sus licencias: carpeta "licencias".
+
+SI ALGO FALLA
+Si el programa no abre, el detalle del error queda en %LOCALAPPDATA%\ZeroSlope\error.txt. Puede reportarlo en
+https://github.com/racalleo/ZeroSlope/issues adjuntando ese archivo.
+
+ZeroSlope es gratuito y de código abierto (licencia MIT).
