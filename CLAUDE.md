@@ -95,7 +95,7 @@ Python 3.14 con pytest, pymupdf y matplotlib. matplotlib solo se usa en `docs/fu
 | - | Interfaz de una sola área de trabajo (menús Definir, Dibujar y Analizar, barra de iconos, explorador, ventanas emergentes, sin pestañas) | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-14-interfaz-csi.md`) |
 | - | Memoria adaptable por usuario (perfil de empresa, textos propios, adjuntos, Carta y A4, cuatro subpestañas en Memoria) | **Aprobada (14/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-11-memoria-adaptable.md`) |
 | 10 | Instalador (PyInstaller + Inno Setup, como ZeroBeam) | Pendiente: **siguiente** (incluir `taludes/ayuda/*.pdf` y la caché de Tectonic) |
-| 11 | Licencias, activación, protección, firma | Modelo definido el 21/12/2026 (`docs/comercializacion.md`): pago único, sin prueba, clave en línea una vez y luego sin internet; falta precio y proveedor |
+| 11 | Cuentas y distribución | Cambiado el 25/12/2026: gratuito y de código abierto (MIT), con cuenta obligatoria en cotacero.xyz para descargar (usuario, correo, país, teléfono; sin verificar). La web con cuentas está unida a su `main` (repositorio `Website`), sin publicar; falta crear el repositorio de GitHub y publicar |
 | - | Ajustes de interfaz (explorador que cede alto por modo, iconos y atajos, memoria con una sola sección Observaciones, textos y dibujo) | **Aprobada (21/12/2026)**, unida a `main` |
 | - | Janbu corregido, Spencer y Morgenstern-Price (motor GLE, métodos elegibles en Análisis, memoria y validación) | **Aprobada (15/12/2026)**, unida a `main` (plan: `docs/superpowers/plans/2026-12-15-janbu-mp-spencer.md`), diferencia máxima 0.70 % frente a Slide2 |
 
